@@ -10,8 +10,13 @@
 | GuitarBook · 기타 | `/guitar/` | 공개, 15개 장 |
 | PianoBook · 피아노 | `/piano/` | 공개, 15개 장 |
 | DrumBook · 드럼 | `/drums/` | 공개, 15개 장 |
+| BassBook · 베이스 | `/bass/` | 공개, 15개 장 |
+| EnsembleBook · 합주 | `/ensemble/` | 공개, 15개 장 |
+| GenBook · 생성 음악 | `/generative/` | 공개, 17개 장 |
 
 GuitarBook(`guitar/`)·PianoBook(`piano/`)·DrumBook(`drums/`)은 이 저장소에서 직접 집필한 책으로, MusicBook(`fundamentals/`)의 엔진(`MB`)과 장 구성 규칙을 그대로 쓰고 악기 전용 엔진을 더했습니다. 기타는 `guitar/js/guitar.js`(`GT`: 가상 기타·지판·코드 다이어그램·TAB), 피아노는 `piano/js/piano.js`(`PN`: 물리 모델 근사 피아노 음원·댐퍼/소스테누토/소프트 페달·건반·큰보표 악보·운지·보이싱·반주 패턴·MIDI 입력), 드럼은 `drums/js/drums.js`(`DR`: 베셀 모드 막·스네어 와이어·공진 대역 잡음 워시 심벌로 합성한 가상 킷, 하이햇 열림과 초크, 플램·드래그·버즈, 드럼 악보·스텝 그리드·킷 그림, 그루브·루디먼트 사전, 스윙·휴머나이즈 스케줄러, 탭 타이밍 채점, MIDI 패드)입니다. 집필 규칙은 [guitar/CONTRIBUTING.md](guitar/CONTRIBUTING.md), [piano/CONTRIBUTING.md](piano/CONTRIBUTING.md), [drums/CONTRIBUTING.md](drums/CONTRIBUTING.md)를 참고하세요.
+
+GenBook(`generative/`)은 같은 `MB` 엔진 위에 생성 음악 엔진 `generative/js/gen.js`(`GN`: 시드 난수와 분포 다듬기, 조·로마 숫자 화음·보이싱·끝을 정한 마르코프 진행, BGM 음색·칩튠 파형·드럼 키트·소리 풍경, 트랙·리버브·딜레이·로파이·사이드체인 버스, 마디 단위로 미리 짓는 재생기와 오프라인 WAV·MIDI 내보내기, 드럼·베이스·반주·동기·선율 생성기, 장르 레시피 → 밴드, n-그램 언어 모델과 분석 도구, 실시간 피아노 롤)를 더한 책입니다. 집필 규칙은 [generative/CONTRIBUTING.md](generative/CONTRIBUTING.md)를 참고하세요.
 
 ## 실행과 배포
 

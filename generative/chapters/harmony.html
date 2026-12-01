@@ -1,0 +1,571 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<title>코드 진행 생성 · GenBook</title>
+<meta name="description" content="화음의 역할을 그래프로 그리고 그 위를 마르코프 연쇄로 걷고, 마지막 화음을 먼저 정한 뒤 거꾸로 확률을 계산해 반드시 종지로 끝나는 진행을 뽑고, BGM 단골 루프와 보이싱·성부 진행·반주 패턴까지 코드 진행 생성기를 직접 만든다.">
+<link rel="stylesheet" href="../css/style.css">
+<link rel="stylesheet" href="../css/gen.css">
+<script src="../js/common.js"></script>
+<script src="../js/gen.js"></script>
+<style>
+  .hm-wide { overflow-x: auto; }
+  .hm-wide svg { min-width: 680px; }
+  .hm-slots { padding-top: 10px; }
+  .hm-slots .slot { cursor: default; border-style: solid; border-left-width: 4px; }
+  .hm-slots .slot.fT { border-left-color: var(--ok); } .hm-slots .slot.fS { border-left-color: var(--warn); } .hm-slots .slot.fD { border-left-color: var(--bad); } .hm-slots .slot.fX { border-left-color: var(--text-faint); }
+  .hm-legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12.5px; color: var(--text-dim); padding: 4px 12px 10px; background: var(--canvas-bg); }
+  .hm-legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; background: var(--c); }
+  #hm-lp-pick { max-height: 150px; overflow-y: auto; }
+</style>
+<!-- Cloudflare Web Analytics -->
+<!-- End Cloudflare Web Analytics -->
+<link rel="stylesheet" href="../../shared/css/book-shell.css">
+<script defer src="../../shared/js/book-shell.js" data-book="generative"></script>
+</head>
+<body data-chapter="harmony">
+<main class="chapter">
+  <header class="chapter-hero">
+    <div class="eyebrow">Chapter 04</div>
+    <h1>코드 진행 생성</h1>
+    <p class="lead">배경음악의 '분위기'는 대부분 코드 진행이 정합니다. 같은 선율도 C–G–Am–F 위에서는 밝고, Am–F–C–G 위에서는 아련하게 들립니다. 그런데 코드 진행은 아무 화음이나 늘어놓는다고 되지 않습니다. 어떤 화음은 다음 화음을 '부르고', 어떤 화음은 쉬게 하며, 진행의 끝에는 '닫히는' 자리가 있습니다. 이 장에서는 화음의 역할을 <b>그래프</b>로 그리고 그 위를 확률로 걷는 법, <b>끝을 먼저 정하고 거꾸로 계산</b>해 반드시 종지로 끝나는 진행을 뽑는 법, BGM이 즐겨 쓰는 <b>루프 진행</b>, 그리고 같은 진행을 실제 음으로 펼치는 <b>보이싱·성부 진행·반주 패턴</b>까지 차례로 만듭니다.</p>
+    <ul class="objectives">
+      <li>으뜸(T)·버금딸림(S)·딸림(D)이라는 화음의 역할을 알고, 화음 사이의 전이 확률 그래프 위를 <b>마르코프 연쇄</b>로 걷는다.</li>
+      <li>그냥 걷고 버리는 <b>거절 샘플링</b>과, 뒤에서부터 계산하는 <b>역방향 메시지</b> β로 끝을 정한 진행을 뽑는 방법을 비교한다.</li>
+      <li>BGM의 단골 루프 진행이 왜 끝없이 돌 수 있는지(마지막 화음 → 첫 화음) 설명한다.</li>
+      <li>밀집·펼침·셸 보이싱과, 가장 적게 움직이는 <b>성부 진행</b>을 듣고 이동량을 반음으로 잰다.</li>
+      <li>같은 진행을 패드·로파이 건반·아르페지오·펼침화음 같은 <b>반주 패턴</b>으로 바꿔 본다.</li>
+    </ul>
+  </header>
+
+  <!-- =============================================================== 1 -->
+  <section id="function">
+    <h2>화음의 역할과 그래프</h2>
+    <p>C장조의 음계 일곱 음 위에 3도씩 쌓으면 일곱 개의 <b>다이아토닉 화음</b>이 생깁니다. 로마 숫자로 I(C) · ii(Dm) · iii(Em) · IV(F) · V(G) · vi(Am) · vii°(Bdim)이라 적고, 대문자는 장3화음, 소문자는 단3화음입니다(<a href="../../fundamentals/chapters/chords.html">MusicBook 화음 장</a>). 이 화음들은 하는 일에 따라 세 무리로 나뉩니다.</p>
+    <ul>
+      <li><b>으뜸(T, Tonic)</b> — I, 그리고 비슷한 음을 많이 나누는 vi·iii. 쉬는 자리, '집'입니다.</li>
+      <li><b>버금딸림(S, Subdominant)</b> — IV·ii. 집을 떠나는 자리입니다.</li>
+      <li><b>딸림(D, Dominant)</b> — V·vii°. 집으로 돌아가고 싶게 만드는 긴장의 자리입니다. V의 3음(B)이 으뜸음(C)으로 반음 올라가려는 힘이 핵심입니다.</li>
+    </ul>
+    <p>고전 화성에서 대중음악까지 진행은 대체로 <b>T → S → D → T</b>의 고리를 돕니다. 이 경향을 "지금 화음에서 다음 화음으로 갈 확률"로 적으면 화음을 꼭짓점, 확률을 화살표로 한 <b>그래프</b>가 됩니다. 다음 화음이 지금 화음에만 달려 있다고 보는 모델이 <b>마르코프 연쇄</b><span class="en">(Markov chain)</span>입니다(<a href="../../fundamentals/chapters/progressions.html">MusicBook 진행 장</a>에서도 다룹니다).</p>
+    <div class="formula">
+      $$P(x_1, x_2, \dots, x_n) = P(x_1)\prod_{k=2}^{n} P(x_k \mid x_{k-1})$$
+      <div class="where">\(x_k\)는 \(k\)번째 마디의 화음입니다. 진행 전체의 확률은 화살표 확률의 곱입니다. 이 책의 엔진은 대중음악·고전 화성의 경향을 단순하게 옮긴 표(<code>GN.GRAPHS</code>)를 씁니다. 예를 들어 V에서 I로 갈 확률이 0.62, ii에서 V로 갈 확률이 0.62입니다.</div>
+    </div>
+    <figure class="diagram">
+      <svg viewBox="0 0 800 210" role="img" aria-label="으뜸, 버금딸림, 딸림 화음 무리와 그 사이의 흐름">
+        <defs><marker id="hm-a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/></marker></defs>
+        <rect x="40" y="50" width="200" height="110" rx="14" fill="none" stroke="var(--ok)" stroke-width="2.5"/>
+        <rect x="300" y="50" width="200" height="110" rx="14" fill="none" stroke="var(--warn)" stroke-width="2.5"/>
+        <rect x="560" y="50" width="200" height="110" rx="14" fill="none" stroke="var(--bad)" stroke-width="2.5"/>
+        <text x="140" y="40" text-anchor="middle" class="t">으뜸 T · 쉼</text><text x="400" y="40" text-anchor="middle" class="t">버금딸림 S · 떠남</text><text x="660" y="40" text-anchor="middle" class="t">딸림 D · 긴장</text>
+        <text x="140" y="100" text-anchor="middle" class="t-mono" font-size="22">I</text><text x="140" y="138" text-anchor="middle" class="t-mono" font-size="15">vi · iii</text>
+        <text x="400" y="100" text-anchor="middle" class="t-mono" font-size="22">IV</text><text x="400" y="138" text-anchor="middle" class="t-mono" font-size="15">ii</text>
+        <text x="660" y="100" text-anchor="middle" class="t-mono" font-size="22">V</text><text x="660" y="138" text-anchor="middle" class="t-mono" font-size="15">vii°</text>
+        <path d="M242 90 H 296" class="s-acc" marker-end="url(#hm-a1)"/><path d="M502 90 H 556" class="s-acc" marker-end="url(#hm-a1)"/>
+        <path d="M660 162 C 660 205 140 205 140 164" fill="none" class="s-acc" marker-end="url(#hm-a1)"/>
+        <path d="M242 124 C 380 150 470 150 556 128" fill="none" class="s-line" stroke-dasharray="4 4" marker-end="url(#hm-a1)"/>
+        <text x="400" y="196" text-anchor="middle" class="t-acc">D → T: 해결(종지)</text>
+        <text x="400" y="168" text-anchor="middle" class="t-dim">T → D도 바로 간다</text>
+      </svg>
+      <figcaption><b>그림 4-1.</b> 화음의 세 역할과 그 사이의 흐름. 진행은 대체로 T → S → D → T의 고리를 돌고, D에서 T로 돌아오는 순간이 '닫힘'(종지)입니다.</figcaption>
+    </figure>
+
+    <div class="sim" id="sim-hm-walk">
+      <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>기능 화성 그래프 위를 걷기</h3></div>
+      <div class="sim-body side">
+        <div class="sim-view"><canvas id="hm-wk-cv"></canvas><div class="hm-legend"><span style="--c:var(--ok)">으뜸 T</span><span style="--c:var(--warn)">버금딸림 S</span><span style="--c:var(--bad)">딸림 D</span></div></div>
+        <div class="sim-controls">
+          <div class="ctrl"><span>조</span><div class="seg" id="hm-wk-mode"><button data-value="major" class="on">C장조</button><button data-value="minor">A단조</button></div></div>
+          <label class="ctrl"><span>온도 <output id="hm-wk-t-out"></output></span><input type="range" id="hm-wk-t" min="0.1" max="3" step="0.05" value="1"></label>
+          <div class="ctrl"><span>길이</span><div class="seg" id="hm-wk-len"><button data-value="4">4마디</button><button data-value="8" class="on">8마디</button><button data-value="16">16마디</button></div></div>
+          <div class="btn-row"><button class="btn primary" id="hm-wk-play">▶ 재생</button><button class="btn" id="hm-wk-new">🎲 다시 걷기</button></div>
+        </div>
+      </div>
+      <div class="sim-readout">
+        <div class="stat"><span class="k">지금 화음</span><span class="v" id="hm-wk-now">—</span></div>
+        <div class="stat"><span class="k">진행</span><span class="v" id="hm-wk-seq">—</span></div>
+        <div class="stat"><span class="k">이 진행의 확률</span><span class="v" id="hm-wk-p">—</span></div>
+        <div class="stat"><span class="k">다음 화음의 엔트로피</span><span class="v" id="hm-wk-h">—</span></div>
+      </div>
+      <div class="sim-note">화살표가 굵을수록 그 방향으로 갈 확률이 큽니다(같은 화음에 머무는 확률은 그리지 않았습니다). 재생하면 지금 화음과 방금 지나온 화살표가 빛납니다. 진행은 I(단조는 i)에서 출발합니다 · 온도를 낮추면 가장 흔한 길만(I → IV → V → I…), 높이면 드문 길도 갑니다. 확률은 온도 1의 원래 표로 계산한 값입니다. 모델: GN.GRAPHS(이 책의 근사).</div>
+    </div>
+  </section>
+
+  <!-- =============================================================== 2 -->
+  <section id="cadence">
+    <h2>끝을 정하고 거꾸로 계산하기</h2>
+    <p>그래프 위를 그냥 걸으면 진행이 아무 데서나 끝납니다. 배경음악의 8마디 루프는 마지막 마디가 다음 바퀴의 첫 화음을 불러야 하고, 곡의 끝은 V → I처럼 확실히 <b>닫혀야</b> 합니다. 이런 끝맺음을 <b>종지</b><span class="en">(Cadence)</span>라 합니다. 정격 종지(V → I), 변격 종지(IV → I, '아멘'), 반종지(V에서 멈춤, 쉼표 대신 물음표), 거짓 종지(V → vi, 집에 온 줄 알았는데 아닌)가 대표적입니다.</p>
+    <p>"8마디째가 I이고 7마디째가 V인 진행"을 얻는 가장 쉬운 방법은 <b>거절 샘플링</b>입니다. 그냥 걷고, 조건에 맞지 않으면 버리고 다시 걷습니다. 간단하지만 조건이 까다로울수록 대부분을 버리게 됩니다. 더 좋은 방법은 <b>뒤에서부터</b> 계산하는 것입니다. 각 마디·각 화음에 대해 "여기서 출발하면 조건을 만족하며 끝날 확률" \(\beta\)를 마지막 마디부터 거꾸로 채워 둔 뒤, 앞에서부터 걸을 때 그 확률을 곱해 고르면 한 번도 버리지 않고 조건을 만족하는 진행을 <b>정확한 확률대로</b> 뽑을 수 있습니다.</p>
+    <div class="formula">
+      $$\beta_n(s) = \mathbb{1}[s \in \text{끝}], \qquad \beta_k(s) = \sum_{s'} P(s' \mid s)\,\beta_{k+1}(s'), \qquad P(x_{k+1} = s' \mid x_k = s, \text{끝}) = \frac{P(s' \mid s)\,\beta_{k+1}(s')}{\beta_k(s)}$$
+      <div class="where">\(\beta_k(s)\)는 \(k\)번째 마디가 \(s\)일 때 나머지가 조건을 만족할 확률입니다. 끝에서 둘째 마디에 조건이 있으면(정격 종지의 V) 그 마디에서 다른 화음의 \(\beta\)를 0으로 둡니다. 숨은 마르코프 모델의 '앞뒤 알고리즘'에서 뒤쪽 절반과 같은 계산입니다(엔진의 <code>GN.progression</code>).</div>
+    </div>
+    <figure class="diagram hm-wide">
+      <svg viewBox="0 0 800 200" role="img" aria-label="역방향 메시지 베타를 마지막 마디부터 채우는 그림">
+        <defs><marker id="hm-a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent-2)"/></marker></defs>
+        <g class="t-mono" font-size="12" text-anchor="middle"><text x="130" y="24">1마디</text><text x="290" y="24">…</text><text x="450" y="24">6마디</text><text x="610" y="24">7마디</text><text x="740" y="24">8마디</text></g>
+        <g class="t-mono" font-size="12"><text x="20" y="62">I</text><text x="20" y="102">IV</text><text x="20" y="142">V</text><text x="20" y="182">vi</text></g>
+        <g>
+          <rect x="105" y="46" width="50" height="26" rx="5" fill="var(--accent)" opacity=".9"/><rect x="105" y="86" width="50" height="26" rx="5" fill="var(--accent)" opacity=".5"/><rect x="105" y="126" width="50" height="26" rx="5" fill="var(--accent)" opacity=".6"/><rect x="105" y="166" width="50" height="26" rx="5" fill="var(--accent)" opacity=".45"/>
+          <rect x="425" y="46" width="50" height="26" rx="5" fill="var(--accent)" opacity=".35"/><rect x="425" y="86" width="50" height="26" rx="5" fill="var(--accent)" opacity=".7"/><rect x="425" y="126" width="50" height="26" rx="5" fill="var(--accent)" opacity=".15"/><rect x="425" y="166" width="50" height="26" rx="5" fill="var(--accent)" opacity=".5"/>
+          <rect x="585" y="46" width="50" height="26" rx="5" class="f-surface"/><rect x="585" y="86" width="50" height="26" rx="5" class="f-surface"/><rect x="585" y="126" width="50" height="26" rx="5" fill="var(--accent)"/><rect x="585" y="166" width="50" height="26" rx="5" class="f-surface"/>
+          <rect x="715" y="46" width="50" height="26" rx="5" fill="var(--accent)"/><rect x="715" y="86" width="50" height="26" rx="5" class="f-surface"/><rect x="715" y="126" width="50" height="26" rx="5" class="f-surface"/><rect x="715" y="166" width="50" height="26" rx="5" class="f-surface"/>
+        </g>
+        <path d="M712 59 C 680 59 670 139 638 139" fill="none" stroke="var(--accent-2)" stroke-width="2" marker-end="url(#hm-a2)"/>
+        <path d="M582 139 C 540 139 520 99 478 99" fill="none" stroke="var(--accent-2)" stroke-width="2" marker-end="url(#hm-a2)"/>
+        <text x="610" y="118" text-anchor="middle" class="t-dim" font-size="11">V만 가능</text><text x="740" y="40" text-anchor="middle" class="t-acc" font-size="11">β = 1</text>
+      </svg>
+      <figcaption><b>그림 4-2.</b> 정격 종지(7마디 V → 8마디 I)를 조건으로 둔 β 표. 진할수록 β가 큽니다. 8마디의 I에서 출발해 화살표를 거꾸로 따라가며 각 칸을 채우고, 뽑을 때는 1마디부터 앞으로 β를 곱해 고릅니다.</figcaption>
+    </figure>
+
+    <div class="sim" id="sim-hm-cadence">
+      <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>끝을 정한 코드 진행</h3></div>
+      <div class="sim-body side">
+        <div class="sim-view"><canvas id="hm-cd-cv"></canvas><div class="slots hm-slots" id="hm-cd-slots"></div></div>
+        <div class="sim-controls">
+          <label class="ctrl"><span>마디 수 <output id="hm-cd-n-out"></output></span><input type="range" id="hm-cd-n" min="4" max="16" step="1" value="8"></label>
+          <div class="ctrl"><span>종지</span><div class="seg" id="hm-cd-type"><button data-value="authentic" class="on">정격 V→I</button><button data-value="plagal">변격 IV→I</button><button data-value="half">반종지 →V</button><button data-value="deceptive">거짓 V→vi</button></div></div>
+          <div class="btn-row"><button class="btn primary" id="hm-cd-play">▶ 재생</button><button class="btn" id="hm-cd-one">🎲 하나 뽑기</button><button class="btn" id="hm-cd-many">100개 뽑기</button></div>
+        </div>
+      </div>
+      <div class="sim-readout">
+        <div class="stat"><span class="k">뽑은 진행</span><span class="v" id="hm-cd-seq">—</span></div>
+        <div class="stat"><span class="k">그냥 걷고 버리기 성공률</span><span class="v" id="hm-cd-rej">—</span></div>
+        <div class="stat"><span class="k">100개 중 조건 만족</span><span class="v" id="hm-cd-ok">—</span></div>
+        <div class="stat"><span class="k">100개의 끝에서 셋째 화음</span><span class="v" id="hm-cd-pre">—</span></div>
+      </div>
+      <div class="sim-note">위는 β 표입니다. 가로는 마디, 세로는 화음이고, 칸이 진할수록 그 자리·그 화음에서 출발해 조건대로 끝날 수 있는 확률이 큽니다(열마다 가장 큰 값을 1로 맞춤). 테두리 칸이 뽑은 진행입니다 · 성공률은 C장조 그래프에서 I부터 그냥 1,000번 걸어 조건에 맞은 비율, '100개 뽑기'는 역방향 메시지로 뽑은 100개를 검사한 결과입니다. 시작은 늘 I.</div>
+    </div>
+    <div class="callout tip">
+      <p><b>해 보기 · 길이와 조건.</b> 마디 수를 4에서 16으로 늘려도 역방향 방식의 성공률은 언제나 100%이지만, 그냥 걷고 버리는 방식의 성공률은 조건에 따라 크게 달라집니다. 반종지(끝이 V)처럼 흔한 끝은 잘 맞고, 변격 종지(IV → I)처럼 드문 끝은 대부분 버려집니다. 생성기를 만들 때 '조건을 만족할 때까지 다시 굴리기'가 언제 위험한지 감이 올 것입니다.</p>
+    </div>
+  </section>
+
+  <!-- =============================================================== 3 -->
+  <section id="loops">
+    <h2>BGM의 단골 루프</h2>
+    <p>배경음악은 대부분 2·4·8마디짜리 진행을 끝없이 되풀이합니다. 루프 진행이 질리지 않으려면 <b>마지막 화음이 첫 화음을 자연스럽게 부르는</b> 고리여야 합니다. I–V–vi–IV는 IV에서 I로(S → T, 부드럽게 닫힘), 로파이의 Imaj7–vi7–ii7–V7은 V7에서 Imaj7로(D → T, 확실히 닫힘) 돌아옵니다. 단조의 i–VI–III–VII은 VII에서 i로 한 음 올라가며 돌아오고, 도리안의 i7–IV7처럼 두 화음만 오가는 '뱀프'는 닫히지 않은 채 맴돌아 그루브를 앞세웁니다.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>이름</th><th>진행(로마 숫자)</th><th>분위기·쓰임</th></tr></thead>
+      <tbody>
+        <tr><td>팝 4코드</td><td>I – V – vi – IV</td><td>밝고 대중적. 수많은 팝의 바탕</td></tr>
+        <tr><td>감성 진행</td><td>vi – IV – I – V</td><td>같은 네 화음을 vi에서 시작해 아련하게</td></tr>
+        <tr><td>로열 로드</td><td>IVmaj7 – V7 – iii7 – vi7</td><td>애틋함. 일본 대중음악에서 '왕도 진행'으로 불림</td></tr>
+        <tr><td>로파이 원</td><td>Imaj7 – vi7 – ii7 – V7</td><td>느긋함. 7화음의 부드러운 색</td></tr>
+        <tr><td>에픽 단조</td><td>i – VI – III – VII</td><td>웅장·향수. 영화·게임 BGM</td></tr>
+        <tr><td>안달루시아 종지</td><td>i – VII – VI – V</td><td>극적. 베이스가 한 음씩 내려감</td></tr>
+        <tr><td>도리안 뱀프</td><td>i7 – IV7</td><td>그루비. 닫히지 않고 맴돎</td></tr>
+      </tbody>
+    </table></div>
+    <p>이런 진행 이름은 특정 곡이 아니라 수많은 곡이 함께 쓰는 <b>관습</b>입니다. 코드 진행 자체는 저작권 보호를 받지 않는 것이 일반적이라 생성기의 재료로 쓰기 좋습니다. 아래에서 조와 반주를 바꿔 가며 들어 보세요.</p>
+
+    <div class="sim" id="sim-hm-loops">
+      <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>루프 진행 서랍</h3></div>
+      <div class="sim-body side">
+        <div class="sim-view"><div class="slots hm-slots" id="hm-lp-slots"></div><div class="hm-legend"><span style="--c:var(--ok)">으뜸 T</span><span style="--c:var(--warn)">버금딸림 S</span><span style="--c:var(--bad)">딸림 D</span><span style="--c:var(--text-faint)">차용·변화</span></div></div>
+        <div class="sim-controls">
+          <div class="ctrl"><span>진행</span><div id="hm-lp-pick"></div></div>
+          <label class="ctrl"><span>으뜸음</span><select id="hm-lp-key"></select></label>
+          <div class="ctrl"><span>반주</span><div class="seg" id="hm-lp-comp"><button data-value="ep" class="on">로파이 건반</button><button data-value="pad">패드</button><button data-value="piano">피아노 펼침</button></div></div>
+          <div class="btn-row"><button class="btn primary" id="hm-lp-play">▶ 재생</button></div>
+        </div>
+      </div>
+      <div class="sim-readout">
+        <div class="stat"><span class="k">분위기</span><span class="v" id="hm-lp-mood">—</span></div>
+        <div class="stat"><span class="k">역할의 흐름</span><span class="v" id="hm-lp-fn">—</span></div>
+        <div class="stat"><span class="k">끝 → 처음</span><span class="v" id="hm-lp-close">—</span></div>
+      </div>
+      <div class="sim-note">칸의 왼쪽 띠 색이 화음의 역할입니다. 단조·도리안 진행은 그 선법의 음계 위에서 도수를 읽습니다(A단조의 VI = F). 재생 중에 진행이나 조를 바꾸면 다음 마디부터 바뀝니다 · 진행 사전: GN.PROGS. 템포 84 BPM, 한 마디에 화음 하나.</div>
+    </div>
+  </section>
+
+  <!-- =============================================================== 4 -->
+  <section id="voicing">
+    <h2>보이싱과 성부 진행</h2>
+    <p>"Am"이라는 이름은 A·C·E 세 음을 쓴다는 뜻일 뿐, 어느 옥타브에 어떤 순서로 놓을지는 정하지 않습니다. 실제 음 높이로 펼친 것을 <b>보이싱</b><span class="en">(Voicing)</span>이라 합니다. 생성기가 화음마다 근음부터 차곡차곡 쌓는 '자리바꿈 없는' 보이싱만 쓰면, 화음이 바뀔 때마다 모든 음이 함께 뛰어 덩어리째 움직이는 소리가 납니다. 사람 연주자는 반대로 <b>가장 적게 움직이는</b> 자리를 고릅니다. 두 화음이 나누는 음(공통음)은 그대로 두고, 나머지는 가까운 음으로 한두 반음만 옮깁니다. 이것이 <b>성부 진행</b><span class="en">(Voice leading)</span>입니다.</p>
+    <div class="formula">
+      $$D(a, b) = \sum_i |a_i - b_i|, \qquad b^{*} = \arg\min_{b \in \text{보이싱 후보}} D(a, b)$$
+      <div class="where">\(a_i, b_i\)는 앞뒤 화음의 \(i\)번째 성부(낮은 음부터)의 MIDI 번호입니다. 엔진의 <code>GN.voice(chord, {prev})</code>는 다음 화음의 모든 자리바꿈 × 옥타브 후보 가운데 이 거리가 가장 작은 것을 고르고, C4 아래의 반음 겹침처럼 탁하게 들리는 배치에는 벌점을 줍니다.</div>
+    </div>
+    <figure class="diagram">
+      <svg viewBox="0 0 800 210" role="img" aria-label="C, Am, F, G 화음의 성부 진행">
+        <g class="t-mono" font-size="13" text-anchor="middle"><text x="130" y="24">C</text><text x="310" y="24">Am</text><text x="490" y="24">F</text><text x="670" y="24">G</text></g>
+        <g stroke="var(--ok)" stroke-width="2.5"><line x1="130" y1="150" x2="310" y2="150"/><line x1="130" y1="110" x2="310" y2="110"/><line x1="310" y1="150" x2="490" y2="150"/><line x1="310" y1="60" x2="490" y2="60"/></g>
+        <g stroke="var(--accent-2)" stroke-width="2.5"><line x1="130" y1="80" x2="310" y2="60"/><line x1="310" y1="110" x2="490" y2="95"/><line x1="490" y1="150" x2="670" y2="160"/><line x1="490" y1="95" x2="670" y2="125"/><line x1="490" y1="60" x2="670" y2="80"/></g>
+        <g fill="var(--gn-comp)">
+          <circle cx="130" cy="150" r="9"/><circle cx="130" cy="110" r="9"/><circle cx="130" cy="80" r="9"/>
+          <circle cx="310" cy="150" r="9"/><circle cx="310" cy="110" r="9"/><circle cx="310" cy="60" r="9"/>
+          <circle cx="490" cy="150" r="9"/><circle cx="490" cy="95" r="9"/><circle cx="490" cy="60" r="9"/>
+          <circle cx="670" cy="160" r="9"/><circle cx="670" cy="125" r="9"/><circle cx="670" cy="80" r="9"/>
+        </g>
+        <g class="t-mono" font-size="11"><text x="146" y="154">C4</text><text x="146" y="114">E4</text><text x="146" y="84">G4</text><text x="326" y="64">A4</text><text x="506" y="99">F4</text><text x="686" y="164">B3</text><text x="686" y="129">D4</text><text x="686" y="84">G4</text></g>
+        <text x="400" y="196" text-anchor="middle" class="t-dim">초록 = 공통음 유지(0반음), 청록 = 한두 반음 이동. C → Am → F → G 전체 이동 2 + 3 + 6 = 11반음</text>
+      </svg>
+      <figcaption><b>그림 4-3.</b> 가장 적게 움직이는 성부 진행. C의 G4가 A4로 한 걸음 올라가면 Am이 되고, E4가 F4로 반음 올라가면 F가 됩니다. 같은 진행을 근음 자리로만 쌓으면 화음마다 세 음이 모두 뛰어 이동량이 두세 배가 됩니다.</figcaption>
+    </figure>
+    <p>보이싱의 '모양'도 소리를 바꿉니다. 음을 한 옥타브 안에 모은 <b>밀집</b>(close)은 단단하고, 둘째로 높은 음을 한 옥타브 내린 <b>드롭2</b>(open)는 넓고 부드럽고, 근음–5도–10도로 크게 벌린 <b>펼침</b>(spread)은 패드·피아노 왼손에 어울리며, 근음·3음·7음만 남긴 <b>셸</b>(shell)은 재즈·로파이처럼 다른 악기가 빈자리를 채울 때 씁니다.</p>
+
+    <div class="sim" id="sim-hm-voicing">
+      <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>보이싱과 성부 진행</h3></div>
+      <div class="sim-body side">
+        <div class="sim-view"><canvas id="hm-vc-cv"></canvas><div class="staff-wrap" id="hm-vc-staff"></div></div>
+        <div class="sim-controls">
+          <label class="ctrl"><span>진행</span><select id="hm-vc-prog"><option value="pop">팝 4코드</option><option value="lofi" selected>로파이 원</option><option value="canon">캐논 진행</option><option value="royal">로열 로드</option><option value="jazzy">투–파이브–원</option><option value="epic">에픽 단조</option></select></label>
+          <div class="ctrl"><span>모양</span><div class="seg" id="hm-vc-style"><button data-value="close" class="on">밀집</button><button data-value="open">드롭2</button><button data-value="spread">펼침</button><button data-value="shell">셸</button></div></div>
+          <label class="check"><input type="checkbox" id="hm-vc-lead" checked> 가장 적게 움직이기(성부 진행)</label>
+          <div class="btn-row"><button class="btn primary" id="hm-vc-play">▶ 재생</button></div>
+        </div>
+      </div>
+      <div class="sim-readout">
+        <div class="stat"><span class="k">한 바퀴 총 이동</span><span class="v" id="hm-vc-tot">—</span></div>
+        <div class="stat"><span class="k">화음 전환당 평균</span><span class="v" id="hm-vc-avg">—</span></div>
+        <div class="stat"><span class="k">한 성부의 가장 큰 도약</span><span class="v" id="hm-vc-max">—</span></div>
+        <div class="stat"><span class="k">그대로 남은 음(공통음)</span><span class="v" id="hm-vc-com">—</span></div>
+      </div>
+      <div class="sim-note">위: 화음마다 음(점)과 성부를 이은 선. 초록 = 공통음(그대로), 청록 = 1–2반음, 주황 = 3–4반음, 빨강 = 5반음 이상. 마지막 화음에서 첫 화음으로 돌아가는 이동도 셉니다. 아래: 큰보표(C4 이상은 높은음자리표) · '가장 적게 움직이기'를 끄면 화음마다 근음부터 쌓는 자리바꿈 없는 보이싱이 됩니다. 음 개수가 다른 화음 사이는 가까운 음끼리 짝지어 셉니다.</div>
+    </div>
+  </section>
+
+  <!-- =============================================================== 5 -->
+  <section id="comp">
+    <h2>반주 패턴</h2>
+    <p>보이싱이 '어떤 음을'이라면 반주 패턴은 '언제'입니다. 같은 C–Am–F–G도 온음표로 길게 누르면 앰비언트 패드가 되고, 8분음 엇박으로 짧게 끊으면 하우스의 스탭, 16분음으로 한 음씩 흩으면 신스웨이브의 아르페지오, 근음–5도–10도를 굴리면 카페의 피아노가 됩니다. 엔진은 이런 패턴을 <code>GN.compBar(스타일, 화음, 보이싱)</code>로 한 마디씩 만듭니다. 장르 레시피(<a href="genres.html">9장</a>)는 결국 진행 + 보이싱 + 반주 패턴 + 음색의 조합입니다.</p>
+    <ul>
+      <li><b>음의 밀도</b> — 패드는 마디당 음 서너 개, 칩 아르페지오는 32개. 밀도가 높을수록 '움직임'이 생기지만 선율의 자리를 빼앗습니다.</li>
+      <li><b>동시에 울리는 음 수</b> — 화음을 한꺼번에 치는 패턴은 소리가 두껍고, 펼친 패턴은 한 번에 한두 음이라 가볍습니다. 옛 게임기의 아르페지오는 채널이 모자라 화음을 '쪼개' 들려주는 기술이었습니다(<a href="genres.html">9장</a>).</li>
+      <li><b>리듬의 자리</b> — 엇박 스탭은 드럼의 킥과 부딪치지 않고, 로파이 건반의 '조금 늦게 다시 누르기'는 스윙 위에서 느긋함을 만듭니다.</li>
+    </ul>
+
+    <div class="sim" id="sim-hm-comp">
+      <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>같은 진행, 열세 가지 반주</h3></div>
+      <div class="sim-body side">
+        <div class="sim-view"><canvas id="hm-cp-roll"></canvas></div>
+        <div class="sim-controls">
+          <div class="ctrl"><span>반주 패턴</span><div id="hm-cp-style"></div></div>
+          <label class="ctrl"><span>음색</span><select id="hm-cp-inst"><option value="ep">일렉트릭 피아노</option><option value="piano">피아노</option><option value="pluck">뜯은 현(기타)</option><option value="synthPluck">신스 플럭</option><option value="pulse12">펄스 12.5%</option><option value="organ">오르간</option><option value="stab">코드 스탭</option><option value="warmPad">따뜻한 패드</option></select></label>
+          <div class="ctrl"><span>진행</span><div class="seg" id="hm-cp-prog"><button data-value="pop" class="on">I–V–vi–IV</button><button data-value="lofi">로파이</button><button data-value="epic">에픽 단조</button></div></div>
+          <label class="ctrl"><span>템포 <output id="hm-cp-bpm-out"></output></span><input type="range" id="hm-cp-bpm" min="60" max="140" step="1" value="88"></label>
+          <label class="check"><input type="checkbox" id="hm-cp-bass" checked> 베이스 깔기</label>
+          <div class="btn-row"><button class="btn primary" id="hm-cp-play">▶ 재생</button></div>
+        </div>
+      </div>
+      <div class="sim-readout">
+        <div class="stat"><span class="k">패턴</span><span class="v" id="hm-cp-name">—</span></div>
+        <div class="stat"><span class="k">마디당 음 수</span><span class="v" id="hm-cp-n">—</span></div>
+        <div class="stat"><span class="k">동시에 울리는 최대 음 수</span><span class="v" id="hm-cp-max">—</span></div>
+      </div>
+      <div class="sim-note">피아노 롤은 4마디의 반주(노랑)와 베이스(파랑)입니다. 재생 중에 패턴·음색·진행을 바꾸면 다음 마디부터 바뀝니다 · 패턴마다 어울리는 음역과 보이싱을 따로 씁니다(펼침화음은 근음–5도–10도, 칩 아르페지오는 3화음, 아르페지오는 밀집 보이싱 + 한 옥타브 위). 패턴 정의: GN.compBar, GN.COMP_STYLES.</div>
+    </div>
+    <div class="callout deep">
+      <p><b>더 알아보기 · 진행 생성기의 한계.</b> 마르코프 연쇄는 바로 앞 화음만 봅니다. 그래서 "8마디 전체가 어디로 가는가" 같은 긴 계획은 β 같은 조건을 따로 걸어야 합니다. 더 긴 문맥은 앞 화음 두세 개를 함께 보는 고차 마르코프나 문법(<a href="grammar.html">6장</a>의 다시 쓰기 규칙), 그리고 데이터에서 긴 의존을 배우는 언어 모델(<a href="tokens.html">12장</a>)이 맡습니다. 실용적인 BGM 엔진은 흔히 손으로 고른 루프 진행 사전에서 출발하고, 생성은 그 위의 변주에 씁니다.</p>
+    </div>
+  </section>
+
+  <section class="keypoints" id="summary">
+    <h2>핵심 정리</h2>
+    <ol>
+      <li>다이아토닉 화음은 으뜸(I·vi·iii)·버금딸림(IV·ii)·딸림(V·vii°)의 역할을 맡고, 진행은 대체로 T → S → D → T를 돈다. D → T가 닫힘(종지)이다.</li>
+      <li>화음 사이의 전이 확률을 그래프로 두고 걸으면 마르코프 연쇄 진행이 된다. 진행 전체의 확률은 화살표 확률의 곱이고, 온도로 흔한 길과 드문 길의 비중을 바꾼다.</li>
+      <li>끝을 정한 진행은 거절 샘플링 대신 <b>역방향 메시지</b> \(\beta_k(s) = \sum_{s'} P(s'\mid s)\beta_{k+1}(s')\)로 한 번에 정확히 뽑는다. 조건이 드물수록 차이가 크다.</li>
+      <li>BGM 루프는 마지막 화음이 첫 화음을 부르는 고리다. 코드 진행은 관습이라 생성기의 재료로 쓰기 좋다.</li>
+      <li>같은 화음도 보이싱(밀집·드롭2·펼침·셸)과 성부 진행(공통음 유지, 가장 적은 이동)에 따라 다르게 들리고, 반주 패턴이 '언제' 칠지를 정해 장르의 색을 만든다.</li>
+    </ol>
+  </section>
+
+  <section class="quiz-sec" id="quiz">
+    <h2>확인 퀴즈</h2>
+    <div class="quiz">
+      <div class="quiz-q"><p>C장조에서 딸림(D) 역할을 하는 화음끼리 묶은 것은?</p><div class="opts">
+        <button class="opt">C · Am</button><button class="opt">F · Dm</button><button class="opt" data-correct>G · Bdim</button><button class="opt">Em · Am</button>
+      </div><div class="quiz-exp">V(G)와 vii°(Bdim)는 이끎음 B를 품고 있어 으뜸화음으로 돌아가려는 긴장을 만든다. C·Am·Em은 으뜸, F·Dm은 버금딸림이다.</div></div>
+      <div class="quiz-q"><p>전이 확률이 I→IV 0.24, IV→V 0.36, V→I 0.62일 때, I에서 출발한 진행 I–IV–V–I의 확률은?</p><div class="opts">
+        <button class="opt">0.24 + 0.36 + 0.62</button><button class="opt" data-correct>약 0.054</button><button class="opt">0.62</button><button class="opt">1</button>
+      </div><div class="quiz-exp">마르코프 연쇄에서 진행의 확률은 화살표 확률의 곱이다. \(0.24 \times 0.36 \times 0.62 \approx 0.054\).</div></div>
+      <div class="quiz-q"><p>역방향 메시지 β로 '끝이 I인 8마디 진행'을 뽑을 때 옳은 설명은?</p><div class="opts">
+        <button class="opt">조건에 맞을 때까지 진행을 여러 번 뽑아 버린다</button>
+        <button class="opt" data-correct>뒤에서부터 '여기서 출발해 조건대로 끝날 확률'을 채운 뒤, 앞에서부터 그 값을 곱해 고르므로 버리는 진행이 없다</button>
+        <button class="opt">마지막 마디를 그냥 I로 바꿔 끼운다</button>
+        <button class="opt">모든 진행이 같은 확률로 뽑힌다</button>
+      </div><div class="quiz-exp">β는 조건부 확률을 정확히 계산하게 해 준다. 마지막 화음만 바꿔 끼우면 7마디에서 I로 가기 어려운 화음 뒤에도 I가 붙어 확률 분포가 틀어진다.</div></div>
+      <div class="quiz-q"><p>C(C4·E4·G4) 다음에 Am을 가장 적게 움직여 놓은 보이싱은?</p><div class="opts">
+        <button class="opt">A3 · C4 · E4 (근음 자리)</button><button class="opt" data-correct>C4 · E4 · A4</button><button class="opt">A4 · C5 · E5</button><button class="opt">E3 · A3 · C4</button>
+      </div><div class="quiz-exp">C와 Am은 C·E를 나눈다. 공통음 C4·E4를 그대로 두고 G4만 A4로 한 음 올리면 이동량이 2반음으로 가장 작다.</div></div>
+      <div class="quiz-q"><p>BGM 루프 I–V–vi–IV가 끝없이 되풀이될 수 있는 이유로 가장 알맞은 것은?</p><div class="opts">
+        <button class="opt">네 화음의 근음이 모두 같아서</button>
+        <button class="opt" data-correct>마지막 IV에서 첫 I로 돌아가는 S → T 움직임이 자연스럽게 다음 바퀴를 부르기 때문</button>
+        <button class="opt">V로 끝나서 반종지가 되기 때문</button>
+        <button class="opt">화음이 모두 단3화음이라서</button>
+      </div><div class="quiz-exp">루프의 이음매(마지막 → 처음)가 버금딸림에서 으뜸으로 풀리는 변격 종지 모양이라 부드럽게 닫히며 다시 시작한다.</div></div>
+    </div>
+  </section>
+</main>
+<script>
+/* ------------------------------------------------------------ 공통 */
+const HM = { cur: null, play(pl) { if (HM.cur && HM.cur !== pl && HM.cur.running) HM.cur.stop(); HM.cur = pl; } };
+const hmMono = () => getComputedStyle(document.body).getPropertyValue("--mono");
+const FNC = (fn) => MB.color({ T: "ok", S: "warn", D: "bad" }[fn] || "text-faint");
+/** 화음 열을 보이싱(성부 진행)해 패드·베이스·건반 사건으로 */
+function hmChordBus() { const b = GN.bus({ reverb: { time: 2, mix: 0.22 }, gain: 1.3 }); b.track("pad", { gain: 0.5, rev: 0.4 }); b.track("keys", { gain: 0.55, rev: 0.25 }); b.track("bass", { gain: 0.55, rev: 0 }); return b; }
+function hmLead(chords, range, style) { const vs = []; chords.forEach((c, i) => vs.push(GN.voice(c, { range, style: style || "close", prev: i ? vs[i - 1] : null }))); return vs; }
+function hmPadBar(ch, V) {
+  const evs = V.map((m) => ({ t: 0, d: 3.9, m, vel: 0.5, inst: "warmPad", track: "pad" }));
+  [0, 2].forEach((t) => V.forEach((m) => evs.push({ t, d: 1.6, m: m + 12, vel: 0.32, inst: "ep", track: "keys" })));
+  let b = 36 + ch.bass; if (b > 47) b -= 12;
+  evs.push({ t: 0, d: 2.8, m: b, vel: 0.6, inst: "sub", track: "bass" }, { t: 3, d: 0.9, m: b, vel: 0.45, inst: "sub", track: "bass" });
+  return evs;
+}
+
+/* ------------------------------------------------------------ 1. 기능 화성 그래프 */
+(function () {
+  const POS = {
+    major: { I: [0.13, 0.5], vi: [0.32, 0.16], iii: [0.32, 0.84], IV: [0.6, 0.15], ii: [0.83, 0.34], V: [0.64, 0.85], "vii°": [0.88, 0.68] },
+    minor: { i: [0.13, 0.5], VI: [0.32, 0.16], III: [0.32, 0.84], iv: [0.58, 0.14], "ii°": [0.86, 0.24], v: [0.55, 0.86], V: [0.8, 0.86], VII: [0.9, 0.55] },
+  };
+  let mode = "major", T = 1, L = 8, seed = 4, seq = [], vs = [], at = -1;
+  const keyOf = () => (mode === "major" ? GN.key(0, "major") : GN.key(9, "minor"));
+  const G = () => GN.GRAPHS[mode];
+  function build() {
+    const g = G(), S = Object.keys(g), r = GN.rng(seed).fork(mode);
+    seq = [S[0]];
+    for (let k = 1; k < L; k++) { const row = g[seq[k - 1]], ns = Object.keys(row); seq.push(ns[GN.sample(GN.temper(ns.map((n) => row[n]), T), r)]); }
+    const K = keyOf(), chords = seq.map((s) => GN.roman(s, K));
+    vs = hmLead(chords, [52, 72]);
+    let p = 1; for (let k = 1; k < L; k++) p *= g[seq[k - 1]][seq[k]] || 0;
+    MB.stat("hm-wk-seq", seq.join(" → "));
+    MB.stat("hm-wk-p", p.toExponential(1).replace("e-", " × 10⁻").replace(/(\d+)$/, (d) => d.split("").map((c) => "⁰¹²³⁴⁵⁶⁷⁸⁹"[c]).join("")) + " · " + (-Math.log2(p)).toFixed(1) + "비트");
+    show(-1);
+  }
+  function show(i) {
+    at = i; const s = i >= 0 ? seq[i] : seq[0], row = G()[s], ns = Object.keys(row), K = keyOf();
+    MB.stat("hm-wk-now", i >= 0 ? s + " · " + GN.roman(s, K).name : "—");
+    MB.stat("hm-wk-h", GN.entropy(GN.temper(ns.map((n) => row[n]), T)).toFixed(2) + " 비트");
+    view.redraw();
+  }
+  const view = MB.canvas("#hm-wk-cv", (ctx, w, h) => {
+    const P = MB.palette(), g = G(), pos = POS[mode], K = keyOf(), XY = (s) => [20 + pos[s][0] * (w - 40), 18 + pos[s][1] * (h - 36)], R = Math.min(22, w / 26);
+    const cur = at >= 0 ? seq[at] : null, prev = at > 0 ? seq[at - 1] : at === 0 && seq.length > 1 ? null : null;
+    Object.keys(g).forEach((a) => Object.entries(g[a]).forEach(([b, p]) => {
+      if (a === b || !pos[b]) return;
+      const [x1, y1] = XY(a), [x2, y2] = XY(b), dx = x2 - x1, dy = y2 - y1, d = Math.hypot(dx, dy) || 1, nx = -dy / d, ny = dx / d;
+      const cx = (x1 + x2) / 2 + nx * 16, cy = (y1 + y2) / 2 + ny * 16, hot = prev === a && cur === b;
+      const ex = x2 - (dx / d) * (R + 3) + nx * 4, ey = y2 - (dy / d) * (R + 3) + ny * 4;
+      ctx.strokeStyle = hot ? P.accent : P.text; ctx.globalAlpha = hot ? 1 : 0.12 + 0.6 * p; ctx.lineWidth = hot ? 4 : 0.6 + 4.5 * p;
+      ctx.beginPath(); ctx.moveTo(x1 + (dx / d) * R, y1 + (dy / d) * R); ctx.quadraticCurveTo(cx, cy, ex, ey); ctx.stroke();
+      const ang = Math.atan2(ey - cy, ex - cx), a6 = 7 + 2 * p; ctx.fillStyle = ctx.strokeStyle;
+      ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(ex - a6 * Math.cos(ang - 0.45), ey - a6 * Math.sin(ang - 0.45)); ctx.lineTo(ex - a6 * Math.cos(ang + 0.45), ey - a6 * Math.sin(ang + 0.45)); ctx.closePath(); ctx.fill();
+      ctx.globalAlpha = 1;
+    }));
+    Object.keys(pos).forEach((s) => {
+      const [x, y] = XY(s), ch = GN.roman(s, K), on = s === cur;
+      ctx.fillStyle = on ? FNC(ch.fn) : P.elev; ctx.strokeStyle = FNC(ch.fn); ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(x, y, R, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = on ? "#fff" : P.text; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = "700 13px " + hmMono(); ctx.fillText(s, x, y - 4);
+      ctx.font = "10px " + hmMono(); ctx.fillStyle = on ? "#fff" : P.dim; ctx.fillText(ch.name, x, y + 9);
+    });
+  }, { aspect: 0.62, minHeight: 240, maxHeight: 380 });
+  MB.seg("hm-wk-mode", (v) => { mode = v; build(); });
+  MB.range("hm-wk-t", (v) => v.toFixed(2), (v) => { T = v; build(); });
+  MB.seg("hm-wk-len", (v) => { L = +v; build(); });
+  document.getElementById("hm-wk-new").addEventListener("click", () => { seed = GN.newSeed(); build(); });
+  const pl = GN.player({ bpm: 84, beatsPerBar: 4, generate: (bar) => { const i = bar % seq.length; const evs = hmPadBar(GN.roman(seq[i], keyOf()), vs[i]); evs.idx = i; return evs; },
+    bus: hmChordBus, onBar: (bar, evs) => show(evs.idx),
+    onStart: () => GN.btn("#hm-wk-play", true), onStop: () => { GN.btn("#hm-wk-play", false); show(-1); } });
+  document.getElementById("hm-wk-play").addEventListener("click", () => { MB.ctx(); HM.play(pl); pl.toggle(); });
+  build();
+})();
+
+/* ------------------------------------------------------------ 2. 끝을 정한 진행 */
+(function () {
+  const K = GN.key(0, "major"), g = GN.GRAPHS.major, S = Object.keys(g);
+  const CAD = { authentic: { end: "I", penult: ["V"] }, plagal: { end: "I", penult: ["IV"] }, half: { end: "V", penult: null }, deceptive: { end: "vi", penult: ["V"] } };
+  let n = 8, type = "authentic", seed = 6, res = null, vs = [], at = -1, draw = 0;
+  const ok = (seq) => { const c = CAD[type]; return seq.length === n && seq[n - 1] === c.end && (!c.penult || c.penult.includes(seq[n - 2])); };
+  const sample = (r) => GN.progression({ graph: "major", bars: n, start: "I", end: CAD[type].end, penult: CAD[type].penult, r, T: 1 });
+  function one() {
+    res = sample(GN.rng(seed).fork("one:" + draw));
+    vs = hmLead(res.seq.map((s) => GN.roman(s, K)), [52, 72]);
+    MB.stat("hm-cd-seq", res.seq.join(" "));
+    slots(); view.redraw();
+  }
+  function rejection() {
+    const r = GN.rng(seed).fork("rej:" + n + type); let hit = 0;
+    for (let t = 0; t < 1000; t++) { const q = ["I"]; for (let k = 1; k < n; k++) { const row = g[q[k - 1]], ns = Object.keys(row); q.push(ns[GN.sample(ns.map((x) => row[x]), r)]); } if (ok(q)) hit++; }
+    MB.stat("hm-cd-rej", (hit / 10).toFixed(1) + "% (1,000번 중 " + hit + ")");
+  }
+  function many() {
+    const tally = {}; let good = 0;
+    for (let i = 0; i < 100; i++) { const q = sample(GN.rng(seed).fork("many:" + i)).seq; if (ok(q)) good++; const s = q[n - 3]; tally[s] = (tally[s] || 0) + 1; }
+    MB.stat("hm-cd-ok", good + " / 100");
+    MB.stat("hm-cd-pre", Object.entries(tally).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([s, c]) => s + " " + c + "%").join(" · "));
+  }
+  function slots() {
+    document.getElementById("hm-cd-slots").innerHTML = res.seq.map((s, i) => { const c = GN.roman(s, K); return `<div class="slot f${c.fn}${i === at ? " now" : ""}">${c.name}<small>${s}</small></div>`; }).join("");
+  }
+  const view = MB.canvas("#hm-cd-cv", (ctx, w, h) => {
+    if (!res) return;
+    const M = S.map((s) => res.beta.map((col) => col[s]));
+    const colMax = res.beta.map((col) => Math.max(1e-12, ...S.map((s) => col[s])));
+    const N = S.map((s, i) => M[i].map((v, j) => v / colMax[j]));
+    const hm = GN.drawHeat(ctx, { x: 6, y: 6, w: w - 12, h: h - 12 }, N, { rows: S, cols: res.beta.map((_, j) => String(j + 1)), max: 1, labelW: 40, fmt: (v) => (v > 0.005 ? v.toFixed(2) : "") });
+    const P = MB.palette();
+    res.seq.forEach((s, j) => { const c = hm.cell(S.indexOf(s), j); ctx.strokeStyle = j === at ? P.warn : P.text; ctx.lineWidth = j === at ? 3 : 2; ctx.strokeRect(c.x + 1.5, c.y + 1.5, c.w - 3, c.h - 3); });
+  }, { aspect: 0.46, minHeight: 210, maxHeight: 300 });
+  function rebuild() { rejection(); one(); MB.stat("hm-cd-ok", "—"); MB.stat("hm-cd-pre", "—"); }
+  MB.range("hm-cd-n", (v) => v + "마디", (v) => { n = v; rebuild(); });
+  MB.seg("hm-cd-type", (v) => { type = v; rebuild(); });
+  document.getElementById("hm-cd-one").addEventListener("click", () => { draw++; one(); });
+  document.getElementById("hm-cd-many").addEventListener("click", many);
+  const pl = GN.player({ bpm: 88, beatsPerBar: 4, generate: (bar) => { const i = bar % res.seq.length, evs = hmPadBar(GN.roman(res.seq[i], K), vs[i]); evs.idx = i; return evs; },
+    bus: hmChordBus, onBar: (bar, evs) => { at = evs.idx; slots(); view.redraw(); },
+    onStart: () => GN.btn("#hm-cd-play", true), onStop: () => { GN.btn("#hm-cd-play", false); at = -1; slots(); view.redraw(); } });
+  document.getElementById("hm-cd-play").addEventListener("click", () => { MB.ctx(); HM.play(pl); pl.toggle(); });
+  rebuild();
+})();
+
+/* ------------------------------------------------------------ 3. 루프 진행 서랍 */
+(function () {
+  const keys = Object.keys(GN.PROGS);
+  let prog = "pop", root = 0, comp = "ep", chords = [], vs = [], at = -1;
+  const sel = document.getElementById("hm-lp-key"); sel.innerHTML = GN.keyOptions(0);
+  const CLOSE = { "D>T": "딸림 → 으뜸: 확실히 닫히며 다시 시작", "S>T": "버금딸림 → 으뜸: 부드럽게 닫힘", "T>T": "으뜸 → 으뜸: 머물듯 이어짐", "S>S": "열린 채 맴돎(뱀프)", "X>T": "변화화음 → 으뜸: 색다르게 닫힘", "D>D": "긴장이 이어짐" };
+  function build() {
+    const P = GN.PROGS[prog], K = GN.key(root, P.mode);
+    chords = GN.progChords(prog, K);
+    vs = comp === "piano" ? chords.map((c) => GN.voice(c, { range: [40, 64], style: "spread" })) : hmLead(chords, comp === "pad" ? [50, 71] : [53, 74]);
+    document.getElementById("hm-lp-slots").innerHTML = chords.map((c, i) => `<div class="slot f${c.fn}${i === at ? " now" : ""}">${c.name}<small>${P.seq[i]}</small></div>`).join("");
+    MB.stat("hm-lp-mood", P.name + " · " + P.mood + " · " + K.name);
+    MB.stat("hm-lp-fn", chords.map((c) => c.fn).join(" "));
+    const k = chords[chords.length - 1].fn + ">" + chords[0].fn;
+    MB.stat("hm-lp-close", CLOSE[k] || k.replace(">", " → ") + ": 열린 채 다시 돈다");
+  }
+  GN.pick("#hm-lp-pick", keys.map((k) => ({ k, label: GN.PROGS[k].name })), { sel: prog, onChange: (k) => { prog = k; at = -1; build(); } });
+  sel.addEventListener("change", () => { root = +sel.value; build(); });
+  MB.seg("hm-lp-comp", (v) => { comp = v; build(); });
+  const gen = (bar) => {
+    const i = bar % chords.length, ch = chords[i], V = vs[i], r = GN.rng(9).fork("lp:" + bar);
+    let evs;
+    if (comp === "pad") evs = hmPadBar(ch, V);
+    else {
+      const style = comp === "piano" ? "ballad" : "lofi";
+      evs = GN.compBar(style, ch, V, r, { range: comp === "piano" ? [40, 64] : [53, 74], energy: 0.6 }).map((n) => Object.assign(n, { inst: comp === "piano" ? "piano" : "ep", track: "keys" }));
+      if (comp === "ep") { let b = 36 + ch.bass; if (b > 47) b -= 12; evs.push({ t: 0, d: 1.6, m: b, vel: 0.6, inst: "sub", track: "bass" }, { t: 2.5, d: 1.2, m: b, vel: 0.5, inst: "sub", track: "bass" }); }
+    }
+    evs.idx = i; return evs;
+  };
+  const pl = GN.player({ bpm: 84, beatsPerBar: 4, generate: gen, bus: () => { const b = hmChordBus(); b.track("keys", { gain: 0.7, rev: 0.28 }); return b; },
+    onBar: (bar, evs) => { at = evs.idx; document.querySelectorAll("#hm-lp-slots .slot").forEach((s, i) => s.classList.toggle("now", i === at)); },
+    onStart: () => GN.btn("#hm-lp-play", true), onStop: () => { GN.btn("#hm-lp-play", false); at = -1; build(); } });
+  document.getElementById("hm-lp-play").addEventListener("click", () => { MB.ctx(); HM.play(pl); pl.toggle(); });
+  build();
+})();
+
+/* ------------------------------------------------------------ 4. 보이싱과 성부 진행 */
+(function () {
+  let prog = "lofi", style = "close", lead = true, chords = [], vs = [], moves = [], at = -1;
+  const RANGE = { close: [55, 76], open: [50, 76], spread: [43, 76], shell: [48, 70] };
+  function rootPos(ch) {
+    const [lo] = RANGE[style];
+    if (style === "spread") return GN.voice(ch, { range: RANGE.spread, style: "spread" });
+    let pcs = ch.pcs.slice();
+    if (style === "shell") pcs = [ch.root, MB.mod(ch.root + (ch.third || 4), 12), MB.mod(ch.root + (ch.seventh || ch.fifth || 7), 12)];
+    if (pcs.length > 5) pcs = pcs.slice(0, 5);
+    let m = lo; while (MB.mod(m, 12) !== pcs[0]) m++;
+    const out = [m]; for (let i = 1; i < pcs.length; i++) { let x = out[i - 1] + 1; while (MB.mod(x, 12) !== pcs[i]) x++; out.push(x); }
+    if (style === "open" && out.length >= 4) { out[out.length - 2] -= 12; out.sort((a, b) => a - b); }
+    return out;
+  }
+  const near = (a, B) => a.reduce((s, x) => s + Math.min(...B.map((y) => Math.abs(x - y))), 0);
+  const dist = (a, b) => (a.length === b.length ? a.reduce((s, x, i) => s + Math.abs(x - b[i]), 0) : Math.round((near(a, b) + near(b, a)) / 2));
+  function build() {
+    const P = GN.PROGS[prog], K = GN.key(prog === "epic" ? 9 : 0, P.mode);
+    chords = GN.progChords(prog, K);
+    if (lead && style !== "spread") { vs = []; chords.forEach((c, i) => vs.push(GN.voice(c, { range: RANGE[style], style, prev: i ? vs[i - 1] : null }))); }
+    else if (lead && style === "spread") vs = chords.map((c) => GN.voice(c, { range: RANGE.spread, style: "spread" }));
+    else vs = chords.map(rootPos);
+    moves = vs.map((v, i) => dist(v, vs[(i + 1) % vs.length]));
+    const tot = moves.reduce((a, b) => a + b, 0);
+    let mx = 0, com = 0;
+    vs.forEach((v, i) => { const nx = vs[(i + 1) % vs.length]; v.forEach((x) => { const d = Math.min(...nx.map((y) => Math.abs(x - y))); if (d > mx) mx = d; if (d === 0) com++; }); });
+    MB.stat("hm-vc-tot", tot + " 반음");
+    MB.stat("hm-vc-avg", (tot / vs.length).toFixed(1) + " 반음");
+    MB.stat("hm-vc-max", mx + " 반음");
+    MB.stat("hm-vc-com", com + "개");
+    staff(); view.redraw();
+  }
+  function staff() { MB.staff("#hm-vc-staff", vs.map((v, i) => ({ notes: v, label: chords[i].name, sub: "→" + moves[i] })), { highlight: at >= 0 ? at : undefined, flat: chords.some((c) => /♭/.test(c.name)) }); }
+  const view = MB.canvas("#hm-vc-cv", (ctx, w, h) => {
+    const P = MB.palette(), all = vs.flat(), lo = Math.min(...all) - 2, hi = Math.max(...all) + 2, n = vs.length;
+    const X = (i) => 34 + (i + 0.5) * ((w - 44) / n), Y = (m) => 22 + (1 - (m - lo) / (hi - lo)) * (h - 40);
+    const col = (d) => (d === 0 ? P.ok : d <= 2 ? P.accent2 : d <= 4 ? P.warn : P.bad);
+    ctx.font = "10px " + hmMono();
+    for (let m = Math.ceil(lo); m <= hi; m++) if (m % 12 === 0) { ctx.strokeStyle = P.grid; ctx.beginPath(); ctx.moveTo(30, Y(m)); ctx.lineTo(w - 6, Y(m)); ctx.stroke(); ctx.fillStyle = P.faint; ctx.textAlign = "left"; ctx.fillText("C" + (m / 12 - 1), 2, Y(m) - 2); }
+    vs.forEach((v, i) => {
+      if (i + 1 >= n) return;
+      const nx = vs[i + 1], pair = v.length === nx.length ? v.map((x, k) => [x, nx[k]]) : v.map((x) => [x, nx.reduce((a, y) => (Math.abs(y - x) < Math.abs(a - x) ? y : a))]);
+      pair.forEach(([a, b]) => { ctx.strokeStyle = col(Math.abs(a - b)); ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(X(i), Y(a)); ctx.lineTo(X(i + 1), Y(b)); ctx.stroke(); });
+    });
+    vs.forEach((v, i) => {
+      ctx.fillStyle = i === at ? P.accent : GN.color("comp");
+      v.forEach((m) => { ctx.beginPath(); ctx.arc(X(i), Y(m), 5.5, 0, Math.PI * 2); ctx.fill(); });
+      ctx.fillStyle = i === at ? P.accent : P.text; ctx.textAlign = "center"; ctx.font = "700 12px " + hmMono(); ctx.fillText(chords[i].name, X(i), 12);
+      ctx.font = "10px " + hmMono(); ctx.fillStyle = P.dim; ctx.fillText("→" + moves[i], X(i), h - 6);
+    });
+  }, { aspect: 0.42, minHeight: 200, maxHeight: 280 });
+  document.getElementById("hm-vc-prog").addEventListener("change", (e) => { prog = e.target.value; at = -1; build(); });
+  MB.seg("hm-vc-style", (v) => { style = v; build(); });
+  MB.check("hm-vc-lead", (v) => { lead = v; build(); });
+  const gen = (bar) => {
+    const i = bar % vs.length, ch = chords[i], evs = [];
+    [0, 2].forEach((t) => vs[i].forEach((m) => evs.push({ t, d: 1.8, m, vel: t ? 0.45 : 0.55, inst: "ep", track: "keys" })));
+    let b = 36 + ch.bass; if (b > 47) b -= 12; if (style === "spread") b = Math.min(b, vs[i][0] - 12);
+    evs.push({ t: 0, d: 3.6, m: b, vel: 0.55, inst: "sub", track: "bass" });
+    evs.idx = i; return evs;
+  };
+  const pl = GN.player({ bpm: 76, beatsPerBar: 4, generate: gen, bus: () => { const b = hmChordBus(); b.track("keys", { gain: 0.75, rev: 0.25 }); return b; },
+    onBar: (bar, evs) => { at = evs.idx; staff(); view.redraw(); },
+    onStart: () => GN.btn("#hm-vc-play", true), onStop: () => { GN.btn("#hm-vc-play", false); at = -1; staff(); view.redraw(); } });
+  document.getElementById("hm-vc-play").addEventListener("click", () => { MB.ctx(); HM.play(pl); pl.toggle(); });
+  build();
+})();
+
+/* ------------------------------------------------------------ 5. 반주 패턴 */
+(function () {
+  const CFG = (s) => (s === "ballad" ? { range: [40, 64], style: "spread" } : s === "chipArp" ? { range: [60, 76], style: "triad" } : s === "alberti" ? { range: [48, 67], style: "triad" } : /^arp/.test(s) ? { range: [60, 79], style: "close", rate: 0.25 } : { range: [55, 74], style: "close" });
+  let style = "lofi", inst = "ep", prog = "pop", bpm = 88, chords = [], evs4 = [];
+  const bass = MB.check("hm-cp-bass", () => show());
+  const roll = GN.roll("#hm-cp-roll", { bpb: 4, aspect: 0.5, minHeight: 210 });
+  const progs = { pop: () => GN.progChords("pop", GN.key(0, "major")), lofi: () => GN.progChords("lofi", GN.key(0, "major")), epic: () => GN.progChords("epic", GN.key(9, "minor")) };
+  function barEvents(bar) {
+    const ch = chords[bar % 4], c = CFG(style), V = GN.voice(ch, { range: c.range, style: c.style }), r = GN.rng(17).fork("cp:" + bar);
+    const out = GN.compBar(style, ch, V, r, { energy: 0.7, range: c.range, rate: c.rate }).map((n) => Object.assign(n, { inst, track: "keys", role: "comp" }));
+    if (bass()) { let b = 36 + ch.bass; if (b > 47) b -= 12; out.push({ t: 0, d: 1.8, m: b, vel: 0.6, inst: "sub", track: "bass", role: "bass" }, { t: 2, d: 1.8, m: b, vel: 0.5, inst: "sub", track: "bass", role: "bass" }); }
+    return out;
+  }
+  function show() {
+    chords = progs[prog]();
+    evs4 = []; for (let b = 0; b < 4; b++) barEvents(b).forEach((e) => evs4.push(Object.assign({}, e, { t: e.t + b * 4 })));
+    chords.forEach((c, i) => roll.label(i, c.name));
+    roll.set(evs4, 16);
+    const comp = evs4.filter((e) => e.role === "comp"), pts = [];
+    comp.forEach((e) => { pts.push([e.t, 1], [e.t + e.d * (e.legato != null ? e.legato : 0.92), -1]); });
+    pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]); let c = 0, mx = 0; pts.forEach((p) => { c += p[1]; if (c > mx) mx = c; });
+    MB.stat("hm-cp-name", GN.COMP_STYLES[style]);
+    MB.stat("hm-cp-n", (comp.length / 4).toFixed(1) + "개");
+    MB.stat("hm-cp-max", mx + "개");
+  }
+  GN.pick("#hm-cp-style", Object.keys(GN.COMP_STYLES).map((k) => ({ k, label: GN.COMP_STYLES[k] })), { sel: style, onChange: (k) => { style = k; show(); } });
+  document.getElementById("hm-cp-inst").addEventListener("change", (e) => { inst = e.target.value; show(); });
+  MB.seg("hm-cp-prog", (v) => { prog = v; show(); });
+  MB.range("hm-cp-bpm", (v) => v + " BPM", (v) => { bpm = v; });
+  const pl = GN.player({ bpm: () => bpm, beatsPerBar: 4, generate: (bar) => barEvents(bar % 4), loopBars: 4,
+    bus: () => { const b = GN.bus({ reverb: { time: 1.8, mix: 0.2 }, gain: 0.9 }); b.track("keys", { gain: 0.65, rev: 0.25 }); b.track("bass", { gain: 0.55, rev: 0 }); return b; },
+    onFrame: (p) => roll.at(p.idx * 4 + p.beat), onStart: () => GN.btn("#hm-cp-play", true), onStop: () => { GN.btn("#hm-cp-play", false); roll.at(-1); } });
+  document.getElementById("hm-cp-play").addEventListener("click", () => { MB.ctx(); HM.play(pl); pl.toggle(); });
+  show();
+})();
+</script>
+</body>
+</html>

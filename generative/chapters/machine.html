@@ -1,0 +1,610 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<title>기계가 짓는 음악 · GenBook</title>
+<meta name="description" content="악기도 결국 주파수이고, 음악은 그 숫자를 고르는 결정의 연속이다. 결정을 규칙과 주사위에 맡기는 생성 음악의 원리, 주사위 왈츠에서 AI까지의 역사, 규칙·우연·구조라는 세 손잡이, 시드와 재현성을 직접 지어 들으며 익힌다.">
+<link rel="stylesheet" href="../css/style.css">
+<link rel="stylesheet" href="../css/gen.css">
+<script src="../js/common.js"></script>
+<script src="../js/gen.js"></script>
+<style>
+  .mc-wide { overflow-x: auto; }
+  .mc-wide svg { min-width: 720px; }
+  .mc-dice { display: grid; grid-template-columns: 38px repeat(8, minmax(0, 1fr)); gap: 3px; padding: 10px 12px; background: var(--canvas-bg); overflow-x: auto; }
+  .mc-dice > * { min-width: 0; }
+  .mc-dice .hd { font: 600 11px var(--mono); color: var(--text-faint); text-align: center; padding: 2px 0; }
+  .mc-dice .rw { font: 600 15px var(--mono); color: var(--text-dim); display: grid; place-items: center; }
+  .mc-dice button { font: 600 11px var(--mono); height: 26px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text-faint); cursor: pointer; padding: 0; }
+  .mc-dice button.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .mc-dice button.now { outline: 2px solid var(--warn); outline-offset: 1px; }
+  .mc-faces { display: flex; flex-wrap: wrap; gap: 4px; font-size: 26px; line-height: 1; color: var(--accent); padding: 4px 12px 10px; background: var(--canvas-bg); }
+  .mc-faces span { display: inline-grid; place-items: center; min-width: 30px; }
+  .mc-faces span.roll { animation: mc-roll .35s ease-out; }
+  @keyframes mc-roll { 0% { transform: rotate(-90deg) scale(.6); opacity: .3; } 100% { transform: none; opacity: 1; } }
+  .mc-knobs { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+  .mc-knobs div { padding: 14px 16px; border-radius: var(--radius); background: var(--bg-elev); border: 1px solid var(--border); font-size: 14.5px; color: var(--text-dim); }
+  .mc-knobs b { display: block; color: var(--text); font-size: 16px; margin-bottom: 4px; }
+  .mc-knobs i { font-style: normal; font-family: var(--mono); font-size: 12px; color: var(--accent); }
+</style>
+<!-- Cloudflare Web Analytics -->
+<!-- End Cloudflare Web Analytics -->
+<link rel="stylesheet" href="../../shared/css/book-shell.css">
+<script defer src="../../shared/js/book-shell.js" data-book="generative"></script>
+</head>
+<body data-chapter="machine">
+<main class="chapter">
+  <header class="chapter-hero">
+    <div class="eyebrow">Chapter 01</div>
+    <h1>기계가 짓는 음악</h1>
+    <p class="lead">악기도 결국 주파수입니다. 사인파 하나는 그저 '삐' 소리일 뿐이지만, 그 주파수를 <b>언제, 얼마 동안, 얼마나 크게, 어떤 음색으로</b> 바꿀지 정하는 순간 음악이 됩니다. 음악은 이런 결정이 수천 번 이어진 것이고, 그 결정을 사람 대신 <b>규칙과 주사위</b>에 맡긴 것이 생성 음악<span class="en">(Generative music)</span>입니다. 18세기의 주사위 놀이에서 시작해 공항의 앰비언트 음악과 게임의 배경음악을 거쳐 오늘날의 AI 작곡까지, 모두 같은 질문에 답해 왔습니다. <b>다음 음을 누가, 어떻게 고르는가?</b> 이 장에서는 결정을 하나씩 기계에 넘겨 보고, 생성 음악을 움직이는 세 가지 손잡이와 '시드'라는 씨앗을 손에 쥐어 봅니다.</p>
+    <ul class="objectives">
+      <li>소리는 숫자(주파수·진폭·시간)이고, 음악은 그 숫자를 고르는 <b>결정의 연속</b>이라는 관점을 갖는다.</li>
+      <li>주사위 놀이에서 컴퓨터 작곡, 앰비언트·게임 음악, 오늘날의 AI까지 생성 음악의 흐름을 안다.</li>
+      <li>생성 음악의 세 손잡이 <b>규칙·우연·구조</b>가 각각 무엇을 바꾸는지 들어서 구분한다.</li>
+      <li>같은 <b>시드</b>는 같은 곡을 내고, 시드를 조금만 바꿔도 전혀 다른 곡이 나오는 이유를 안다.</li>
+      <li>트랙·마디마다 난수를 갈라 쓰면(<b>fork</b>) 한 부분을 고쳐도 나머지가 그대로 남는다는 것을 확인한다.</li>
+    </ul>
+  </header>
+
+  <!-- =============================================================== 1 -->
+  <section id="numbers">
+    <h2>소리는 숫자, 음악은 결정</h2>
+    <p>스피커가 내는 소리는 진동판이 1초에 수만 번 앞뒤로 움직인 결과입니다. 가장 단순한 소리인 사인파는 숫자 두 개로 완전히 정해집니다. 얼마나 자주 떨리는가(주파수 \(f\)), 얼마나 크게 떨리는가(진폭 \(A\)). 피아노 건반 번호 \(m\)(MIDI 번호, 가온 다 C4 = 60)도 주파수로 바꿀 수 있습니다.</p>
+    <div class="formula">
+      $$x(t) = A\sin(2\pi f t), \qquad f = 440 \cdot 2^{(m-69)/12}\ \text{Hz}$$
+      <div class="where">\(m = 69\)이면 A4 = 440 Hz, 한 반음 올라갈 때마다 주파수가 \(2^{1/12} \approx 1.0595\)배가 됩니다. 악기마다 다른 음색은 이런 사인파 여러 개(배음)가 어떤 비율로 섞이고 시간에 따라 어떻게 변하는가로 정해집니다(<a href="../../fundamentals/chapters/harmonics.html">MusicBook 2장</a>).</div>
+    </div>
+    <p>음 하나를 연주하려면 적어도 다섯 가지를 정해야 합니다. <b>언제 시작할지, 얼마나 길게, 어떤 높이로, 얼마나 세게, 어떤 음색으로.</b> 1분짜리 배경음악에 드럼·베이스·화음·선율 네 트랙이 있으면 음표는 대략 600–1,000개, 정해야 할 숫자는 수천 개가 됩니다. 작곡가는 이 결정을 경험과 감각으로 내리고, 생성 음악은 그 일부나 전부를 <b>규칙과 확률</b>에 맡깁니다.</p>
+    <figure class="diagram">
+      <svg viewBox="0 0 800 250" role="img" aria-label="피아노 롤 위의 음 하나를 이루는 다섯 숫자">
+        <rect x="40" y="20" width="720" height="170" rx="10" class="f-surface"/>
+        <g stroke="var(--grid)" stroke-width="1">
+          <line x1="40" y1="54" x2="760" y2="54"/><line x1="40" y1="88" x2="760" y2="88"/><line x1="40" y1="122" x2="760" y2="122"/><line x1="40" y1="156" x2="760" y2="156"/>
+          <line x1="160" y1="20" x2="160" y2="190"/><line x1="280" y1="20" x2="280" y2="190"/><line x1="400" y1="20" x2="400" y2="190" stroke-width="2"/><line x1="520" y1="20" x2="520" y2="190"/><line x1="640" y1="20" x2="640" y2="190"/>
+        </g>
+        <rect x="100" y="122" width="110" height="30" rx="6" fill="var(--gn-mel)" opacity=".45"/>
+        <rect x="230" y="88" width="160" height="30" rx="6" fill="var(--gn-mel)" opacity=".45"/>
+        <rect x="430" y="54" width="230" height="30" rx="6" fill="var(--gn-mel)"/>
+        <path d="M430 210 V 196 M660 210 V 196 M430 203 H 660" class="s-acc" fill="none"/>
+        <text x="545" y="230" text-anchor="middle" class="t-acc">② 길이 d (박)</text>
+        <path d="M430 14 V 50" class="s-acc" stroke-dasharray="3 3" fill="none"/>
+        <text x="430" y="12" text-anchor="middle" class="t-acc">① 시작 t</text>
+        <path d="M690 69 H 735" class="s-acc" fill="none"/>
+        <text x="742" y="64" class="t-acc" text-anchor="end">③ 높이 m</text>
+        <text x="742" y="80" class="t-mono" text-anchor="end">→ f Hz</text>
+        <text x="545" y="74" text-anchor="middle" class="t" fill="#fff" style="fill:var(--on-accent)">④ 세기 vel · ⑤ 음색 inst</text>
+        <text x="52" y="40" class="t-dim">피아노 롤: 가로 = 시간, 세로 = 음높이</text>
+      </svg>
+      <figcaption><b>그림 1-1.</b> 음 하나를 이루는 다섯 숫자. 이 책의 모든 생성기는 결국 이 다섯 칸을 채우는 방법입니다. 엔진 안에서는 <code>{t, d, m, vel, inst}</code>라는 '사건' 하나로 적습니다.</figcaption>
+    </figure>
+    <p>아래 시뮬레이터는 4마디짜리 선율을 두고, 결정을 하나씩 기계에 넘겨 보게 합니다. 처음에는 모든 칸을 사람이 정한 선율입니다. <b>음높이</b>를 '무작위'로 바꾸면 리듬은 그대로인데 음이 제멋대로 튀고, '규칙'으로 바꾸면 기계가 고르는데도 그럴듯해집니다. 무엇이 그 차이를 만드는지가 이 책 전체의 주제입니다.</p>
+
+    <div class="sim" id="sim-mc-decide">
+      <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>결정을 기계에 맡기기</h3></div>
+      <div class="sim-body side">
+        <div class="sim-view"><canvas id="mc-dc-roll"></canvas></div>
+        <div class="sim-controls">
+          <div class="ctrl"><span>음높이</span><div class="seg" id="mc-dc-pitch"><button data-value="fixed" class="on">사람이 정함</button><button data-value="rule">규칙</button><button data-value="random">무작위</button></div></div>
+          <div class="ctrl"><span>리듬</span><div class="seg" id="mc-dc-rhythm"><button data-value="fixed" class="on">사람이 정함</button><button data-value="rule">규칙</button><button data-value="random">무작위</button></div></div>
+          <div class="ctrl"><span>셈여림</span><div class="seg" id="mc-dc-vel"><button data-value="fixed" class="on">고정</button><button data-value="random">무작위</button></div></div>
+          <div class="ctrl"><span>음색</span><div class="seg" id="mc-dc-tone"><button data-value="sine">사인파</button><button data-value="kalimba" class="on">칼림바</button><button data-value="random">마디마다 무작위</button></div></div>
+          <label class="check"><input type="checkbox" id="mc-dc-pad" checked> 화음 반주 깔기(C–Am–F–G)</label>
+          <div class="btn-row"><button class="btn primary" id="mc-dc-play">▶ 재생</button><button class="btn" id="mc-dc-new">🎲 다시 짓기</button></div>
+        </div>
+      </div>
+      <div class="sim-readout">
+        <div class="stat"><span class="k">음표 수</span><span class="v" id="mc-dc-n">—</span></div>
+        <div class="stat"><span class="k">기계가 내린 결정</span><span class="v" id="mc-dc-dec">—</span></div>
+        <div class="stat"><span class="k">C장조 음계 밖의 음</span><span class="v" id="mc-dc-out">—</span></div>
+      </div>
+      <div class="sim-note">해 볼 것: ① 음높이만 '무작위' → 리듬이 같은데도 음악이 무너지는 것을 듣습니다. ② 음높이를 '규칙'으로 → 기계가 골랐는데도 노래처럼 들립니다. ③ 리듬도 '무작위' → 박이 흐트러집니다. 재생 중에 바꾸면 다음 마디부터 반영됩니다 · 규칙: 센 박에는 화음음(C–Am–F–G의 구성음), 걸음(2도)은 자주·도약은 드물게, C장조 음계 안에서. 무작위: 반음 30개 중 균등하게. 리듬 규칙: 센 박일수록 음이 놓일 확률이 큼.</div>
+    </div>
+  </section>
+
+  <!-- =============================================================== 2 -->
+  <section id="history">
+    <h2>짧은 역사: 주사위에서 신경망까지</h2>
+    <p>결정을 기계에 맡기려는 생각은 컴퓨터보다 오래되었습니다. 18세기 유럽에서는 <b>음악 주사위 놀이</b><span class="en">(Musikalisches Würfelspiel)</span>가 유행했습니다. 작곡가가 마디마다 여러 개의 조각을 미리 써 두면, 연주자는 주사위를 굴려 나온 숫자대로 조각을 골라 이어 붙입니다. 1757년 키른베르거의 책이 알려진 가장 이른 예이고, 1792년에는 모차르트의 이름으로 된 주사위 놀이가 출판되었습니다(모차르트가 직접 만들었는지는 확실하지 않습니다). 모차르트판은 16마디마다 주사위 두 개를 굴려 합(2–12, 11가지)으로 표의 조각을 고릅니다. 이론상 \(11^{16} \approx 4.6 \times 10^{16}\)가지 미뉴에트가 나오지만, 그 어느 것도 어색하지 않습니다. <b>같은 마디의 조각들이 모두 같은 화음 위에 쓰였기 때문</b>입니다.</p>
+    <figure class="diagram mc-wide">
+      <svg viewBox="0 0 1060 250" role="img" aria-label="생성 음악의 연대표">
+        <line x1="30" y1="120" x2="1030" y2="120" stroke="var(--axis)" stroke-width="2"/>
+        <g font-size="12">
+          <g transform="translate(60,0)"><circle cx="0" cy="120" r="6" fill="var(--gn-comp)"/><text x="0" y="98" text-anchor="middle" class="t-mono">1757–1792</text><text x="0" y="150" text-anchor="middle" class="t">음악 주사위 놀이</text><text x="0" y="168" text-anchor="middle" class="t-dim">미리 쓴 조각 + 주사위</text></g>
+          <g transform="translate(190,0)"><circle cx="0" cy="120" r="6" fill="var(--gn-comp)"/><text x="0" y="98" text-anchor="middle" class="t-mono">1951</text><text x="0" y="56" text-anchor="middle" class="t">케이지 「변화의 음악」</text><text x="0" y="74" text-anchor="middle" class="t-dim">주역 점으로 결정</text></g>
+          <g transform="translate(320,0)"><circle cx="0" cy="120" r="6" fill="var(--gn-pad)"/><text x="0" y="98" text-anchor="middle" class="t-mono">1956–58</text><text x="0" y="150" text-anchor="middle" class="t">크세나키스</text><text x="0" y="168" text-anchor="middle" class="t-dim">확률 분포로 쓴 음악</text></g>
+          <g transform="translate(440,0)"><circle cx="0" cy="120" r="6" fill="var(--gn-bass)"/><text x="0" y="98" text-anchor="middle" class="t-mono">1957</text><text x="0" y="56" text-anchor="middle" class="t">「일리악 모음곡」</text><text x="0" y="74" text-anchor="middle" class="t-dim">컴퓨터가 쓴 4중주</text></g>
+          <g transform="translate(560,0)"><circle cx="0" cy="120" r="6" fill="var(--gn-tex)"/><text x="0" y="98" text-anchor="middle" class="t-mono">1975–78</text><text x="0" y="150" text-anchor="middle" class="t">이노의 앰비언트</text><text x="0" y="168" text-anchor="middle" class="t-dim">길이가 다른 테이프 루프</text></g>
+          <g transform="translate(680,0)"><circle cx="0" cy="120" r="6" fill="var(--gn-arp)"/><text x="0" y="98" text-anchor="middle" class="t-mono">1991</text><text x="0" y="56" text-anchor="middle" class="t">게임의 적응형 음악</text><text x="0" y="74" text-anchor="middle" class="t-dim">상황 따라 바뀌는 BGM</text></g>
+          <g transform="translate(800,0)"><circle cx="0" cy="120" r="6" fill="var(--gn-mel)"/><text x="0" y="98" text-anchor="middle" class="t-mono">2016–20</text><text x="0" y="150" text-anchor="middle" class="t">신경망 작곡</text><text x="0" y="168" text-anchor="middle" class="t-dim">악보·파형을 학습</text></g>
+          <g transform="translate(940,0)"><circle cx="0" cy="120" r="7" fill="var(--accent)"/><text x="0" y="98" text-anchor="middle" class="t-mono">2023–</text><text x="0" y="56" text-anchor="middle" class="t">텍스트 → 음악</text><text x="0" y="74" text-anchor="middle" class="t-dim">글로 주문하는 AI 음악</text></g>
+        </g>
+        <text x="530" y="222" text-anchor="middle" class="t-dim">미리 쓴 조각을 고르기 → 확률·규칙으로 음을 짓기 → 시스템을 설계해 끝없이 흐르게 하기 → 데이터에서 규칙을 배우기</text>
+      </svg>
+      <figcaption><b>그림 1-2.</b> 생성 음악의 흐름. 연대는 대표적인 예를 고른 것입니다. 오른쪽으로 갈수록 '사람이 정한 규칙'이 '데이터에서 배운 규칙'으로 바뀝니다.</figcaption>
+    </figure>
+    <ul>
+      <li><b>우연을 작곡 도구로</b> — 존 케이지는 「변화의 음악」(1951)에서 음높이·길이·셈여림을 주역<span class="en">(I Ching)</span> 점으로 정했습니다. 이아니스 크세나키스는 「피토프락타」(1956)·「아코리프시스」(1958)에서 기체 분자의 운동이나 포아송 분포 같은 <b>확률 분포</b>로 수많은 음의 밀도와 움직임을 설계했습니다.</li>
+      <li><b>컴퓨터가 쓴 첫 곡</b> — 1957년 일리노이 대학교의 힐러와 아이작슨은 컴퓨터 ILLIAC I으로 현악 4중주 「일리악 모음곡」을 만들었습니다. 무작위로 음을 뽑은 뒤 대위법 규칙에 어긋나는 음을 버리고, 마지막 악장에서는 <b>마르코프 연쇄</b>로 다음 음의 확률을 정했습니다.</li>
+      <li><b>시스템으로서의 음악</b> — 브라이언 이노는 길이가 서로 다른 테이프 루프를 겹쳐(「Music for Airports」, 1978) 같은 순간이 좀처럼 되풀이되지 않는 음악을 만들었고, 1990년대에 이런 방식을 <b>생성 음악</b>이라 불렀습니다. 작곡가가 곡이 아니라 <b>곡을 낳는 규칙</b>을 쓰는 것입니다(<a href="endless.html">10장</a>).</li>
+      <li><b>게임이 연 길</b> — 게임에서는 플레이어가 언제 보스를 만날지 아무도 모릅니다. 1991년 루카스아츠의 iMUSE는 장면이 바뀌는 순간 박자에 맞춰 음악을 갈아타는 <b>적응형 음악</b><span class="en">(Adaptive music)</span>을 보여 주었고, 지금은 게임·앱 배경음악의 기본 기술이 되었습니다(<a href="adaptive.html">11장</a>).</li>
+      <li><b>데이터에서 배우는 규칙</b> — 2016년 무렵부터 신경망이 악보(음표 열)와 파형을 직접 학습하기 시작했습니다. 2023년 이후에는 글로 분위기를 적으면 몇 초에서 몇 분짜리 음악을 만들어 주는 모델이 나왔습니다. 규칙을 사람이 쓰지 않고 수많은 곡에서 <b>통계로 배운다</b>는 점만 다를 뿐, 여전히 "다음 것을 확률로 고른다"는 같은 원리 위에 있습니다(<a href="tokens.html">12–14장</a>).</li>
+    </ul>
+    <p>아래는 이 책이 만든 작은 <b>주사위 왈츠</b>입니다. 3/4박자 8마디, 마디마다 여섯 개의 조각이 있고 주사위 하나로 고릅니다. 마디마다 화음이 정해져 있고(I–V7–I–V–I–IV–V7–I), 여섯 조각은 모두 그 화음의 구성음 위에서 움직이도록 썼습니다. 그래서 어떤 눈이 나와도 곡이 됩니다.</p>
+
+    <div class="sim" id="sim-mc-dice">
+      <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>주사위 왈츠</h3></div>
+      <div class="sim-body">
+        <div class="sim-view">
+          <div class="mc-faces" id="mc-dz-faces" aria-live="polite"></div>
+          <div class="mc-dice" id="mc-dz-table"></div>
+          <canvas id="mc-dz-roll"></canvas>
+        </div>
+      </div>
+      <div class="sim-controls" style="padding:12px 16px">
+        <div class="btn-row"><button class="btn primary" id="mc-dz-play">▶ 재생</button><button class="btn" id="mc-dz-all">🎲 여덟 번 굴리기</button><button class="btn" id="mc-dz-one">🎲 지금 마디만</button></div>
+      </div>
+      <div class="sim-readout">
+        <div class="stat"><span class="k">주사위 눈</span><span class="v" id="mc-dz-seq">—</span></div>
+        <div class="stat"><span class="k">이 곡의 번호(6진수)</span><span class="v" id="mc-dz-id">—</span></div>
+        <div class="stat"><span class="k">가능한 왈츠</span><span class="v">6⁸ = 1,679,616</span></div>
+      </div>
+      <div class="sim-note">표의 칸을 눌러 조각을 직접 골라도 됩니다. '지금 마디만'은 재생 중이면 다음에 울릴 마디의 주사위를 다시 굴립니다 · 여섯 조각: ① 내려가는 화음 ② 올라가는 8분음 ③ 긴 음 ④ 이웃음 ⑤ 경과음 ⑥ 도약 뒤 되돌아오기. 같은 음형을 마디의 화음에 맞춰 옮겨 적었고, 마지막 마디는 어떤 눈이 나와도 으뜸음으로 끝납니다. 왼손은 쿵–짝–짝 반주(근음 + 화음).</div>
+    </div>
+    <div class="callout tip">
+      <p><b>들어 보기 · 표가 하는 일.</b> 주사위는 아무것도 '작곡'하지 않습니다. 작곡은 표를 쓴 사람이 이미 해 두었습니다. 마디마다 화음을 고정하고, 조각의 첫 음과 끝 음이 이웃 마디와 무리 없이 이어지게 쓴 것이 핵심입니다. 여러 번 굴리며 들어 보면 곡마다 다르지만 <b>모두 같은 곡의 변주처럼</b> 들립니다. 생성 음악의 첫 번째 교훈입니다. 좋은 결과는 좋은 주사위가 아니라 <b>좋은 규칙</b>에서 나옵니다.</p>
+    </div>
+  </section>
+
+  <!-- =============================================================== 3 -->
+  <section id="knobs">
+    <h2>세 손잡이: 규칙 · 우연 · 구조</h2>
+    <p>모든 생성 음악 시스템은 세 가지 손잡이로 설명할 수 있습니다. 이 책의 1부(2–6장)는 이 손잡이를 하나씩 분해하는 과정입니다.</p>
+    <div class="mc-knobs">
+      <div><b>규칙 <i>무엇이 허락되나</i></b>음계 안의 음만, 센 박에는 화음음, 도약 뒤에는 반대로 걸음. 고를 수 있는 후보와 그 무게를 정합니다. 규칙이 없으면 반음 열두 개가 모두 같은 확률이고, 그것은 잡음에 가깝습니다(<a href="chance.html">2장</a>).</div>
+      <div><b>우연 <i>얼마나 흔들리나</i></b>같은 규칙 안에서도 가장 그럴듯한 것만 고를지, 가끔 엉뚱한 것도 고를지. 확률 분포의 '온도'와 엔트로피로 잴 수 있습니다. 너무 낮으면 지루하고, 너무 높으면 산만합니다.</div>
+      <div><b>구조 <i>무엇을 되풀이하나</i></b>사람의 귀는 되풀이를 통해 음악을 기억합니다. 동기를 반복하고 변형하고, 4마디·8마디 단위로 묶고, A–A–B–A 같은 형식을 세웁니다. 매번 새로 고르면 아무리 규칙이 좋아도 기억에 남지 않습니다(<a href="melody.html">5장</a>, <a href="arrange.html">8장</a>).</div>
+    </div>
+    <p>아래 생성기는 화음 위에 8마디 선율을 짓습니다. 세 손잡이를 하나씩 돌려 보세요. 수치도 함께 보여 줍니다. <b>피치 클래스 엔트로피</b>는 열두 음이 얼마나 고르게 쓰였는지(최대 3.58비트), <b>음계 일치도</b>는 가장 잘 맞는 장·단조 음계 안에 든 음의 비율, <b>반복률</b>은 네 음짜리 음정 패턴 가운데 앞에서 이미 나온 것의 비율입니다.</p>
+
+    <div class="sim" id="sim-mc-knobs">
+      <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>세 손잡이 생성기</h3></div>
+      <div class="sim-body side">
+        <div class="sim-view"><canvas id="mc-kn-roll"></canvas></div>
+        <div class="sim-controls">
+          <label class="ctrl"><span>규칙 <output id="mc-kn-rule-out"></output></span><input type="range" id="mc-kn-rule" min="0" max="1" step="0.05" value="0.85"></label>
+          <label class="ctrl"><span>우연(온도) <output id="mc-kn-temp-out"></output></span><input type="range" id="mc-kn-temp" min="0.1" max="3" step="0.05" value="1"></label>
+          <label class="ctrl"><span>구조(되풀이) <output id="mc-kn-rep-out"></output></span><input type="range" id="mc-kn-rep" min="0" max="1" step="0.05" value="0.75"></label>
+          <div class="ctrl"><span>시드</span><div class="gn-seed"><input id="mc-kn-seed" value="2026" aria-label="시드"><button class="btn gn-dice" id="mc-kn-dice" aria-label="새 시드">🎲</button></div></div>
+          <div class="btn-row"><button class="btn primary" id="mc-kn-play">▶ 재생</button></div>
+        </div>
+      </div>
+      <div class="sim-readout">
+        <div class="stat"><span class="k">피치 클래스 엔트로피</span><span class="v" id="mc-kn-h">—</span></div>
+        <div class="stat"><span class="k">음계 일치도</span><span class="v" id="mc-kn-sc">—</span></div>
+        <div class="stat"><span class="k">반복률(4음 패턴)</span><span class="v" id="mc-kn-rp">—</span></div>
+      </div>
+      <div class="sim-note">마디 위의 글자는 그 마디가 어느 동기를 되풀이했는지(a·b), 새로 고른 마디는 ·입니다. 해 볼 것: 규칙 0 → 반음계 균등(엔트로피 ≈ 3.5비트) · 온도 0.1 → 가장 그럴듯한 음만(같은 음이 반복) · 온도 3 → 규칙이 있어도 흐트러짐 · 구조 0 → 마디마다 새 동기 · 모델: 규칙은 음계 안/밖 무게, 센 박 화음음 가산, 걸음 크기 무게를 섞은 것. 구조는 '같은 동기의 난수를 다시 쓰는 확률'입니다.</div>
+    </div>
+  </section>
+
+  <!-- =============================================================== 4 -->
+  <section id="seed">
+    <h2>시드: 같은 씨앗, 같은 곡</h2>
+    <p>컴퓨터의 '무작위'는 사실 정해진 계산입니다. <b>의사 난수 발생기</b><span class="en">(Pseudo-random number generator)</span>는 시작값 하나, 곧 <b>시드</b><span class="en">(Seed)</span>에서 출발해 같은 계산을 되풀이하며 무작위처럼 보이는 수열을 만듭니다. 가장 단순한 예는 선형 합동 생성기입니다.</p>
+    <div class="formula">
+      $$s_{n+1} = (a\,s_n + c) \bmod 2^{32}, \qquad u_n = \frac{s_n}{2^{32}} \in [0, 1)$$
+      <div class="where">\(s_0\)이 시드, \(a, c\)는 정해진 상수입니다. 같은 \(s_0\)에서는 언제 어디서 계산해도 같은 \(u_1, u_2, \dots\)가 나옵니다. 이 책의 엔진은 비트를 더 잘 섞는 mulberry32라는 생성기를 쓰지만 원리는 같습니다.</div>
+    </div>
+    <p>이 성질 덕분에 생성 음악은 <b>재현</b>할 수 있습니다. 시드 숫자 하나만 적어 두면 같은 곡을 언제든 다시 만들 수 있고, 친구에게 시드를 알려 주면 같은 곡을 들려줄 수 있습니다. 게임은 이 방법으로 수십 시간 분량의 배경음악을 몇 바이트에 담습니다. 반대로, 좋은 생성기는 시드가 1만 달라도 수열이 <b>완전히 달라지게</b> 설계됩니다(눈사태 효과). 그래서 시드 41과 42는 '비슷한 곡'이 아니라 '다른 곡'입니다.</p>
+
+    <div class="sim" id="sim-mc-seed">
+      <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>시드 실험실</h3></div>
+      <div class="sim-body side">
+        <div class="sim-view"><canvas id="mc-sd-roll"></canvas></div>
+        <div class="sim-controls">
+          <div class="ctrl"><span>장르</span><div class="seg" id="mc-sd-genre"><button data-value="lofi" class="on">로파이</button><button data-value="piano">피아노</button><button data-value="chiptune">칩튠</button></div></div>
+          <div class="ctrl"><span>시드(숫자나 낱말)</span><div class="gn-seed"><input id="mc-sd-seed" value="42" aria-label="시드"><button class="btn gn-dice" id="mc-sd-dice" aria-label="새 시드">🎲</button></div></div>
+          <div class="btn-row"><button class="btn" id="mc-sd-dn">시드 −1</button><button class="btn" id="mc-sd-up">시드 +1</button></div>
+          <div class="btn-row"><button class="btn primary" id="mc-sd-play">▶ 재생</button></div>
+        </div>
+      </div>
+      <div class="sim-readout">
+        <div class="stat"><span class="k">시드가 고른 것</span><span class="v" id="mc-sd-what">—</span></div>
+        <div class="stat"><span class="k">바로 앞 시드와 같은 음</span><span class="v" id="mc-sd-same">—</span></div>
+      </div>
+      <div class="sim-note">조성·템포·코드 진행·리듬·선율이 모두 시드 하나에서 나옵니다. 시드를 바꿨다가 되돌려 보세요. 처음 곡이 한 음도 다르지 않게 돌아옵니다. '비 오는 날' 같은 낱말도 시드가 됩니다(글자를 숫자로 바꾸는 해시 함수를 씁니다) · 4마디를 되풀이 재생. '같은 음'은 두 시드가 같은 박·같은 높이·같은 트랙에 둔 음의 비율입니다.</div>
+    </div>
+    <p>한 가지 함정이 있습니다. 난수 하나를 모든 트랙이 순서대로 나눠 쓰면, 드럼을 조금만 고쳐도 그 뒤에 쓰이는 선율이 통째로 바뀝니다. 드럼이 난수를 몇 개 더 쓰거나 덜 쓰면 선율이 받는 수가 한 칸씩 밀리기 때문입니다. 그래서 이 책의 엔진은 시드에서 <b>트랙·마디마다 독립된 난수를 갈라</b> 씁니다(<code>GN.rng(시드).fork("선율:12")</code>). 이름이 다르면 서로 영향을 주지 않으므로, 드럼을 바꿔도 선율은 그대로 남습니다.</p>
+    <figure class="diagram">
+      <svg viewBox="0 0 800 210" role="img" aria-label="시드 하나를 트랙과 마디마다 갈라 쓰는 그림">
+        <rect x="20" y="85" width="110" height="40" rx="10" class="f-acc-soft"/><text x="75" y="110" text-anchor="middle" class="t-mono">시드 42</text>
+        <g fill="none" class="s-line">
+          <path d="M130 105 C 180 105 180 40 230 40"/><path d="M130 105 H 230"/><path d="M130 105 C 180 105 180 170 230 170"/>
+        </g>
+        <rect x="230" y="22" width="130" height="36" rx="8" class="f-surface"/><text x="295" y="45" text-anchor="middle" class="t">drums</text>
+        <rect x="230" y="87" width="130" height="36" rx="8" class="f-surface"/><text x="295" y="110" text-anchor="middle" class="t">bass</text>
+        <rect x="230" y="152" width="130" height="36" rx="8" class="f-surface"/><text x="295" y="175" text-anchor="middle" class="t">melody</text>
+        <g fill="none" class="s-line"><path d="M360 170 C 400 170 400 140 440 140"/><path d="M360 170 H 440"/><path d="M360 170 C 400 170 400 200 440 200"/></g>
+        <text x="450" y="144" class="t-mono">"melody:0" → 0.83, 0.12, …</text>
+        <text x="450" y="174" class="t-mono">"melody:1" → 0.47, 0.91, …</text>
+        <text x="450" y="204" class="t-mono">"melody:2" → 0.05, 0.66, …</text>
+        <text x="450" y="44" class="t-dim">드럼이 난수를 더 써도</text>
+        <text x="450" y="62" class="t-dim">선율의 수열은 그대로</text>
+      </svg>
+      <figcaption><b>그림 1-3.</b> 난수 가르기(fork). 시드와 이름을 함께 섞어 새 시드를 만들기 때문에, 각 갈래는 다른 갈래가 난수를 몇 개 쓰든 상관없이 늘 같은 수열을 냅니다.</figcaption>
+    </figure>
+
+    <div class="sim" id="sim-mc-fork">
+      <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>난수 가르기 실험</h3></div>
+      <div class="sim-body side">
+        <div class="sim-view"><canvas id="mc-fk-roll"></canvas></div>
+        <div class="sim-controls">
+          <label class="ctrl"><span>드럼 밀도 <output id="mc-fk-d-out"></output></span><input type="range" id="mc-fk-d" min="0.2" max="1" step="0.05" value="0.6"></label>
+          <label class="check"><input type="checkbox" id="mc-fk-fork"> 트랙마다 난수 가르기(fork)</label>
+          <div class="btn-row"><button class="btn primary" id="mc-fk-play">▶ 재생</button></div>
+        </div>
+      </div>
+      <div class="sim-readout">
+        <div class="stat"><span class="k">밀도 0.6일 때와 달라진 선율 음</span><span class="v" id="mc-fk-diff">—</span></div>
+        <div class="stat"><span class="k">난수를 쓰는 방식</span><span class="v" id="mc-fk-mode">—</span></div>
+      </div>
+      <div class="sim-note">진한 음은 기준(드럼 밀도 0.6)과 달라진 선율 음, 흐린 음은 그대로인 음입니다. fork를 끈 채 드럼 밀도만 움직이면 선율이 통째로 바뀌고, 켜면 드럼만 바뀝니다 · 끈 상태: 난수 하나를 드럼 → 선율 순서로 나눠 씀. 켠 상태: GN.rng(시드).fork("drums:마디"), fork("melody").</div>
+    </div>
+  </section>
+
+  <!-- =============================================================== 5 -->
+  <section id="map">
+    <h2>이 책에서 만들 것: BGM 엔진의 지도</h2>
+    <p>이 책은 장을 하나 지날 때마다 배경음악 엔진의 부품을 하나씩 만듭니다. 시드에서 출발한 난수가 규칙과 확률을 거쳐 리듬·화성·선율이 되고, 음색과 효과를 입고, 형식에 따라 쌓이고, 마지막으로 게임이나 앱의 상황에 반응합니다. 3부에서는 같은 일을 손으로 쓴 규칙 대신 <b>데이터에서 배운 확률</b>로 해 보고, 그것이 오늘날의 AI 음악과 어떻게 이어지는지 봅니다.</p>
+    <figure class="diagram mc-wide">
+      <svg viewBox="0 0 1060 250" role="img" aria-label="BGM 엔진의 부품과 장 번호">
+        <defs><marker id="mc-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/></marker></defs>
+        <g font-size="12">
+          <rect x="20" y="95" width="96" height="56" rx="10" class="f-acc-soft"/><text x="68" y="119" text-anchor="middle" class="t">시드·확률</text><text x="68" y="138" text-anchor="middle" class="t-mono">Ch.01–02</text>
+          <path d="M118 123 H 146" class="s-acc" marker-end="url(#mc-arr)"/>
+          <rect x="150" y="20" width="132" height="50" rx="10" class="f-surface"/><text x="216" y="42" text-anchor="middle" class="t" style="fill:var(--gn-drum)">리듬·그루브</text><text x="216" y="60" text-anchor="middle" class="t-mono">Ch.03</text>
+          <rect x="150" y="98" width="132" height="50" rx="10" class="f-surface"/><text x="216" y="120" text-anchor="middle" class="t" style="fill:var(--gn-comp)">코드 진행</text><text x="216" y="138" text-anchor="middle" class="t-mono">Ch.04</text>
+          <rect x="150" y="176" width="132" height="50" rx="10" class="f-surface"/><text x="216" y="198" text-anchor="middle" class="t" style="fill:var(--gn-mel)">선율·동기·문법</text><text x="216" y="216" text-anchor="middle" class="t-mono">Ch.05–06</text>
+          <path d="M284 45 C 310 45 310 123 336 123 M284 123 H 336 M284 201 C 310 201 310 123 336 123" fill="none" class="s-acc" marker-end="url(#mc-arr)"/>
+          <rect x="340" y="95" width="120" height="56" rx="10" class="f-surface"/><text x="400" y="119" text-anchor="middle" class="t">음색·효과</text><text x="400" y="138" text-anchor="middle" class="t-mono">Ch.07</text>
+          <path d="M462 123 H 490" class="s-acc" marker-end="url(#mc-arr)"/>
+          <rect x="494" y="95" width="130" height="56" rx="10" class="f-surface"/><text x="559" y="119" text-anchor="middle" class="t">편곡·장르</text><text x="559" y="138" text-anchor="middle" class="t-mono">Ch.08–09</text>
+          <path d="M626 123 H 654" class="s-acc" marker-end="url(#mc-arr)"/>
+          <rect x="658" y="95" width="140" height="56" rx="10" class="f-surface"/><text x="728" y="119" text-anchor="middle" class="t">끝없이 · 반응하며</text><text x="728" y="138" text-anchor="middle" class="t-mono">Ch.10–11</text>
+          <path d="M800 123 H 828" class="s-acc" marker-end="url(#mc-arr)"/>
+          <rect x="832" y="95" width="208" height="56" rx="10" class="f-acc2-soft"/><text x="936" y="119" text-anchor="middle" class="t">BGM 스튜디오 · WAV</text><text x="936" y="138" text-anchor="middle" class="t-mono">Ch.16</text>
+          <rect x="340" y="190" width="460" height="44" rx="10" fill="none" stroke="var(--gn-mel)" stroke-dasharray="5 4"/>
+          <text x="570" y="210" text-anchor="middle" class="t">AI: 규칙을 데이터에서 배우기 — 토큰 · 신경망 · 오디오 코덱 · 확산 · 평가와 저작권</text>
+          <text x="570" y="227" text-anchor="middle" class="t-mono">Ch.12–15</text>
+          <path d="M400 188 V 153" class="s-line" stroke-dasharray="3 3" fill="none"/><path d="M216 200 C 260 214 300 214 338 212" class="s-line" stroke-dasharray="3 3" fill="none"/>
+        </g>
+      </svg>
+      <figcaption><b>그림 1-4.</b> 이 책이 만들어 가는 BGM 엔진. 각 블록이 해당 장과 연결됩니다. 아래의 점선은 3부에서 같은 부품을 학습된 모델로 바꿔 끼우는 자리입니다.</figcaption>
+    </figure>
+    <p>아래는 이 책의 마지막에 완성될 엔진을 미리 들어 보는 자리입니다. 장르를 고르고 재생하면 브라우저가 <b>지금 이 순간 음악을 짓습니다</b>. 피아노 롤의 오른쪽 끝에 새 마디가 들어오는 것이 보일 것입니다. 녹음된 음원은 하나도 없습니다. 모든 음은 시드와 규칙에서 나온 숫자이고, 모든 소리는 사인파·톱니파·잡음을 섞어 그 자리에서 합성됩니다.</p>
+
+    <div class="sim" id="sim-mc-preview">
+      <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>완성된 엔진 미리 듣기</h3></div>
+      <div class="sim-body">
+        <div class="sim-view"><canvas id="mc-pv-roll"></canvas><div class="gn-now" id="mc-pv-now"></div></div>
+      </div>
+      <div class="sim-controls" style="padding:12px 16px">
+        <div class="ctrl" style="grid-column:1/-1"><span>장르</span><div id="mc-pv-genre"></div></div>
+        <label class="ctrl"><span>에너지 <output id="mc-pv-e-out"></output></span><input type="range" id="mc-pv-e" min="0.1" max="1" step="0.05" value="0.75"></label>
+        <div class="ctrl"><span>시드</span><div class="gn-seed"><input id="mc-pv-seed" value="7" aria-label="시드"><button class="btn gn-dice" id="mc-pv-dice" aria-label="새 시드">🎲</button></div></div>
+        <div class="btn-row"><button class="btn primary" id="mc-pv-play">▶ 재생</button><button class="btn" id="mc-pv-wav">⬇ 16마디 WAV</button></div>
+      </div>
+      <div class="sim-msg" id="mc-pv-msg">장르·에너지·시드를 바꾸면 다음 마디부터 반영됩니다.</div>
+      <div class="sim-note">에너지는 몇 개의 악기가 연주할지, 드럼이 얼마나 촘촘할지를 정합니다(<a href="arrange.html">8장</a>). WAV는 같은 시드·같은 설정으로 오프라인 렌더링해 내려받습니다(44.1 kHz, 16비트, 스테레오). 듣고 있는 곡과 같은 음이 나옵니다 · 모든 장르의 레시피는 <a href="genres.html">9장</a>에서 해부합니다.</div>
+    </div>
+    <div class="callout deep">
+      <p><b>더 알아보기 · 생성 음악은 누구의 작품일까?</b> 주사위 왈츠를 만든 사람은 표를 쓴 작곡가일까요, 주사위를 굴린 사람일까요? 이노의 테이프 루프에서는 루프 길이를 정한 이노가 작곡가입니다. 그렇다면 수많은 곡을 학습한 AI가 만든 음악은? 이 질문은 단순한 철학 문제가 아니라 저작권과 직결됩니다. 이 책의 규칙 기반 생성기는 모두 손으로 쓴 규칙이라 결과가 어디서 왔는지 설명할 수 있지만, 대규모 학습 모델은 그렇지 않습니다. <a href="ethics.html">15장</a>에서 다시 다룹니다.</p>
+    </div>
+  </section>
+
+  <section class="keypoints" id="summary">
+    <h2>핵심 정리</h2>
+    <ol>
+      <li>소리는 숫자(주파수·진폭·시간)이고, 음 하나는 시작·길이·높이·세기·음색 다섯 숫자다. 음악은 이 숫자를 고르는 <b>결정의 연속</b>이고, 생성 음악은 그 결정을 규칙과 확률에 맡긴다.</li>
+      <li>18세기 주사위 놀이는 미리 쓴 조각을 주사위로 고르게 했다. 같은 마디의 조각이 같은 화음 위에 있어 어떤 조합도 어색하지 않았다. 좋은 결과는 <b>좋은 규칙</b>에서 나온다.</li>
+      <li>케이지·크세나키스는 우연과 확률 분포로, 「일리악 모음곡」은 컴퓨터의 규칙과 마르코프 연쇄로, 이노는 길이가 다른 루프라는 <b>시스템</b>으로, 게임은 상황에 반응하는 적응형 음악으로, AI는 <b>데이터에서 배운 확률</b>로 음악을 짓는다.</li>
+      <li>생성 음악의 세 손잡이: <b>규칙</b>(무엇이 허락되나) · <b>우연</b>(얼마나 흔들리나, 온도) · <b>구조</b>(무엇을 되풀이하나). 하나만 빠져도 잡음·지루함·산만함이 된다.</li>
+      <li>의사 난수는 <b>시드</b>에서 출발한 정해진 계산이라 같은 시드는 같은 곡을 재현한다. 트랙·마디마다 난수를 <b>갈라</b> 쓰면 한 부분을 바꿔도 다른 부분이 그대로 남는다.</li>
+    </ol>
+  </section>
+
+  <section class="quiz-sec" id="quiz">
+    <h2>확인 퀴즈</h2>
+    <div class="quiz">
+      <div class="quiz-q"><p>MIDI 번호 81(A5)의 주파수는?</p><div class="opts">
+        <button class="opt">660 Hz</button><button class="opt" data-correct>880 Hz</button><button class="opt">1,320 Hz</button><button class="opt">452 Hz</button>
+      </div><div class="quiz-exp">\(f = 440 \cdot 2^{(81-69)/12} = 440 \cdot 2^{1} = 880\) Hz. 12반음(한 옥타브) 위는 주파수가 두 배다.</div></div>
+      <div class="quiz-q"><p>18세기 음악 주사위 놀이가 어떤 조합에서도 어색하지 않았던 가장 큰 이유는?</p><div class="opts">
+        <button class="opt">주사위가 공정했기 때문</button>
+        <button class="opt" data-correct>같은 마디의 조각들이 모두 같은 화음 위에 쓰여, 무엇을 골라도 화성이 맞았기 때문</button>
+        <button class="opt">연주자가 틀린 음을 고쳐 연주했기 때문</button>
+        <button class="opt">조각마다 조성이 달랐기 때문</button>
+      </div><div class="quiz-exp">작곡은 표를 쓴 사람이 이미 했다. 마디마다 화음과 음역을 맞춰 두었기 때문에 주사위는 '변주'를 고를 뿐이다.</div></div>
+      <div class="quiz-q"><p>생성기의 규칙은 그대로 두고 온도만 아주 낮추면(0에 가깝게) 어떻게 되는가?</p><div class="opts">
+        <button class="opt">반음계의 모든 음이 고르게 나온다</button>
+        <button class="opt" data-correct>매번 가장 그럴듯한 후보만 골라 같은 음·같은 모양이 되풀이된다</button>
+        <button class="opt">리듬이 빨라진다</button>
+        <button class="opt">시드가 바뀐다</button>
+      </div><div class="quiz-exp">온도는 확률 분포를 얼마나 납작하게(높을 때) 또는 뾰족하게(낮을 때) 만들지 정한다. 0에 가까우면 가장 큰 확률의 후보만 남아 결정적으로 되고 지루해진다.</div></div>
+      <div class="quiz-q"><p>시드 42로 지은 곡을 일주일 뒤 다른 컴퓨터에서 시드 42로 다시 지으면?</p><div class="opts">
+        <button class="opt" data-correct>같은 엔진·같은 설정이면 같은 곡이 나온다</button>
+        <button class="opt">시각이 달라 다른 곡이 나온다</button>
+        <button class="opt">비슷하지만 음 몇 개가 다르다</button>
+        <button class="opt">시드 43과 같은 곡이 나온다</button>
+      </div><div class="quiz-exp">의사 난수 발생기는 시드에서 출발한 정해진 계산이다. 같은 시드·같은 규칙이면 같은 수열, 같은 곡이 나온다. 시드 43은 눈사태 효과로 전혀 다른 곡이 된다.</div></div>
+      <div class="quiz-q"><p>난수 하나를 드럼과 선율이 순서대로 나눠 쓸 때, 드럼의 밀도만 바꿨는데 선율까지 바뀌는 이유는?</p><div class="opts">
+        <button class="opt">드럼과 선율이 같은 악기라서</button>
+        <button class="opt">시드가 자동으로 바뀌어서</button>
+        <button class="opt" data-correct>드럼이 쓰는 난수 개수가 달라져 선율이 받는 수열이 밀리기 때문</button>
+        <button class="opt">브라우저가 소리를 다시 합성해서</button>
+      </div><div class="quiz-exp">한 줄로 이어진 수열에서 앞 사람이 하나를 더 가져가면 뒷사람이 받는 수가 모두 한 칸씩 밀린다. 트랙·마디마다 이름으로 갈라 쓰면(fork) 서로 독립이 된다.</div></div>
+    </div>
+  </section>
+</main>
+<script>
+/* ------------------------------------------------------------ 공통: 한 번에 재생기 하나만 */
+const MC = { cur: null, play(pl) { if (MC.cur && MC.cur !== pl && MC.cur.running) MC.cur.stop(); MC.cur = pl; } };
+
+/* ------------------------------------------------------------ 1. 결정을 기계에 맡기기 */
+(function () {
+  const K = GN.key(0, "major"), chords = GN.progChords(["I", "vi", "IV", "V7"], K), bpb = 4;
+  const FIX = ["G4:1 E4:.5 G4 C5:1 B4:.5 C5", "A4:1.5 C5:.5 E5:1 D5:.5 C5", "F4:.5 A4 C5:1 D5:.5 C5 A4:1", "G4:1 B4:.5 D5 G5:1 F5:.5 D5"].map((s) => GN.parse(s));
+  const TONES = ["kalimba", "mallet", "bell", "softLead", "pulse25", "ep", "pluck", "sawLead", "musicbox"];
+  const pitchSeg = MB.seg("mc-dc-pitch", rebuild), rhySeg = MB.seg("mc-dc-rhythm", rebuild), velSeg = MB.seg("mc-dc-vel", rebuild), toneSeg = MB.seg("mc-dc-tone", rebuild);
+  const pad = MB.check("mc-dc-pad", () => {});
+  let seed = 11, bars = [], pl = null;
+  const roll = GN.roll("#mc-dc-roll", { bpb, lo: 52, hi: 88, aspect: 0.5, minHeight: 200 });
+  function onsets(b, r) {
+    const mode = rhySeg();
+    if (mode === "fixed") return FIX[b].map((n) => ({ t: n.t, d: n.d }));
+    if (mode === "rule") return GN.motif.make(r, { bpb, density: 0.55, grid: 0.5 }).rhythm;
+    const on = []; for (let i = 0; i < 8; i++) if (i === 0 ? r.chance(0.6) : r.chance(0.5)) on.push(i / 2);
+    if (!on.length) on.push(0);
+    return on.map((t, i) => ({ t, d: (i + 1 < on.length ? on[i + 1] : bpb) - t }));
+  }
+  function rebuild() {
+    const R = GN.rng(seed);
+    bars = [];
+    let prev = 72;
+    for (let b = 0; b < 4; b++) {
+      const r = R.fork("bar:" + b), ch = chords[b], ons = onsets(b, r.fork("rhythm"));
+      const inst = toneSeg() === "random" ? r.fork("tone").pick(TONES) : toneSeg() === "sine" ? "sine" : "kalimba";
+      const pr = r.fork("pitch"), out = [];
+      ons.forEach((o, i) => {
+        let m;
+        if (pitchSeg() === "fixed") m = FIX[b][i % FIX[b].length].m;
+        else if (pitchSeg() === "random") m = pr.int(55, 84);
+        else {
+          const strong = GN.metric(o.t, bpb) >= 0.6, cand = [];
+          for (let x = 58; x <= 84; x++) if (K.has(x)) cand.push(x);
+          const w = cand.map((x) => { const st = Math.abs(K.index(x) - K.index(prev)); let v = st === 0 ? 0.3 : st === 1 ? 1 : st === 2 ? 0.6 : st <= 4 ? 0.2 : 0.03; if (ch.pcs.includes(x % 12)) v *= strong ? 7 : 2; else if (strong) v *= 0.3; return v; });
+          m = cand[GN.sample(w, pr)];
+        }
+        prev = m;
+        out.push({ t: o.t, d: o.d, m, vel: velSeg() === "random" ? pr.range(0.25, 1) : 0.72, inst, role: "melody", track: "mel" });
+      });
+      bars.push(out);
+    }
+    show();
+  }
+  function show() {
+    const all = []; bars.forEach((bn, b) => bn.forEach((n) => all.push(Object.assign({}, n, { t: b * bpb + n.t, dim: false }))));
+    chords.forEach((c, b) => roll.label(b, c.name));
+    roll.set(all, 16);
+    const n = all.length, out = all.filter((x) => !K.has(x.m)).length;
+    let dec = 0;
+    if (pitchSeg() !== "fixed") dec += n;
+    if (rhySeg() !== "fixed") dec += 32;
+    if (velSeg() === "random") dec += n;
+    if (toneSeg() === "random") dec += 4;
+    MB.stat("mc-dc-n", n + "개");
+    MB.stat("mc-dc-dec", dec ? dec + "개" : "없음(모두 사람이)");
+    MB.stat("mc-dc-out", out + "개" + (n ? " (" + Math.round((out / n) * 100) + "%)" : ""));
+  }
+  function generate(bar) {
+    const evs = bars[bar % 4].map((n) => Object.assign({}, n));
+    if (pad()) GN.voice(chords[bar % 4], { range: [48, 67] }).forEach((m) => evs.push({ t: 0, d: 3.9, m, vel: 0.55, inst: "warmPad", track: "pad" }));
+    return evs;
+  }
+  let bus = null;
+  const getBus = () => bus || (bus = GN.bus({ reverb: { time: 1.8, mix: 0.22 }, gain: 0.9 }));
+  pl = GN.player({ bpm: 88, beatsPerBar: bpb, generate, bus: () => { const b = getBus(); b.track("pad", { gain: 0.55, rev: 0.35 }); b.track("mel", { gain: 0.8, rev: 0.25 }); return b; },
+    onFrame: (p) => roll.at(p.idx * bpb + p.beat), onStart: () => GN.btn("#mc-dc-play", true), onStop: () => { GN.btn("#mc-dc-play", false); roll.at(-1); } });
+  document.getElementById("mc-dc-play").addEventListener("click", () => { MB.ctx(); MC.play(pl); pl.toggle(); });
+  document.getElementById("mc-dc-new").addEventListener("click", () => { seed = GN.newSeed(); rebuild(); });
+  rebuild();
+})();
+
+/* ------------------------------------------------------------ 2. 주사위 왈츠 */
+(function () {
+  const K = GN.key(0, "major"), bpb = 3;
+  const plan = ["I", "V7", "I", "V", "I", "IV", "V7", "I"].map((s) => GN.roman(s, K));
+  // 화음음 사다리: G4 이상의 화음음을 아래에서부터 L0, L1, L2, L3…
+  const ladder = (ch) => { const L = []; for (let m = 67; L.length < 5; m++) if (ch.pcs.includes(m % 12)) L.push(m); return L; };
+  const FIG = [
+    (L) => [[0, 1, L[2]], [1, 1, L[1]], [2, 1, L[0]]],
+    (L) => [[0, 0.5, L[0]], [0.5, 0.5, L[1]], [1, 0.5, L[2]], [1.5, 0.5, L[3]], [2, 1, L[2]]],
+    (L) => [[0, 2, L[1]], [2, 1, L[2]]],
+    (L) => [[0, 1, L[2]], [1, 0.5, K.step(L[2], 1)], [1.5, 0.5, L[2]], [2, 1, L[1]]],
+    (L) => [[0, 0.5, L[1]], [0.5, 0.5, K.step(L[1], 1)], [1, 1, L[2]], [2, 1, L[3]]],
+    (L) => [[0, 1, L[0]], [1, 1, L[3]], [2, 0.5, K.step(L[3], -1)], [2.5, 0.5, L[2]]],
+  ];
+  const END = [[[0, 3, 72]], [[0, 1, 76], [1, 2, 72]], [[0, 1, 67], [1, 2, 72]], [[0, 0.5, 72], [0.5, 0.5, 71], [1, 2, 72]], [[0, 0.5, 76], [0.5, 0.5, 74], [1, 2, 72]], [[0, 1, 79], [1, 1, 76], [2, 1, 72]]];
+  const frag = (bar, face) => (bar === 7 ? END[face] : FIG[face](ladder(plan[bar]))).map(([t, d, m]) => ({ t, d, m, vel: 0.68, inst: "piano", role: "melody", track: "rh" }));
+  const lh = (bar) => { const ch = plan[bar]; let b = 43; while (b % 12 !== ch.root) b++; const V = GN.voice(ch, { range: [55, 67], style: "triad" }); return [{ t: 0, d: 0.95, m: b, vel: 0.55, inst: "piano", role: "bass", track: "lh" }].concat([1, 2].flatMap((t) => V.map((m) => ({ t, d: 0.7, m, vel: 0.34, inst: "piano", role: "comp", track: "lh" })))); };
+  let faces = [0, 0, 0, 0, 0, 0, 0, 0], rolling = new Set(), playBar = -1;
+  const F = "⚀⚁⚂⚃⚄⚅";
+  const R = GN.rng(1792);
+  faces = faces.map(() => R.int(0, 5));
+  const tbl = document.getElementById("mc-dz-table"), fc = document.getElementById("mc-dz-faces");
+  const roll = GN.roll("#mc-dz-roll", { bpb, lo: 41, hi: 84, aspect: 0.32, minHeight: 170 });
+  function render() {
+    let h = '<span></span>' + plan.map((c, b) => `<span class="hd">${b + 1}·${c.name}</span>`).join("");
+    for (let f = 0; f < 6; f++) { h += `<span class="rw">${F[f]}</span>`; for (let b = 0; b < 8; b++) h += `<button data-b="${b}" data-f="${f}" class="${faces[b] === f ? "on" : ""}${b === playBar ? " now" : ""}" aria-label="${b + 1}마디 조각 ${f + 1}">${f + 1}</button>`; }
+    tbl.innerHTML = h;
+    fc.innerHTML = faces.map((f, b) => `<span class="${rolling.has(b) ? "roll" : ""}" title="${b + 1}마디">${F[f]}</span>`).join("");
+    rolling.clear();
+    const all = [];
+    for (let b = 0; b < 8; b++) frag(b, faces[b]).concat(lh(b)).forEach((n) => all.push(Object.assign({}, n, { t: b * bpb + n.t })));
+    plan.forEach((c, b) => roll.label(b, c.name));
+    roll.set(all, 24);
+    MB.stat("mc-dz-seq", faces.map((f) => f + 1).join(" "));
+    MB.stat("mc-dz-id", faces.join("") + " = " + parseInt(faces.join(""), 6).toLocaleString("en-US") + "번");
+  }
+  tbl.addEventListener("click", (e) => { const b = e.target.closest("button[data-b]"); if (!b) return; faces[+b.dataset.b] = +b.dataset.f; render(); });
+  const pl = GN.player({ bpm: 132, beatsPerBar: bpb, loopBars: 8, generate: (bar) => frag(bar, faces[bar]).concat(lh(bar)),
+    bus: () => GN.bus({ reverb: { time: 1.6, mix: 0.2 }, gain: 0.95 }),
+    onBar: (bar, ev, rec) => { playBar = rec.idx; render(); },
+    onFrame: (p) => roll.at(p.idx * bpb + p.beat), onStart: () => GN.btn("#mc-dz-play", true), onStop: () => { GN.btn("#mc-dz-play", false); playBar = -1; render(); roll.at(-1); } });
+  document.getElementById("mc-dz-play").addEventListener("click", () => { MB.ctx(); MC.play(pl); pl.toggle(); });
+  document.getElementById("mc-dz-all").addEventListener("click", () => { faces = faces.map(() => Math.floor(Math.random() * 6)); for (let b = 0; b < 8; b++) rolling.add(b); render(); });
+  document.getElementById("mc-dz-one").addEventListener("click", () => { const b = pl.running ? (playBar + 1) % 8 : 0; faces[b] = Math.floor(Math.random() * 6); rolling.add(b); render(); });
+  render();
+})();
+
+/* ------------------------------------------------------------ 3. 세 손잡이 */
+(function () {
+  const K = GN.key(0, "major"), chords = GN.progChords(["I", "vi", "IV", "V"], K), bpb = 4, BARS = 8, FORM = ["a", "b", "a", "c", "a", "b", "a", "c"];
+  let rule = 0.85, T = 1, rep = 0.75, seed = 2026, notes = [], marks = [];
+  const roll = GN.roll("#mc-kn-roll", { bpb, lo: 55, hi: 88, aspect: 0.46, minHeight: 200 });
+  const seedUI = GN.seedUI("#mc-kn-seed", "#mc-kn-dice", (v) => { seed = v; build(); });
+  function build() {
+    const R = GN.rng(seed); notes = []; marks = [];
+    let prev = 72;
+    for (let b = 0; b < BARS; b++) {
+      const reuse = R.fork("rep:" + b)() < rep, lab = FORM[b];
+      const r = reuse ? R.fork("motif:" + lab) : R.fork("bar:" + b);
+      marks.push(reuse ? lab : "·");
+      const ch = chords[b % 4], M = GN.motif.make(r.fork("rhythm"), { bpb, density: 0.5, grid: 0.5 }), pr = r.fork("pitch");
+      const cand = []; for (let m = 58; m <= 86; m++) cand.push(m);
+      M.rhythm.forEach((n) => {
+        const strong = GN.metric(n.t, bpb) >= 0.6;
+        const w = cand.map((m) => {
+          const inScale = K.has(m), ct = ch.pcs.includes(m % 12), st = Math.abs(m - prev);
+          const ruleW = (inScale ? 1 : 0.015) * (ct ? (strong ? 7 : 2) : strong ? 0.35 : 1) * (st === 0 ? 0.35 : st <= 2 ? 1 : st <= 5 ? 0.35 : 0.06);
+          return (1 - rule) * 1 + rule * ruleW * 0.35;
+        });
+        const p = GN.temper(GN.normalize(w), T), m = cand[GN.sample(p, pr)];
+        notes.push({ t: b * bpb + n.t, d: n.d, m, vel: strong ? 0.74 : 0.6, role: "melody", track: "mel", inst: "kalimba" });
+        prev = m;
+      });
+    }
+    marks.forEach((m, b) => roll.label(b, m + " " + chords[b % 4].name));
+    roll.set(notes, BARS * bpb);
+    MB.stat("mc-kn-h", GN.pcEntropy(notes).toFixed(2) + " 비트");
+    MB.stat("mc-kn-sc", Math.round(GN.scaleConsistency(notes).score * 100) + "%");
+    MB.stat("mc-kn-rp", Math.round(GN.repetition(notes, 4) * 100) + "%");
+  }
+  MB.range("mc-kn-rule", (v) => v.toFixed(2), (v) => { rule = v; build(); });
+  MB.range("mc-kn-temp", (v) => v.toFixed(2), (v) => { T = v; build(); });
+  MB.range("mc-kn-rep", (v) => Math.round(v * 100) + "%", (v) => { rep = v; build(); });
+  const gen = (bar) => {
+    const b = bar % BARS, evs = notes.filter((n) => n.t >= b * bpb && n.t < (b + 1) * bpb).map((n) => Object.assign({}, n, { t: n.t - b * bpb }));
+    GN.voice(chords[b % 4], { range: [48, 67] }).forEach((m) => evs.push({ t: 0, d: 3.9, m, vel: 0.5, inst: "warmPad", track: "pad" }));
+    evs.push({ t: 0, d: 1.8, m: 36 + chords[b % 4].root, vel: 0.6, inst: "sub", track: "bass" }, { t: 2, d: 1.8, m: 36 + chords[b % 4].root, vel: 0.5, inst: "sub", track: "bass" });
+    return evs;
+  };
+  const pl = GN.player({ bpm: 84, beatsPerBar: bpb, generate: gen,
+    bus: () => { const b = GN.bus({ reverb: { time: 2.2, mix: 0.25 }, delay: { time: 0.536, fb: 0.3, mix: 0.12 }, gain: 0.9 }); b.track("pad", { gain: 0.5, rev: 0.4 }); b.track("mel", { gain: 0.75, rev: 0.3, dly: 0.25 }); b.track("bass", { gain: 0.6, rev: 0 }); return b; },
+    onFrame: (p) => roll.at((p.idx % BARS) * bpb + p.beat), onStart: () => GN.btn("#mc-kn-play", true), onStop: () => { GN.btn("#mc-kn-play", false); roll.at(-1); } });
+  document.getElementById("mc-kn-play").addEventListener("click", () => { MB.ctx(); MC.play(pl); pl.toggle(); });
+  build();
+})();
+
+/* ------------------------------------------------------------ 4. 시드 실험실 */
+(function () {
+  let genre = "lofi", seed = 42, B = null, prevKeys = null, lv = null;
+  const roll = GN.roll("#mc-sd-roll", { bpb: 4, aspect: 0.5, minHeight: 210 });
+  const seedUI = GN.seedUI("#mc-sd-seed", "#mc-sd-dice", (v) => setSeed(v));
+  const keysOf = (b) => new Set(b.events(0, 4).filter((e) => e.m != null).map((e) => e.track + ":" + e.t.toFixed(3) + ":" + e.m));
+  function build(compare) {
+    const old = B;
+    B = GN.band(genre, { seed, energy: 0.8 });
+    const evs = B.events(0, 4);
+    B.chordNames().forEach((n, i) => { for (let b = i * B.chordBars; b < (i + 1) * B.chordBars && b < 4; b++) roll.label(b, n); });
+    roll.set(evs, 16);
+    MB.stat("mc-sd-what", `${B.key.name} · ${B.bpm} BPM · ${B.romans.join("–")}`);
+    const now = keysOf(B);
+    if (compare && prevKeys) { let same = 0; now.forEach((k) => { if (prevKeys.has(k)) same++; }); MB.stat("mc-sd-same", Math.round((same / Math.max(1, now.size)) * 100) + "% (" + same + "/" + now.size + ")"); }
+    else MB.stat("mc-sd-same", "—");
+    prevKeys = now;
+  }
+  function setSeed(v) { seed = v; seedUI.set(v); build(true); }
+  MB.seg("mc-sd-genre", (v) => { genre = v; prevKeys = null; build(false); });
+  document.getElementById("mc-sd-up").addEventListener("click", () => setSeed(typeof seed === "number" ? seed + 1 : 1));
+  document.getElementById("mc-sd-dn").addEventListener("click", () => setSeed(typeof seed === "number" ? Math.max(0, seed - 1) : 1));
+  lv = GN.live(() => B, { loopBars: 4, onFrame: (p) => roll.at(p.idx * 4 + p.beat), onStart: () => GN.btn("#mc-sd-play", true), onStop: () => { GN.btn("#mc-sd-play", false); roll.at(-1); } });
+  document.getElementById("mc-sd-play").addEventListener("click", () => { MB.ctx(); MC.play(lv); lv.toggle(); });
+  build(false);
+})();
+
+/* ------------------------------------------------------------ 5. 난수 가르기 실험 */
+(function () {
+  const K = GN.key(9, "minor"), chords = GN.progChords("epic", K), bpb = 4, SEED = 77;
+  let dens = 0.6, fork = false;
+  const roll = GN.roll("#mc-fk-roll", { bpb, lo: 36, hi: 86, aspect: 0.5, minHeight: 210 });
+  function make(d, useFork) {
+    const shared = GN.rng(SEED), drums = [], mel = [];
+    for (let b = 0; b < 4; b++) {
+      const r = useFork ? GN.rng(SEED).fork("drums:" + b) : shared;
+      GN.drumBar("synthwave", r, { energy: 0.8, density: d * 1.6 }).forEach((e) => drums.push(Object.assign(e, { t: e.t + b * bpb, track: "drums", role: "drums" })));
+      const mr = useFork ? GN.rng(SEED).fork("melody:" + b) : shared;
+      GN.melody({ key: K, chords: [chords[b]], bars: 1, r: mr, density: 0.55, range: [64, 84] }).forEach((n) => mel.push(Object.assign(n, { t: n.t + b * bpb, track: "mel", role: "melody", inst: "softLead" })));
+    }
+    return { drums, mel };
+  }
+  let cur = null;
+  function build() {
+    const ref = make(0.6, fork); cur = make(dens, fork);
+    const refKeys = new Set(ref.mel.map((n) => n.t.toFixed(3) + ":" + n.m));
+    let diff = 0;
+    cur.mel.forEach((n) => { n.dim = refKeys.has(n.t.toFixed(3) + ":" + n.m); if (!n.dim) diff++; });
+    const bass = []; for (let b = 0; b < 4; b++) bass.push({ t: b * bpb, d: 3.8, m: 45 + ((chords[b].root - 9 + 12) % 12), role: "bass", track: "bass", inst: "synthBass", vel: 0.6 });
+    roll.set(cur.drums.concat(cur.mel, bass), 16);
+    MB.stat("mc-fk-diff", diff + " / " + cur.mel.length + "개");
+    MB.stat("mc-fk-mode", fork ? "갈라 씀(fork)" : "한 줄로 나눠 씀");
+  }
+  MB.range("mc-fk-d", (v) => v.toFixed(2), (v) => { dens = v; build(); });
+  MB.check("mc-fk-fork", (v) => { fork = v; build(); });
+  const pl = GN.player({ bpm: 100, beatsPerBar: bpb, generate: (bar) => {
+      const b = bar % 4, evs = cur.drums.concat(cur.mel).filter((e) => e.t >= b * bpb && e.t < (b + 1) * bpb).map((e) => Object.assign({}, e, { t: e.t - b * bpb }));
+      evs.push({ t: 0, d: 3.8, m: 45 + ((chords[b].root - 9 + 12) % 12), inst: "synthBass", vel: 0.6, track: "bass" });
+      return evs;
+    },
+    bus: () => { const b = GN.bus({ reverb: { time: 1.6, mix: 0.16 }, gain: 0.9 }); b.track("drums", { gain: 0.55, rev: 0.1 }); b.track("mel", { gain: 0.7, rev: 0.25 }); b.track("bass", { gain: 0.5, rev: 0 }); return b; },
+    onFrame: (p) => roll.at(p.idx % 4 * bpb + p.beat), onStart: () => GN.btn("#mc-fk-play", true), onStop: () => { GN.btn("#mc-fk-play", false); roll.at(-1); } });
+  document.getElementById("mc-fk-play").addEventListener("click", () => { MB.ctx(); MC.play(pl); pl.toggle(); });
+  build();
+})();
+
+/* ------------------------------------------------------------ 6. 완성된 엔진 미리 듣기 */
+(function () {
+  let genre = "lofi", seed = 7, energy = 0.75, B = null;
+  const make = () => (B = GN.band(genre, { seed, energy: () => energy }));
+  make();
+  const roll = GN.roll("#mc-pv-roll", { live: true, bars: 4, aspect: 0.36, minHeight: 200 });
+  const now = document.getElementById("mc-pv-now");
+  const say = (bar) => { const b = B; now.innerHTML = `<span>장르 <b>${b.name}</b></span><span>조 <b>${b.key.name}</b></span><span>템포 <b>${b.bpm} BPM</b></span><span>진행 <b>${b.romans.join("–")}</b></span>` + (bar != null ? `<span>지금 <b>${bar + 1}마디 · ${b.chordAt(bar).name}</b></span>` : ""); };
+  GN.pick("#mc-pv-genre", GN.GENRE_KEYS, { sel: genre, onChange: (g) => { genre = g; make(); say(); } });
+  GN.seedUI("#mc-pv-seed", "#mc-pv-dice", (v) => { seed = v; make(); say(); });
+  MB.range("mc-pv-e", (v) => v.toFixed(2), (v) => { energy = v; });
+  const lv = GN.live(() => B, {
+    onGenerate: (bar, evs) => roll.push(bar, evs, B.chordAt(bar).name),
+    onBar: (bar) => say(bar), onFrame: (p) => roll.at(p.pos),
+    onStart: () => GN.btn("#mc-pv-play", true), onStop: () => { GN.btn("#mc-pv-play", false); roll.clear(); say(); },
+  });
+  document.getElementById("mc-pv-play").addEventListener("click", () => { MB.ctx(); MC.play(lv); lv.toggle(); });
+  GN.exportBand("#mc-pv-wav", () => GN.band(genre, { seed, energy }), { bars: 16, msg: "#mc-pv-msg" });
+  say();
+})();
+</script>
+</body>
+</html>

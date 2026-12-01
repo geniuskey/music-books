@@ -8,7 +8,7 @@
   },
   "map": {
     "title": "듣고 연주하며 배우는 음악",
-    "desc": "음·화음·리듬의 기초에서 기타·피아노·드럼·베이스 연주로, 그리고 여러 악기가 함께하는 합주로 이어집니다.",
+    "desc": "음·화음·리듬의 기초에서 기타·피아노·드럼·베이스 연주로, 여러 악기가 함께하는 합주로, 그리고 규칙과 AI로 음악을 짓는 생성 음악으로 이어집니다.",
     "groups": [
       {
         "id": "fundamentals",
@@ -27,6 +27,12 @@
         "name": "합주",
         "en": "Ensemble",
         "desc": "여러 악기를 함께 듣고 편성·배치·편곡하기"
+      },
+      {
+        "id": "generative",
+        "name": "생성·AI",
+        "en": "Generative",
+        "desc": "규칙·확률·AI로 배경음악을 짓고 게임처럼 반응하게 하기"
       }
     ],
     "links": [
@@ -74,6 +80,21 @@
         "bassbook",
         "ensemblebook",
         "리듬 섹션의 저음에서 오케스트라의 베이스 성부로"
+      ],
+      [
+        "musicbook",
+        "genbook",
+        "합성·시퀀서·선율의 통계를 생성 알고리즘으로"
+      ],
+      [
+        "drumbook",
+        "genbook",
+        "그루브를 확률 그리드와 변주 규칙으로"
+      ],
+      [
+        "ensemblebook",
+        "genbook",
+        "역할·레이어·텍스처를 자동 편곡으로"
       ]
     ]
   },
@@ -233,6 +254,32 @@
       "url": "ensemble/",
       "chapters": 15,
       "simulators": 79
+    },
+    {
+      "id": "genbook",
+      "title": "GenBook",
+      "subtitle": "생성 음악 교과서",
+      "headline": "규칙과 우연, 그리고 AI가 짓는 배경음악",
+      "description": "확률 분포와 시드, 리듬·화성·선율 생성기, 문법과 셀룰러 오토마타, 기계음으로 만드는 BGM 음색과 로파이 처리, 레이어와 곡 구조, 장르 레시피, 끝없는 앰비언트와 게임의 적응형 음악, 토큰·신경망·오디오 코덱·확산 모델, 평가와 저작권까지 — 브라우저의 생성 엔진으로 직접 지어 들으며 배우는 생성 음악 교과서.",
+      "stage": "generative",
+      "status": "published",
+      "color": "#a3337f",
+      "colorDark": "#f28ac9",
+      "topics": [
+        "확률·시드",
+        "리듬·화성·선율 생성",
+        "음색·로파이",
+        "편곡·장르 BGM",
+        "게임 적응형 음악",
+        "AI 작곡·저작권"
+      ],
+      "motif": "generative",
+      "code": "GEN",
+      "legacyUrl": null,
+      "slug": "generative",
+      "url": "generative/",
+      "chapters": 17,
+      "simulators": 83
     }
   ]
 }

@@ -1,0 +1,15 @@
+{
+  "id": "genbook",
+  "title": "GenBook",
+  "description": "규칙과 우연, 그리고 AI가 짓는 배경음악. 확률 분포와 마르코프 체인, 리듬·화성·선율 생성기, 문법과 오토마타, 기계음으로 만드는 BGM 음색, 레이어와 곡 구조, 장르 레시피, 끝없는 앰비언트와 게임의 적응형 음악, 토큰과 언어 모델, 신경망·오디오 코덱·확산 모델, 평가와 저작권까지 브라우저의 생성 엔진으로 직접 지어 들으며 배우는 생성 음악 교과서.",
+  "url": "https://music.euiyun.com/generative/",
+  "repo": "https://github.com/geniuskey/music-books",
+  "field": "music",
+  "status": "published",
+  "domain": "music.euiyun.com",
+  "basePath": "/generative/",
+  "meta": {
+    "siteName": "GenBook",
+    "summary": "규칙·확률·AI로 배경음악을 짓는 인터랙티브 생성 음악 교과서. 주사위 왈츠와 마르코프 체인에서 게임의 적응형 음악, 언어 모델과 확산 모델까지 브라우저의 생성 엔진으로 직접 지어 듣는다."
+  }
+}

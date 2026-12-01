@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<title>BGM 스튜디오 · GenBook</title>
+<meta name="description" content="장르·조·진행·템포·시드·곡 형식·에너지·레이어·효과·선율 출처를 한 화면에서 정해 나만의 배경음악을 짓는다. 설정 코드 한 줄로 같은 곡을 다시 만들고, WAV와 MIDI로 내보내고, 주문받은 상황에 맞는 BGM을 만들어 채점받는다.">
+<link rel="stylesheet" href="../css/style.css">
+<link rel="stylesheet" href="../css/gen.css">
+<script src="../js/common.js"></script>
+<script src="../js/gen.js"></script>
+<style>
+  .std-wide { overflow-x: auto; }
+  .std-wide svg { min-width: 720px; }
+  .std-panel { display: grid; gap: 14px; padding: 14px 16px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); border-top: 1px solid var(--border); }
+  .std-panel h4 { grid-column: 1 / -1; margin: 4px 0 -4px; font-size: 13px; letter-spacing: .06em; color: var(--text-faint); font-family: var(--mono); }
+  .std-layers { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+  .std-code { display: flex; gap: 6px; min-width: 0; }
+  .std-code input { flex: 1; min-width: 0; font: 12px var(--mono); padding: 7px 9px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); }
+  .std-cards { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); padding: 12px 14px; background: var(--canvas-bg); }
+  .std-cards button { text-align: left; font: inherit; padding: 12px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--bg-elev); color: var(--text); cursor: pointer; }
+  .std-cards button b { display: block; font-size: 15px; margin-bottom: 4px; }
+  .std-cards button span { font-size: 13px; color: var(--text-dim); }
+  .std-cards button.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+  .std-crit { display: grid; gap: 4px; padding: 10px 16px; background: var(--canvas-bg); border-top: 1px solid var(--border); font-size: 14px; }
+  .std-crit div { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 6px; }
+  .std-crit div i { font-style: normal; font-family: var(--mono); color: var(--text-dim); font-size: 12.5px; }
+</style>
+<!-- Cloudflare Web Analytics -->
+<!-- End Cloudflare Web Analytics -->
+<link rel="stylesheet" href="../../shared/css/book-shell.css">
+<script defer src="../../shared/js/book-shell.js" data-book="generative"></script>
+</head>
+<body data-chapter="studio">
+<main class="chapter">
+  <header class="chapter-hero">
+    <div class="eyebrow">Chapter 16</div>
+    <h1>BGM 스튜디오</h1>
+    <p class="lead">지금까지 만든 부품을 한 화면에 모았습니다. 장르 레시피(<a href="genres.html">9장</a>)를 고르고, 조와 코드 진행(<a href="harmony.html">4장</a>)과 템포를 정하고, 곡의 형식과 구간마다의 에너지(<a href="arrange.html">8장</a>)를 그리고, 레이어를 켜고 끄고, 효과(<a href="sound.html">7장</a>)를 입히고, 선율을 동기 엔진에 맡길지 데이터에서 배운 n-그램(<a href="tokens.html">12장</a>)에 맡길지 고릅니다. 그리고 그 모든 결정을 <b>설정 코드 한 줄</b>로 적어 두면 누구든 같은 곡을 다시 만들 수 있습니다. 다 지은 곡은 WAV로 바로 쓰거나 MIDI로 내보내 작업 프로그램(DAW)에서 이어 다듬을 수 있습니다. 마지막에는 '주문받은 BGM' 과제로 솜씨를 점검합니다.</p>
+    <ul class="objectives">
+      <li>장르·조·진행·템포·스윙·시드·형식·에너지·레이어·효과·선율 출처가 곡의 어느 부분을 바꾸는지 직접 들어 보며 정리한다.</li>
+      <li>상황(카페·공부·게임 필드·보스전·명상·브이로그)에 맞는 설정의 출발점을 레시피 표로 안다.</li>
+      <li><b>시드 + 설정 = 곡</b>이라는 재현성을 이용해 곡을 설정 코드로 저장·공유하고, 엔진이 바뀌면 같은 코드도 달라질 수 있다는 한계를 안다.</li>
+      <li>WAV(바로 쓰기)와 MIDI(이어 편곡하기)의 차이를 알고 목적에 맞게 내보낸다.</li>
+      <li>이 엔진에 장르·음색·드럼 그리드·선율 모델을 더하는 방법을 안다.</li>
+    </ul>
+  </header>
+
+  <!-- =============================================================== 1 -->
+  <section id="tour">
+    <h2>스튜디오 둘러보기</h2>
+    <p>스튜디오는 위에서 아래로 내려가는 결정의 순서대로 배치했습니다. 위쪽 결정일수록 곡의 성격을 크게 바꾸고, 아래쪽 결정일수록 다듬기에 가깝습니다. 무엇이든 재생 중에 바꿀 수 있고, 바꾼 것은 <b>다음 마디부터</b> 들립니다(효과는 바로).</p>
+    <figure class="diagram std-wide">
+      <svg viewBox="0 0 960 200" role="img" aria-label="스튜디오의 결정 순서">
+        <defs><marker id="std-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/></marker></defs>
+        <g font-size="12">
+          <rect x="10" y="50" width="110" height="64" rx="10" class="f-acc-soft"/><text x="65" y="76" text-anchor="middle" class="t">장르 · 시드</text><text x="65" y="96" text-anchor="middle" class="t-mono">레시피 고르기</text>
+          <path d="M122 82 H 146" class="s-acc" marker-end="url(#std-arr)"/>
+          <rect x="150" y="50" width="120" height="64" rx="10" class="f-surface"/><text x="210" y="76" text-anchor="middle" class="t">조 · 진행 · 템포</text><text x="210" y="96" text-anchor="middle" class="t-mono">화성과 속도</text>
+          <path d="M272 82 H 296" class="s-acc" marker-end="url(#std-arr)"/>
+          <rect x="300" y="50" width="120" height="64" rx="10" class="f-surface"/><text x="360" y="76" text-anchor="middle" class="t">형식 · 에너지</text><text x="360" y="96" text-anchor="middle" class="t-mono">곡의 굴곡</text>
+          <path d="M422 82 H 446" class="s-acc" marker-end="url(#std-arr)"/>
+          <rect x="450" y="50" width="120" height="64" rx="10" class="f-surface"/><text x="510" y="76" text-anchor="middle" class="t">레이어 · 믹스</text><text x="510" y="96" text-anchor="middle" class="t-mono">누가 연주하나</text>
+          <path d="M572 82 H 596" class="s-acc" marker-end="url(#std-arr)"/>
+          <rect x="600" y="50" width="110" height="64" rx="10" class="f-surface"/><text x="655" y="76" text-anchor="middle" class="t">효과</text><text x="655" y="96" text-anchor="middle" class="t-mono">잔향 · 로파이</text>
+          <path d="M712 82 H 736" class="s-acc" marker-end="url(#std-arr)"/>
+          <rect x="740" y="50" width="100" height="64" rx="10" class="f-surface"/><text x="790" y="76" text-anchor="middle" class="t">선율 출처</text><text x="790" y="96" text-anchor="middle" class="t-mono">동기 · n-그램</text>
+          <path d="M842 82 H 866" class="s-acc" marker-end="url(#std-arr)"/>
+          <rect x="870" y="40" width="80" height="84" rx="10" class="f-acc2-soft"/><text x="910" y="70" text-anchor="middle" class="t">코드</text><text x="910" y="88" text-anchor="middle" class="t">WAV</text><text x="910" y="106" text-anchor="middle" class="t">MIDI</text>
+          <text x="480" y="160" text-anchor="middle" class="t-dim">왼쪽일수록 곡의 정체를, 오른쪽일수록 질감을 바꾼다. 모든 결정은 설정 코드 한 줄에 담긴다</text>
+        </g>
+      </svg>
+      <figcaption><b>그림 16-1.</b> 스튜디오의 결정 순서. 각 칸이 이 책의 장 하나 또는 둘에 해당합니다.</figcaption>
+    </figure>
+
+    <div class="sim" id="sim-std-main">
+      <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>BGM 스튜디오</h3></div>
+      <div class="sim-body">
+        <div class="sim-view"><canvas id="std-roll"></canvas><div class="gn-form" id="std-form"></div><div class="gn-now" id="std-now"></div></div>
+      </div>
+      <div class="std-panel">
+        <h4>① 장르 · 시드</h4>
+        <div class="ctrl" style="grid-column:1/-1"><span>장르</span><div id="std-genre"></div></div>
+        <div class="ctrl"><span>시드</span><div class="gn-seed"><input id="std-seed" value="2026" aria-label="시드"><button class="btn gn-dice" id="std-dice" aria-label="새 시드">🎲</button></div></div>
+        <div class="btn-row"><button class="btn primary" id="std-play">▶ 재생</button><button class="btn" id="std-wav">⬇ WAV</button><button class="btn" id="std-midi">⬇ MIDI</button></div>
+        <h4>② 조 · 진행 · 템포</h4>
+        <label class="ctrl"><span>으뜸음</span><select id="std-root"></select></label>
+        <label class="ctrl"><span>선법</span><select id="std-mode"></select></label>
+        <label class="ctrl"><span>코드 진행</span><select id="std-prog"></select></label>
+        <label class="ctrl"><span>템포 <output id="std-bpm-out"></output></span><input type="range" id="std-bpm" min="40" max="180" step="1" value="80"></label>
+        <label class="ctrl"><span>스윙 <output id="std-sw-out"></output></span><input type="range" id="std-sw" min="0.5" max="0.72" step="0.01" value="0.5"></label>
+        <h4>③ 형식 · 에너지</h4>
+        <div class="ctrl"><span>형식</span><div class="seg" id="std-fm"><button data-value="tiny">16마디</button><button data-value="short" class="on">짧은 곡</button><button data-value="long">긴 곡</button><button data-value="loop">끝없는 루프</button></div></div>
+        <label class="ctrl"><span id="std-e-lab">선택한 구간의 에너지</span><span style="display:flex;gap:8px;align-items:center"><input type="range" id="std-e" min="0.1" max="1" step="0.05" value="0.6" style="flex:1"><output id="std-e-out"></output></span></label>
+        <h4>④ 레이어 · 믹스</h4>
+        <div class="ctrl" style="grid-column:1/-1"><span>연주하는 레이어</span><div class="std-layers" id="std-layers"></div></div>
+        <div style="grid-column:1/-1" id="std-mx"></div>
+        <h4>⑤ 효과 · 선율</h4>
+        <label class="ctrl"><span>잔향 양 <output id="std-rv-out"></output></span><input type="range" id="std-rv" min="0" max="0.6" step="0.01" value="0.2"></label>
+        <label class="ctrl"><span>잔향 시간 <output id="std-rt-out"></output></span><input type="range" id="std-rt" min="0.4" max="6" step="0.1" value="1.6"></label>
+        <label class="ctrl"><span>테이프 흔들림 <output id="std-wb-out"></output></span><input type="range" id="std-wb" min="0" max="1.5" step="0.05" value="0"></label>
+        <label class="ctrl"><span>고역 깎기 <output id="std-lp-out"></output></span><input type="range" id="std-lp" min="0" max="1" step="0.01" value="1"></label>
+        <label class="ctrl"><span>딜레이 양 <output id="std-dl-out"></output></span><input type="range" id="std-dl" min="0" max="0.4" step="0.01" value="0.1"></label>
+        <div class="ctrl"><span>선율 출처</span><div class="seg" id="std-mel"><button data-value="motif" class="on">동기 엔진</button><button data-value="ngram">n-그램 AI</button><button data-value="off">끔</button></div></div>
+        <h4>⑥ 설정 코드</h4>
+        <div class="ctrl" style="grid-column:1/-1"><span>지금 곡의 설정 코드(붙여 넣고 불러오기도 됨)</span><div class="std-code"><input id="std-code" aria-label="설정 코드" spellcheck="false"><button class="btn" id="std-load">불러오기</button><button class="btn" id="std-copy">링크 복사</button></div></div>
+      </div>
+      <div class="sim-readout">
+        <div class="stat"><span class="k">길이</span><span class="v" id="std-len">—</span></div>
+        <div class="stat"><span class="k">지금 구간</span><span class="v" id="std-sec">—</span></div>
+        <div class="stat"><span class="k">조 · 템포 · 진행</span><span class="v" id="std-what">—</span></div>
+      </div>
+      <div class="sim-msg" id="std-msg">재생하거나 내보내 보세요. 형식 칸을 누르면 그 구간의 에너지를 바꿀 수 있습니다.</div>
+      <div class="sim-note">'자동'은 시드가 고르게 둡니다. 템포·스윙 슬라이더를 움직이면 그 값으로 고정되고, 장르를 바꾸면 다시 자동이 됩니다 · n-그램 AI: GN.CORPUS(공유 저작물·이 책의 곡)의 '도수/길이' 토큰으로 학습한 3차 모델이 4마디 프레이즈를 짓고(형식 A A B A), 센 박의 음을 화음음으로 당깁니다. 장조 계열 선법이면 장조 곡, 단조 계열이면 단조 곡으로 학습합니다. WAV는 형식 전체(루프면 32마디), MIDI는 같은 길이의 모든 음입니다.</div>
+    </div>
+    <div class="callout tip">
+      <p><b>해 보기 · 한 번에 하나씩.</b> 같은 시드에서 손잡이 하나만 바꾸고 들어 보세요. 장르를 바꾸면 곡의 '사람'이 바뀌고, 진행을 바꾸면 '이야기'가, 형식과 에너지를 바꾸면 '굴곡'이, 효과를 바꾸면 '공간'이 바뀝니다. 마음에 드는 곡이 나오면 설정 코드를 적어 두세요. 그것이 이 곡의 악보입니다.</p>
+    </div>
+  </section>
+
+  <!-- =============================================================== 2 -->
+  <section id="recipes">
+    <h2>상황별 레시피 표</h2>
+    <p>배경음악은 '어디서 흐르는가'가 먼저입니다. 아래는 흔한 상황에서 출발하기 좋은 설정입니다. 정답이 아니라 출발점이니, 여기서 시작해 귀로 다듬으세요.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>상황</th><th>장르</th><th>템포</th><th>선법·진행</th><th>형식·에너지</th><th>레이어·효과</th></tr></thead>
+        <tbody>
+          <tr><td>카페·비 오는 날</td><td>로파이 · 피아노</td><td>70–88</td><td>장조, 7화음 진행(로파이 원·로열 로드)</td><td>루프, 0.4–0.6</td><td>LP 잡음, 고역 살짝 깎기, 잔향 0.2</td></tr>
+          <tr><td>공부·작업</td><td>로파이 · 앰비언트</td><td>60–80</td><td>장조·리디안, 두세 화음 루프</td><td>루프, 0.35–0.5(변화 적게)</td><td>선율 성기게 또는 끔, 드럼 가볍게</td></tr>
+          <tr><td>게임 필드·탐험</td><td>칩튠 · 피아노</td><td>96–132</td><td>장조, I–IV–V–I · 팝 4코드</td><td>짧은 곡을 루프, 0.5–0.7</td><td>선율 또렷하게, 잔향 적게</td></tr>
+          <tr><td>보스전·추격</td><td>칩튠 · 신스웨이브</td><td>140 이상</td><td>단조, 에픽·안달루시아</td><td>0.8–1, 구간마다 필인</td><td>드럼 꽉 차게, 아르페지오</td></tr>
+          <tr><td>명상·수면</td><td>앰비언트</td><td>66 이하</td><td>리디안, 두 화음을 길게</td><td>루프, 0.2–0.4</td><td>드럼 없음, 잔향 4초 이상, 바람</td></tr>
+          <tr><td>브이로그·소개 영상</td><td>피아노 · 하우스</td><td>96–124</td><td>장조, 감성·50년대 진행</td><td>짧은 곡, 0.55–0.85</td><td>박이 또렷하게, 길이를 영상에 맞춤</td></tr>
+          <tr><td>로딩·대기 화면</td><td>앰비언트 · 로파이</td><td>70–90</td><td>장조, 떠다니는 두 화음</td><td>8–16마디 루프</td><td>끝과 처음이 자연스럽게 이어지게</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>표를 쓰는 요령 두 가지. 첫째, <b>말이 함께 나오는 영상</b>이면 선율을 줄이거나 끄고 음역이 목소리(대략 100 Hz–4 kHz)와 덜 겹치게 합니다. 둘째, <b>오래 틀어 두는</b> 곳이면 에너지 변화를 작게, 시드가 만드는 놀람을 적게 합니다(<a href="endless.html">10장</a>). 짧은 영상이면 반대로 곡의 굴곡을 영상의 굴곡에 맞춥니다.</p>
+  </section>
+
+  <!-- =============================================================== 3 -->
+  <section id="share">
+    <h2>설정 코드와 재현성</h2>
+    <p>이 엔진의 곡은 <b>(엔진, 시드, 설정)의 함수</b>입니다. 같은 셋을 넣으면 같은 음표가 나옵니다(<a href="machine.html">1장</a>). 그래서 곡을 저장하는 가장 짧은 방법은 녹음이 아니라 결정을 적는 것입니다. 스튜디오의 설정 코드는 장르·시드·조·선법·진행·템포·스윙·형식과 구간 에너지·레이어·효과·선율 출처를 JSON으로 묶어 base64url로 바꾼 한 줄이고, 링크의 <code>#std=</code> 뒤에 붙여 보낼 수도 있습니다.</p>
+    <figure class="diagram">
+      <svg viewBox="0 0 800 180" role="img" aria-label="설정 코드의 구성">
+        <rect x="20" y="24" width="760" height="44" rx="10" class="f-surface"/>
+        <text x="36" y="52" class="t-mono">g1.eyJnIjoibG9maSIsInMiOjIwMjYsInIiOm51bGws … </text>
+        <g font-size="12">
+          <rect x="20" y="96" width="88" height="56" rx="8" class="f-acc-soft"/><text x="64" y="120" text-anchor="middle" class="t">판 g1</text><text x="64" y="138" text-anchor="middle" class="t-mono">형식 버전</text>
+          <rect x="118" y="96" width="120" height="56" rx="8" class="f-surface"/><text x="178" y="120" text-anchor="middle" class="t">장르 · 시드</text><text x="178" y="138" text-anchor="middle" class="t-mono">g, s</text>
+          <rect x="248" y="96" width="150" height="56" rx="8" class="f-surface"/><text x="323" y="120" text-anchor="middle" class="t">조 · 진행 · 박</text><text x="323" y="138" text-anchor="middle" class="t-mono">r, m, p, b, w</text>
+          <rect x="408" y="96" width="140" height="56" rx="8" class="f-surface"/><text x="478" y="120" text-anchor="middle" class="t">형식 · 에너지</text><text x="478" y="138" text-anchor="middle" class="t-mono">f, e[ ]</text>
+          <rect x="558" y="96" width="222" height="56" rx="8" class="f-surface"/><text x="669" y="120" text-anchor="middle" class="t">레이어 · 효과 · 선율</text><text x="669" y="138" text-anchor="middle" class="t-mono">l{ }, x[ ], mel</text>
+        </g>
+      </svg>
+      <figcaption><b>그림 16-2.</b> 설정 코드. 몇백 바이트로 몇 분짜리 곡을 다시 만듭니다(WAV 1분은 약 10 MB).</figcaption>
+    </figure>
+    <div class="callout warn">
+      <p><b>주의 · 코드는 엔진과 짝이다.</b> 설정 코드는 '이 엔진으로 다시 만들면 같다'는 약속입니다. 엔진의 규칙이나 음색이 바뀌면 같은 코드도 다른 곡이 될 수 있습니다. 그래서 코드 앞에 판(g1)을 붙였고, 정말 남겨야 할 곡은 코드와 함께 <b>WAV·MIDI도 보관</b>하세요. 출처 기록으로도 쓸모가 있습니다(<a href="ethics.html">15장</a>).</p>
+    </div>
+  </section>
+
+  <!-- =============================================================== 4 -->
+  <section id="export">
+    <h2>내보내기와 이어서 작업하기</h2>
+    <p>내보내기는 두 가지입니다. <b>WAV</b>는 들리는 소리 그대로의 파일(44.1 kHz, 16비트, 스테레오, 1분에 약 10 MB)입니다. 같은 시드·설정을 오프라인으로 다시 렌더링하므로 재생한 곡과 같은 음이 나오고, 끝에 잔향 꼬리와 페이드가 붙습니다. 영상 편집기나 게임 엔진에 바로 넣을 수 있습니다. 최댓값은 −1 dBFS보다 낮게 나오니, 플랫폼마다 다른 음량 기준(예: 여러 스트리밍·영상 서비스가 쓰는 −14 LUFS 안팎의 음량 정규화)에 맞춰 마스터링해도 됩니다.</p>
+    <p><b>MIDI</b>는 소리가 아니라 음표의 목록입니다(형식 1, 트랙마다 MIDI 트랙 하나, 드럼은 10번 채널의 GM 드럼 번호, 음색은 가까운 GM 악기 번호). 작업 프로그램에서 열면 이 책의 엔진이 지은 화성·리듬·선율을 그대로 둔 채 악기를 바꾸고, 음을 고치고, 사람의 연주를 더할 수 있습니다. 15장에서 본 것처럼 <b>사람이 고르고 고치고 더한 부분</b>은 당신의 창작 기여가 되므로, 진지하게 쓸 곡이라면 MIDI로 이어 다듬는 길을 권합니다.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th></th><th>WAV</th><th>MIDI</th></tr></thead>
+        <tbody>
+          <tr><td>담는 것</td><td>소리(파형)</td><td>음표(시작·길이·높이·세기·악기 번호)</td></tr>
+          <tr><td>크기(1분)</td><td>약 10 MB</td><td>수십 KB</td></tr>
+          <tr><td>그대로 쓰기</td><td>영상·게임에 바로</td><td>소리를 입혀야 함</td></tr>
+          <tr><td>고치기</td><td>자르기·음량 정도</td><td>음 하나하나까지</td></tr>
+          <tr><td>이 엔진의 음색</td><td>그대로</td><td>GM 악기로 대체(다르게 들림)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- =============================================================== 5 -->
+  <section id="challenge">
+    <h2>주문받은 BGM</h2>
+    <p>이제 의뢰를 받아 봅시다. 카드 하나를 고르고, 위의 스튜디오에서 그 상황에 맞게 곡을 지은 뒤 '제출'을 누르세요. 템포·선법·에너지·레이어·효과·선율의 놀람(피치 클래스 엔트로피)이 주문의 조건에 맞는지 채점합니다. 채점은 기계적이지만, 마지막 판정은 늘 당신의 귀입니다.</p>
+
+    <div class="sim" id="sim-std-challenge">
+      <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>주문받은 BGM</h3></div>
+      <div class="sim-body">
+        <div class="std-cards" id="std-ch-cards"></div>
+      </div>
+      <div class="sim-controls" style="padding:12px 16px">
+        <div class="btn-row"><button class="btn primary" id="std-ch-play">▶ 스튜디오 곡 듣기</button><button class="btn" id="std-ch-go">제출</button><button class="btn" id="std-ch-hint">출발점 불러오기</button></div>
+      </div>
+      <div class="std-crit" id="std-ch-crit"></div>
+      <div class="sim-msg" id="std-ch-msg">카드를 고르고 스튜디오에서 곡을 지은 뒤 제출하세요.</div>
+      <div class="sim-note">'출발점 불러오기'는 조건을 겨우 맞추는 설정을 스튜디오에 넣어 줍니다. 거기서 시드를 바꾸고 다듬어 보세요 · 평균 에너지는 형식의 구간 길이로 가중 평균, 선율 엔트로피는 앞 16마디의 선율 음으로 계산합니다.</div>
+    </div>
+  </section>
+
+  <!-- =============================================================== 6 -->
+  <section id="next">
+    <h2>다음 단계</h2>
+    <p>이 엔진은 일부러 작게 만들었습니다. 모든 부품이 <code>js/gen.js</code> 한 파일에 있고, 대부분 수십 줄의 함수입니다. 넓혀 보고 싶다면 이런 순서를 권합니다.</p>
+    <ul>
+      <li><b>장르 하나 더하기</b> — <code>GN.GENRES</code>에 레시피 객체 하나를 더하면 됩니다. 템포 범위·스윙·선법·진행 목록·트랙(역할·음색·스타일·음역·에너지 문턱)·효과만 정하면 스튜디오와 9장의 모든 시뮬레이터가 그 장르를 연주합니다. 레시피 객체를 <code>GN.band(레시피, 설정)</code>에 바로 넘겨 시험할 수도 있습니다.</li>
+      <li><b>음색 만들기</b> — <code>GN.PATCHES</code>에 발진기·필터·엔벨로프 조합을 더합니다(<a href="sound.html">7장</a>). 소리를 만드는 함수가 <code>MB.play</code>의 악기 이름으로 등록됩니다.</li>
+      <li><b>드럼 그리드</b> — <code>GN.DRUMS</code>에 16칸 확률 줄을 더합니다(<a href="rhythm.html">3장</a>). 칸의 값이 그 칸에서 칠 확률입니다.</li>
+      <li><b>선율 모델 바꾸기</b> — 이 장의 n-그램 선율처럼, 밴드가 지은 사건에서 선율을 빼고 직접 만든 사건을 더하면 됩니다. 13장의 신경망이나 다른 모델을 꽂아 볼 수 있습니다.</li>
+      <li><b>반응하게 하기</b> — 에너지를 숫자 대신 함수로 주면(<code>energy: (bar) =&gt; …</code>) 게임 상태나 데이터에 반응하는 음악이 됩니다(<a href="adaptive.html">11장</a>).</li>
+    </ul>
+    <p>더 깊이 가고 싶다면 소리 합성은 <a href="../../fundamentals/chapters/synthesis.html">MusicBook의 합성 장</a>, 리듬은 <a href="../../drums/">DrumBook</a>, 여러 악기의 역할과 섞임은 <a href="../../ensemble/">EnsembleBook</a>이 이어 줍니다. 이 책의 마지막 장은 용어를 모은 <a href="glossary.html">용어집과 종합 퀴즈</a>입니다.</p>
+  </section>
+
+  <section class="keypoints" id="summary">
+    <h2>핵심 정리</h2>
+    <ol>
+      <li>BGM은 장르·시드 → 조·진행·템포 → 형식·에너지 → 레이어·믹스 → 효과 → 선율 출처 순서로 지으면 큰 결정에서 작은 결정으로 내려갈 수 있다. 바꾼 것은 다음 마디부터 들린다.</li>
+      <li>상황이 먼저다. 카페·공부·명상은 느리고 변화가 작게, 게임 필드는 선율이 또렷하게, 보스전은 빠르고 단조로 꽉 차게, 말이 함께 나오는 영상은 선율을 줄인다.</li>
+      <li>이 엔진의 곡은 <b>(엔진, 시드, 설정)의 함수</b>라서 설정 코드 한 줄로 저장·공유할 수 있다. 다만 엔진이 바뀌면 달라질 수 있으니 중요한 곡은 WAV·MIDI도 남긴다.</li>
+      <li>WAV는 들리는 소리 그대로(바로 쓰기), MIDI는 음표 목록(이어 편곡하기)이다. 사람이 고르고 고치고 더한 부분이 창작 기여가 된다.</li>
+      <li>장르·음색·드럼 그리드·선율 모델은 모두 작은 데이터 구조나 함수라서, 레시피 하나·함수 하나를 더하는 것으로 엔진을 넓힐 수 있다.</li>
+    </ol>
+  </section>
+
+  <section class="quiz-sec" id="quiz">
+    <h2>확인 퀴즈</h2>
+    <div class="quiz">
+      <div class="quiz-q"><p>친구에게 내가 만든 곡을 똑같이 들려주는 가장 짧은 방법은?</p><div class="opts">
+        <button class="opt">곡을 휴대전화로 녹음해 보낸다</button>
+        <button class="opt" data-correct>같은 엔진에서 열 수 있는 설정 코드(시드 + 설정)를 보낸다</button>
+        <button class="opt">장르 이름만 알려 준다</button>
+        <button class="opt">시드만 알려 준다</button>
+      </div><div class="quiz-exp">곡은 (엔진, 시드, 설정)의 함수다. 시드만 같고 장르·템포·형식이 다르면 다른 곡이 된다.</div></div>
+      <div class="quiz-q"><p>재생 중에 코드 진행을 바꾸면 언제 들리는가?</p><div class="opts">
+        <button class="opt">곡을 처음부터 다시 틀어야 들린다</button><button class="opt">그 즉시, 마디 한가운데서</button><button class="opt" data-correct>다음 마디부터</button><button class="opt">다음 구간부터</button>
+      </div><div class="quiz-exp">재생기는 마디가 시작하기 조금 전에 그 마디를 짓는다. 그래서 바꾼 설정은 다음 마디부터 반영된다(효과는 버스에 바로 걸린다).</div></div>
+      <div class="quiz-q"><p>말소리가 많은 영상의 배경음악을 만들 때 먼저 해 볼 만한 것은?</p><div class="opts">
+        <button class="opt">선율을 크게 하고 에너지를 최대로</button>
+        <button class="opt" data-correct>선율을 줄이거나 끄고, 목소리 음역과 덜 겹치게 한다</button>
+        <button class="opt">템포를 두 배로</button>
+        <button class="opt">잔향을 없앤다</button>
+      </div><div class="quiz-exp">선율과 목소리는 같은 주의를 두고 다투고, 비슷한 음역에서는 서로를 가린다. 반주 중심으로 낮추면 말이 잘 들린다.</div></div>
+      <div class="quiz-q"><p>곡을 작업 프로그램에서 음 하나하나 고치며 이어 편곡하려면 무엇으로 내보내야 하나?</p><div class="opts">
+        <button class="opt">WAV</button><button class="opt" data-correct>MIDI</button><button class="opt">설정 코드</button><button class="opt">MP3</button>
+      </div><div class="quiz-exp">MIDI는 음표의 목록이라 높이·길이·세기·악기를 하나씩 고칠 수 있다. WAV는 소리 그대로라 자르기·음량 정도만 바꿀 수 있다.</div></div>
+      <div class="quiz-q"><p>엔진에 새 장르를 더하는 가장 간단한 방법은?</p><div class="opts">
+        <button class="opt">재생기를 새로 짠다</button>
+        <button class="opt" data-correct>템포·선법·진행·트랙·효과를 담은 레시피 객체를 GN.GENRES에 더한다</button>
+        <button class="opt">새 시드를 고른다</button>
+        <button class="opt">MIDI 파일을 불러온다</button>
+      </div><div class="quiz-exp">장르는 파라미터의 묶음이다(9장). 레시피 하나만 정하면 밴드·재생기·스튜디오가 모두 그대로 쓴다.</div></div>
+    </div>
+  </section>
+</main>
+<script>
+/* ------------------------------------------------------------ 스튜디오 상태 */
+const STD = (function () {
+  const MINORISH = (m) => ["minor", "dorian", "phrygian", "harmonicMinor", "minorPent", "blues"].includes(m);
+  const defaults = (g) => { const G = GN.GENRES[g]; return { g, s: 2026, r: null, m: null, p: null, b: null, w: null, f: "short", e: null, le: 0.6, l: {}, x: [G.fx.reverb ? G.fx.reverb.mix || 0 : 0, G.fx.reverb ? G.fx.reverb.time || 1.6 : 1.6, (G.fx.lofi && G.fx.lofi.wobble) || 0, (G.fx.lofi && G.fx.lofi.lp) || 20000, (G.fx.delay && G.fx.delay.mix) || 0], mel: "motif" }; };
+  const api = { S: null, B: null, W: null, listeners: [] };
+  api.S = defaults("lofi"); api.S.s = 2026;
+  const NG = {};
+  const ngModel = (minor) => NG[minor ? 1 : 0] || (NG[minor ? 1 : 0] = GN.ngram(GN.CORPUS.filter((c) => (c.mode === "minor") === minor).map((c) => GN.tokens(c.notes, c.key, "degdur")), 3));
+  let ngCache = {};
+  function ngPhrase(label) {
+    const B = api.B, key = label;
+    if (ngCache[key]) return ngCache[key];
+    const M = ngModel(B.key.minorish), r = GN.rng(api.S.s).fork("ngmel:" + label), out = [];
+    let ctx = [], t = 0, guard = 0;
+    while (t < 16 && guard++ < 200) { const tk = M.sample(ctx, r); if (tk === M.EOS) { ctx = []; continue; } ctx.push(tk); const [i, d] = tk.split("/").map(Number); if (!(d > 0)) continue; out.push({ t, d: Math.min(d, 16 - t), i }); t += d; }
+    return (ngCache[key] = out);
+  }
+  function ngBar(bar) {
+    const B = api.B, T = B.tracks.find((x) => x.role === "melody"); if (!T || !B.isOn(Object.assign({}, T, { id: "__ng" }), bar) || api.S.l[T.id] === false) return [];
+    const pi = Math.floor(bar / 4), label = ["A", "A", "B", "A"][pi % 4], ph = ngPhrase(label), b0 = (bar % 4) * 4, chord = B.chordAt(bar), K = B.key;
+    const range = T.range || [67, 84], mid = (range[0] + range[1]) / 2, base = K.fromIndex(0);
+    const sh = Math.round((mid - base - 4) / 12) * 12;
+    return ph.filter((n) => n.t >= b0 && n.t < b0 + 4).map((n) => {
+      let idx = n.i, m = K.fromIndex(idx) + sh; const tb = n.t - b0, strong = GN.metric(tb, 4) >= 0.6;
+      if (strong && !chord.pcs.includes(MB.mod(m, 12))) for (const d of [1, -1]) { const mm = K.fromIndex(idx + d) + sh; if (chord.pcs.includes(MB.mod(mm, 12))) { m = mm; break; } }
+      while (m > range[1] + 2) m -= 12; while (m < range[0] - 2) m += 12;
+      return { t: tb, d: n.d, m, vel: strong ? 0.74 : 0.62, inst: T.inst, track: T.id, role: "melody", opts: T.opts };
+    });
+  }
+  api.form = () => { const S = api.S; if (S.f === "loop") return null; const src = GN.FORMS[S.f].sections; if (!S.e || S.e.length !== src.length) S.e = src.map((x) => x[2]); return src.map((x, i) => [x[0], x[1], S.e[i]]); };
+  api.build = function () {
+    const S = api.S, G = GN.GENRES[S.g], melT = G.tracks.find((t) => t.role === "melody");
+    const layers = Object.assign({}, S.l); if (melT && S.mel !== "motif") layers[melT.id] = false;
+    const o = { seed: S.s, form: api.form(), energy: S.le, layers, reverb: { mix: S.x[0], time: S.x[1] }, lofi: { wobble: S.x[2], lp: S.x[3] }, delay: { mix: S.x[4] } };
+    if (S.r != null) o.root = S.r; if (S.m) o.mode = S.m; if (S.p) o.prog = S.p; if (S.b) o.bpm = S.b; if (S.w != null) o.swing = S.w;
+    const B = GN.band(S.g, o);
+    ngCache = {}; api.B = B;
+    const W = Object.create(B);
+    W.bar = (bar, info) => { const e = B.bar(bar, info); if (S.mel === "ngram") e.push(...ngBar(bar)); return e; };
+    api.W = W;
+    api.listeners.forEach((f) => f());
+    return W;
+  };
+  api.reset = (g) => { const s = api.S.s; api.S = defaults(g); api.S.s = s; };
+  api.encode = () => { const j = JSON.stringify(api.S), b = new TextEncoder().encode(j); let bin = ""; b.forEach((x) => { bin += String.fromCharCode(x); }); return "g1." + btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+  api.decode = (code) => {
+    const c = String(code).trim().replace(/^.*#std=/, ""); if (!c.startsWith("g1.")) throw new Error("g1.로 시작하는 코드가 아닙니다");
+    const bin = atob(c.slice(3).replace(/-/g, "+").replace(/_/g, "/")), j = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, (ch) => ch.charCodeAt(0))));
+    if (!GN.GENRES[j.g]) throw new Error("알 수 없는 장르"); const d = defaults(j.g); return Object.assign(d, j);
+  };
+  api.minorish = MINORISH;
+  api.build();
+  return api;
+})();
+const STDLV = { lv: null };
+
+/* ------------------------------------------------------------ 1. BGM 스튜디오 */
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const roll = GN.roll("#std-roll", { live: true, bars: 4, aspect: 0.34, minHeight: 200, maxHeight: 300 });
+  let curSec = -1, selSec = 1;
+  const lpFromV = (v) => Math.round(Math.pow(10, Math.log10(1500) + v * (Math.log10(20000) - Math.log10(1500))));
+  const vFromLp = (f) => (Math.log10(f) - Math.log10(1500)) / (Math.log10(20000) - Math.log10(1500));
+  const fmtTime = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
+  const genre = GN.pick("#std-genre", GN.GENRE_KEYS, { sel: STD.S.g, onChange: (g) => { STD.reset(g); rebuildAll(); } });
+  const seed = GN.seedUI("#std-seed", "#std-dice", (v) => { STD.S.s = v; STD.build(); refresh(); });
+  const sel = { root: $("std-root"), mode: $("std-mode"), prog: $("std-prog") };
+  function fillSelects() {
+    const S = STD.S, G = GN.GENRES[S.g], B = STD.B;
+    sel.root.innerHTML = `<option value="">자동(${MB.pcName(B.root, B.key.flat)})</option>` + [...Array(12)].map((_, pc) => `<option value="${pc}"${S.r === pc ? " selected" : ""}>${MB.pcName(pc, [1, 3, 6, 8, 10].includes(pc))}</option>`).join("");
+    sel.mode.innerHTML = `<option value="">자동(${B.key.modeName})</option>` + G.modes.map((m) => `<option value="${m}"${S.m === m ? " selected" : ""}>${GN.MODES[m].name}</option>`).join("");
+    const mode = B.mode, list = Array.isArray(G.progs) ? G.progs : G.progs[mode] || Object.values(G.progs)[0];
+    sel.prog.innerHTML = `<option value="">자동(${(GN.PROGS[B.progKey] || {}).name || "—"})</option>` + list.map((p) => `<option value="${p}"${S.p === p ? " selected" : ""}>${GN.PROGS[p].name} · ${GN.PROGS[p].seq.join("–")}</option>`).join("");
+  }
+  sel.root.onchange = () => { STD.S.r = sel.root.value === "" ? null : +sel.root.value; STD.build(); refresh(); };
+  sel.mode.onchange = () => { STD.S.m = sel.mode.value || null; STD.S.p = null; STD.build(); refresh(); };
+  sel.prog.onchange = () => { STD.S.p = sel.prog.value || null; STD.build(); refresh(); };
+  const bpmR = MB.range("std-bpm", (v) => v + " BPM", (v) => { STD.S.b = v; STD.build(); refresh(false); });
+  const swR = MB.range("std-sw", (v) => Math.round(v * 100) + "%", (v) => { STD.S.w = v; STD.build(); refresh(false); });
+  const fmSeg = MB.seg("std-fm", (v) => { STD.S.f = v; STD.S.e = null; selSec = v === "loop" ? 0 : 1; STD.build(); refresh(); });
+  const eR = MB.range("std-e", (v) => v.toFixed(2), (v) => { const S = STD.S; if (S.f === "loop") S.le = v; else { STD.form(); S.e[selSec] = v; } STD.build(); refresh(false); });
+  const fx = (i, id, fmt, map) => MB.range(id, fmt, (v) => { STD.S.x[i] = map ? map(v) : v; STD.build(); if (STDLV.lv && STDLV.lv.bus) STDLV.lv.bus.set(STD.B.busOpts()); code(); });
+  const rvR = fx(0, "std-rv", (v) => v.toFixed(2)), rtR = fx(1, "std-rt", (v) => v.toFixed(1) + " s"), wbR = fx(2, "std-wb", (v) => v.toFixed(2));
+  const lpR = fx(3, "std-lp", (v) => (lpFromV(v) >= 19900 ? "끔" : (lpFromV(v) / 1000).toFixed(1) + " kHz"), lpFromV), dlR = fx(4, "std-dl", (v) => v.toFixed(2));
+  const melSeg = MB.seg("std-mel", (v) => { STD.S.mel = v; STD.build(); refresh(false); });
+  const mixer = GN.mixerUI("#std-mx", { tracks: () => STD.B.tracks, live: () => STDLV.lv });
+  function layers() {
+    const S = STD.S, B = STD.B;
+    $("std-layers").innerHTML = B.tracks.map((t) => `<label class="check"><input type="checkbox" data-id="${t.id}"${S.l[t.id] === false ? "" : " checked"}> <span class="${{ drums: "r-drum", bass: "r-bass", comp: "r-comp", pad: "r-pad", arp: "r-arp", melody: "r-mel", texture: "r-tex" }[t.role] || ""}">●</span> ${GN.esc(t.name)}</label>`).join("");
+    $("std-layers").querySelectorAll("input").forEach((el) => { el.onchange = () => { if (el.checked) delete S.l[el.dataset.id]; else S.l[el.dataset.id] = false; STD.build(); refresh(false); }; });
+  }
+  function formUI() {
+    const B = STD.B, S = STD.S, el = $("std-form");
+    if (!B.form) { el.innerHTML = `<button class="sec${curSec === 0 ? " now" : ""}" style="--e:${S.le}" data-i="0">끝없는 루프<small>에너지 ${S.le.toFixed(2)}</small></button>`; }
+    else el.innerHTML = B.form.map((s, i) => `<button class="sec${i === curSec ? " now" : ""}" style="--e:${s.energy};flex-grow:${s.len}" data-i="${i}"${i === selSec ? ' aria-pressed="true"' : ""}>${GN.esc(s.name)}${i === selSec ? " ✎" : ""}<small>${s.len}마디 · ${s.energy.toFixed(2)}</small></button>`).join("");
+    el.querySelectorAll(".sec").forEach((b) => { b.onclick = () => { selSec = +b.dataset.i; syncE(); formUI(); }; });
+  }
+  function syncE() { const S = STD.S, B = STD.B; const v = B.form ? B.form[Math.min(selSec, B.form.length - 1)].energy : S.le; eR.set(v, false); $("std-e-lab").textContent = B.form ? `선택한 구간(${B.form[Math.min(selSec, B.form.length - 1)].name})의 에너지` : "루프의 에너지"; }
+  function code() { $("std-code").value = STD.encode(); }
+  function refresh(full = true) {
+    const B = STD.B, S = STD.S;
+    if (full) { fillSelects(); layers(); mixer.render(); }
+    bpmR.set(B.bpm, false); swR.set(B.swing, false);
+    formUI(); syncE(); code();
+    const secs = isFinite(B.length) ? B.length * B.bpb * 60 / B.bpm : Infinity;
+    MB.stat("std-len", isFinite(secs) ? `${fmtTime(secs)} · ${B.length}마디` : "끝없음(WAV는 32마디)");
+    MB.stat("std-what", `${B.key.name} · ${B.bpm} BPM · ${B.romans.join("–")}`);
+  }
+  function rebuildAll() {
+    const S = STD.S;
+    genre.set(S.g); seed.set(S.s);
+    fmSeg.set(S.f, false); melSeg.set(S.mel, false);
+    rvR.set(S.x[0], false); rtR.set(S.x[1], false); wbR.set(S.x[2], false); lpR.set(vFromLp(S.x[3]), false); dlR.set(S.x[4], false);
+    selSec = S.f === "loop" ? 0 : 1;
+    STD.build(); refresh(true);
+    if (STDLV.lv && STDLV.lv.bus) STDLV.lv.bus.set(STD.B.busOpts());
+  }
+  const lv = (STDLV.lv = GN.live(() => STD.W, {
+    bars: () => (isFinite(STD.B.length) ? STD.B.length : null),
+    onGenerate: (bar, evs) => roll.push(bar, evs, STD.B.chordAt(bar).name),
+    onBar: (bar) => { const s = STD.B.sectionAt(bar); curSec = s ? s.index : 0; formUI(); MB.stat("std-sec", s ? `${s.name} · ${bar + 1}/${STD.B.length}마디` : `루프 · ${bar + 1}마디`); },
+    onFrame: (p) => roll.at(p.pos),
+    onStart: () => { GN.btn("#std-play", true); GN.btn("#std-ch-play", true, ["▶ 스튜디오 곡 듣기", "■ 정지"]); },
+    onStop: () => { GN.btn("#std-play", false); GN.btn("#std-ch-play", false, ["▶ 스튜디오 곡 듣기", "■ 정지"]); roll.clear(); curSec = -1; formUI(); MB.stat("std-sec", "—"); },
+  }));
+  $("std-play").addEventListener("click", () => { MB.ctx(); lv.toggle(); });
+  const outBars = () => (isFinite(STD.B.length) ? STD.B.length : 32);
+  GN.wavButton("#std-wav", () => {
+    const B = STD.B, W = STD.W, opts = B.renderOpts(outBars());
+    opts.generate = (bar, info) => W.bar(bar, info);
+    Object.entries(lv.mixState || {}).forEach(([id, s]) => { opts.tracks[id] = Object.assign({}, opts.tracks[id], s); });
+    return opts;
+  }, { msg: "#std-msg", name: () => `genbook-studio-${STD.S.g}-${STD.S.s}` });
+  $("std-midi").addEventListener("click", () => {
+    const B = STD.B, W = STD.W, n = outBars(), evs = [];
+    for (let b = 0; b < n; b++) W.bar(b, { first: false }).forEach((e) => { if (!e.fn && STD.S.l[e.track] !== false) evs.push(Object.assign({}, e, { t: b * B.bpb + (e.t || 0) })); });
+    GN.download(GN.midiBlob(evs, { bpm: B.bpm, beatsPerBar: B.bpb, name: `GenBook ${B.name} ${STD.S.s}` }), `genbook-studio-${STD.S.g}-${STD.S.s}.mid`);
+    $("std-msg").textContent = `MIDI를 내려받았습니다: ${n}마디, 음 ${evs.length}개, ${B.bpm} BPM. 작업 프로그램에서 트랙마다 악기를 다시 고르세요.`;
+  });
+  $("std-load").addEventListener("click", () => {
+    try { STD.S = STD.decode($("std-code").value); rebuildAll(); $("std-msg").textContent = "설정 코드를 불러왔습니다. 같은 엔진이면 같은 곡이 납니다."; }
+    catch (e) { $("std-msg").textContent = "불러오지 못했습니다: " + e.message; }
+  });
+  $("std-copy").addEventListener("click", async () => {
+    const url = location.href.replace(/#.*$/, "") + "#std=" + STD.encode();
+    try { await navigator.clipboard.writeText(url); $("std-msg").textContent = "링크를 복사했습니다. 이 링크를 열면 같은 설정이 불러와집니다."; }
+    catch (e) { $("std-code").value = url; $("std-code").select(); $("std-msg").textContent = "복사하지 못해 링크를 칸에 넣었습니다. 직접 복사하세요."; }
+  });
+  STD.api = { rebuildAll };
+  if (/#std=/.test(location.hash)) { try { STD.S = STD.decode(location.hash); } catch (e) {} }
+  rebuildAll();
+})();
+
+/* ------------------------------------------------------------ 2. 주문받은 BGM */
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const avgE = (B) => (B.form ? B.form.reduce((s, x) => s + x.energy * x.len, 0) / B.length : STD.S.le);
+  const drumsOn = (B) => B.tracks.some((t) => t.role === "drums" && STD.S.l[t.id] !== false && avgE(B) >= (t.on || 0));
+  function melEntropy() { const W = STD.W, ns = []; for (let b = 0; b < 16; b++) W.bar(b, { first: false }).forEach((e) => { if (e.role === "melody" && e.m != null) ns.push(e); }); return ns.length ? GN.pcEntropy(ns) : 0; }
+  const melOn = () => STD.S.mel !== "off" && STD.B.tracks.some((t) => t.role === "melody" && STD.S.l[t.id] !== false);
+  const CARDS = [
+    { k: "cafe", t: "비 오는 카페", d: "잔잔하게, 대화를 방해하지 않게", start: { g: "lofi", b: 78, le: 0.5, f: "loop" },
+      c: [["장르: 로파이 또는 피아노", (B) => ["lofi", "piano"].includes(B.genre), (B) => GN.GENRES[B.genre].name], ["템포 65–90 BPM", (B) => B.bpm >= 65 && B.bpm <= 90, (B) => B.bpm], ["평균 에너지 0.65 이하", (B) => avgE(B) <= 0.65, (B) => avgE(B).toFixed(2)], ["잔향 양 0.15 이상", () => STD.S.x[0] >= 0.15, () => STD.S.x[0].toFixed(2)], ["장조 계열", (B) => !B.key.minorish, (B) => B.key.modeName]] },
+    { k: "boss", t: "8비트 보스전", d: "빠르고 긴장되게", start: { g: "chiptune", m: "minor", b: 148, f: "short", e: [0.8, 0.85, 0.95, 0.9, 0.8] },
+      c: [["장르: 칩튠 또는 신스웨이브", (B) => ["chiptune", "synthwave"].includes(B.genre), (B) => GN.GENRES[B.genre].name], ["템포 130 BPM 이상", (B) => B.bpm >= 130, (B) => B.bpm], ["단조 계열", (B) => B.key.minorish, (B) => B.key.modeName], ["평균 에너지 0.75 이상", (B) => avgE(B) >= 0.75, (B) => avgE(B).toFixed(2)], ["드럼이 연주함", (B) => drumsOn(B), (B) => (drumsOn(B) ? "예" : "아니요")]] },
+    { k: "calm", t: "명상 앱", d: "놀람 없이, 길게 흐르게", start: { g: "ambient", b: 58, le: 0.35, f: "loop" },
+      c: [["장르: 앰비언트", (B) => B.genre === "ambient", (B) => GN.GENRES[B.genre].name], ["템포 66 BPM 이하", (B) => B.bpm <= 66, (B) => B.bpm], ["평균 에너지 0.5 이하", (B) => avgE(B) <= 0.5, (B) => avgE(B).toFixed(2)], ["드럼 없음", (B) => !drumsOn(B), (B) => (drumsOn(B) ? "있음" : "없음")], ["잔향 시간 4초 이상", () => STD.S.x[1] >= 4, () => STD.S.x[1].toFixed(1) + " s"], ["선율 엔트로피 2.6비트 이하(또는 선율 끔)", () => !melOn() || melEntropy() <= 2.6, () => (melOn() ? melEntropy().toFixed(2) + " 비트" : "선율 끔")]] },
+    { k: "vlog", t: "브이로그", d: "밝고 경쾌하게, 박이 또렷하게", start: { g: "piano", b: 104, f: "short" },
+      c: [["장조 계열", (B) => !B.key.minorish, (B) => B.key.modeName], ["템포 96–126 BPM", (B) => B.bpm >= 96 && B.bpm <= 126, (B) => B.bpm], ["평균 에너지 0.55 이상", (B) => avgE(B) >= 0.55, (B) => avgE(B).toFixed(2)], ["앰비언트가 아님", (B) => B.genre !== "ambient", (B) => GN.GENRES[B.genre].name], ["박이 또렷함(드럼, 또는 피아노 96 BPM 이상)", (B) => drumsOn(B) || (B.genre === "piano" && B.bpm >= 96), (B) => (drumsOn(B) ? "드럼" : B.genre)]] },
+  ];
+  let cur = CARDS[0];
+  const el = $("std-ch-cards");
+  el.innerHTML = CARDS.map((c, i) => `<button type="button" data-i="${i}" class="${i ? "" : "on"}"><b>${c.t}</b><span>${c.d}</span></button>`).join("");
+  el.addEventListener("click", (e) => { const b = e.target.closest("button[data-i]"); if (!b) return; cur = CARDS[+b.dataset.i]; el.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); show(false); });
+  function show(score) {
+    const B = STD.B;
+    $("std-ch-crit").innerHTML = cur.c.map(([name, f, val]) => { const ok = f(B); return `<div><b>${score ? (ok ? "✅" : "❌") : "·"}</b><span>${name}</span><i>${score ? val(B) : ""}</i></div>`; }).join("");
+    if (score) {
+      const n = cur.c.filter(([, f]) => f(B)).length, all = cur.c.length, m = $("std-ch-msg");
+      m.textContent = n === all ? `🎉 ${all}개 조건을 모두 맞췄습니다. 이제 귀로 들어 보고 시드를 바꿔 가장 마음에 드는 곡을 고르세요.` : `${n}/${all}개 맞춤 — ❌ 항목을 스튜디오에서 고친 뒤 다시 제출하세요.`;
+      m.className = "sim-msg " + (n === all ? "ok" : "bad");
+    }
+  }
+  $("std-ch-go").addEventListener("click", () => show(true));
+  $("std-ch-hint").addEventListener("click", () => {
+    const st = cur.start, s = STD.S.s; STD.reset(st.g); Object.assign(STD.S, JSON.parse(JSON.stringify(st)), { s });
+    STD.api.rebuildAll(); show(false); $("std-ch-msg").textContent = `'${cur.t}'의 출발점을 스튜디오에 넣었습니다. 들어 보고 다듬은 뒤 제출하세요.`; $("std-ch-msg").className = "sim-msg";
+  });
+  $("std-ch-play").addEventListener("click", () => { MB.ctx(); STDLV.lv.toggle(); });
+  show(false);
+})();
+</script>
+</body>
+</html>

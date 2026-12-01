@@ -1,0 +1,916 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<title>소리를 직접 만드는 AI · GenBook</title>
+<meta name="description" content="오디오는 1초에 4만 4천 개의 숫자다. 소리를 토큰으로 압축하는 뉴럴 오디오 코덱과 잔차 벡터 양자화, 코덱 토큰 위의 언어 모델과 지연 패턴, 잡음을 걷어 내는 확산 모델의 기억과 창작, 글로 생성을 조종하는 분류기 없는 안내를 브라우저에서 직접 돌려 본다.">
+<link rel="stylesheet" href="../css/style.css">
+<link rel="stylesheet" href="../css/gen.css">
+<script src="../js/common.js"></script>
+<script src="../js/gen.js"></script>
+<style>
+  .au-wide { overflow-x: auto; }
+  .au-wide svg { min-width: 700px; }
+  .au-words { display: flex; flex-wrap: wrap; gap: 5px; padding: 8px 12px; background: var(--canvas-bg); border-top: 1px solid var(--border); min-height: 38px; align-items: center; font-size: 13px; color: var(--text-dim); }
+  .au-words b { font: 600 12px var(--mono); padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+  .au-prompt { display: flex; gap: 6px; min-width: 0; }
+  .au-prompt input { flex: 1; min-width: 0; font: inherit; font-size: 14px; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); }
+  .au-presets { display: flex; flex-wrap: wrap; gap: 5px; }
+  .au-presets button { font: inherit; font-size: 12px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg-elev); color: var(--text-dim); cursor: pointer; }
+  .au-presets button:hover { border-color: var(--accent); color: var(--accent); }
+  .au-badge { display: inline-block; font-size: 12.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; }
+  .au-badge.copy { background: color-mix(in srgb, var(--bad) 15%, transparent); color: var(--bad); }
+  .au-badge.new { background: color-mix(in srgb, var(--ok) 15%, transparent); color: var(--ok); }
+  .au-tbl td:first-child, .au-tbl th:first-child { white-space: nowrap; font-family: var(--mono); }
+</style>
+<!-- Cloudflare Web Analytics -->
+<!-- End Cloudflare Web Analytics -->
+<link rel="stylesheet" href="../../shared/css/book-shell.css">
+<script defer src="../../shared/js/book-shell.js" data-book="generative"></script>
+</head>
+<body data-chapter="audio">
+<main class="chapter">
+  <header class="chapter-hero">
+    <div class="eyebrow">Chapter 14</div>
+    <h1>소리를 직접 만드는 AI</h1>
+    <p class="lead">앞의 두 장에서 AI는 음표를 다뤘습니다. 음표는 '무엇을 연주할지'만 적고, 그것이 어떤 소리로 울릴지는 신시사이저에 맡깁니다. 그런데 글로 분위기를 적으면 노래까지 불러 주는 요즘의 음악 AI는 음표가 아니라 <b>소리 자체</b>, 곧 1초에 수만 개의 숫자를 만들어 냅니다. 이 장에서는 그 숫자의 바다를 다루는 세 가지 생각을 브라우저에서 직접 돌려 봅니다. 소리를 짧은 토큰으로 줄이는 <b>뉴럴 오디오 코덱</b>과 잔차 벡터 양자화, 그 토큰 위에서 다음 토큰을 맞히는 <b>언어 모델</b>, 그리고 잡음에서 한 걸음씩 소리를 깎아 내는 <b>확산 모델</b>. 마지막으로 글이 생성을 어떻게 '조종'하는지, 그리고 완벽하게 학습한 모델이 왜 학습한 것을 그대로 뱉는지도 확인합니다.</p>
+    <ul class="objectives">
+      <li>오디오는 초당 수만 개의 샘플이고 그 안에 일곱 자릿수에 걸친 시간 척도가 겹쳐 있어, <b>샘플 단위 생성</b>이 왜 느리고 어려운지 안다.</li>
+      <li>뉴럴 오디오 코덱이 소리를 프레임으로 줄이고 <b>잔차 벡터 양자화(RVQ)</b>로 토큰을 만든다는 것을 알고, 비트율 = 초당 프레임 × 코드북 수 × log₂(코드북 크기)를 계산한다.</li>
+      <li>코덱 토큰 격자 위에서 언어 모델이 토큰을 내는 순서(평탄화·병렬·<b>지연 패턴</b>)와 걸음 수의 차이를 설명한다.</li>
+      <li>확산 모델의 순방향(잡음 더하기)과 역방향(잡음 걷어 내기)을 알고, 유한한 데이터에 <b>완벽한 디노이저는 학습한 것을 그대로 재현</b>한다는 것을 확인한다.</li>
+      <li>글과 음악을 같은 공간에 놓는 임베딩과 <b>분류기 없는 안내(CFG)</b>가 생성을 어떻게 조종하는지 안다.</li>
+    </ul>
+  </header>
+
+  <!-- =============================================================== 1 -->
+  <section id="samples">
+    <h2>초당 4만 4천 개의 숫자</h2>
+    <p>CD 품질의 디지털 오디오는 1초를 44,100조각으로 나눠 조각마다 진폭 하나를 적습니다(<a href="../../fundamentals/chapters/dsp.html">MusicBook의 DSP 장</a>). 왼쪽·오른쪽 두 채널이면 1초에 88,200개, 3분짜리 곡 하나면 약 1,600만 개의 숫자입니다.</p>
+    <div class="formula">
+      $$N = f_s \cdot T \cdot C = 44\,100 \times 180 \times 2 \approx 1.59 \times 10^{7}$$
+      <div class="where">\(f_s\)는 표본율(초당 샘플 수), \(T\)는 길이(초), \(C\)는 채널 수입니다. 같은 곡을 음표로 적으면 수천 개면 충분합니다. 12장에서 본 토큰 수보다 <b>네 자릿수</b> 많습니다.</div>
+    </div>
+    <p>개수만 많은 것이 아닙니다. 이 숫자들 안에는 아주 짧은 것부터 아주 긴 것까지 여러 시간 척도의 구조가 겹쳐 있습니다. 샘플 하나는 0.023 ms, A4(440 Hz) 파형 한 주기는 2.3 ms, 음 하나의 어택과 울림은 수십–수백 ms, 마디는 2–3초, 구간은 20–30초, 곡은 몇 분입니다. 가장 짧은 것과 가장 긴 것이 <b>일곱 자릿수</b> 차이가 납니다. 음악다운 소리를 만들려면 샘플 사이의 미세한 곡선(음색)과 몇십 초 뒤의 되풀이(형식)를 동시에 맞춰야 합니다.</p>
+    <figure class="diagram au-wide">
+      <svg viewBox="0 0 900 200" role="img" aria-label="오디오의 시간 척도: 샘플에서 곡까지">
+        <line x1="40" y1="110" x2="860" y2="110" stroke="var(--axis)" stroke-width="2"/>
+        <g class="t-mono" font-size="11">
+          <text x="40" y="132" text-anchor="middle" class="t-mono">10⁻⁵ s</text><text x="204" y="132" text-anchor="middle" class="t-mono">10⁻³</text><text x="368" y="132" text-anchor="middle" class="t-mono">10⁻¹</text><text x="532" y="132" text-anchor="middle" class="t-mono">10¹</text><text x="696" y="132" text-anchor="middle" class="t-mono">10²</text><text x="860" y="132" text-anchor="middle" class="t-mono">10³ s</text>
+        </g>
+        <g stroke="var(--axis)"><line x1="40" y1="104" x2="40" y2="116"/><line x1="204" y1="104" x2="204" y2="116"/><line x1="368" y1="104" x2="368" y2="116"/><line x1="532" y1="104" x2="532" y2="116"/><line x1="696" y1="104" x2="696" y2="116"/><line x1="860" y1="104" x2="860" y2="116"/></g>
+        <g>
+          <circle cx="66" cy="110" r="6" fill="var(--gn-drum)"/><text x="66" y="88" text-anchor="middle" class="t">샘플</text><text x="66" y="70" text-anchor="middle" class="t-dim">0.023 ms</text>
+          <circle cx="234" cy="110" r="6" fill="var(--gn-bass)"/><text x="234" y="88" text-anchor="middle" class="t">파형 한 주기</text><text x="234" y="70" text-anchor="middle" class="t-dim">A4 2.3 ms</text>
+          <circle cx="380" cy="110" r="6" fill="var(--gn-comp)"/><text x="380" y="88" text-anchor="middle" class="t">음 하나</text><text x="380" y="70" text-anchor="middle" class="t-dim">0.1–0.5 s</text>
+          <circle cx="490" cy="110" r="6" fill="var(--gn-mel)"/><text x="490" y="160" text-anchor="middle" class="t">마디</text><text x="490" y="178" text-anchor="middle" class="t-dim">2–3 s</text>
+          <circle cx="617" cy="110" r="6" fill="var(--gn-pad)"/><text x="617" y="88" text-anchor="middle" class="t">구간</text><text x="617" y="70" text-anchor="middle" class="t-dim">20–30 s</text>
+          <circle cx="771" cy="110" r="7" fill="var(--accent)"/><text x="771" y="160" text-anchor="middle" class="t">곡 하나</text><text x="771" y="178" text-anchor="middle" class="t-dim">3분 ≈ 1,600만 샘플</text>
+        </g>
+        <text x="450" y="30" text-anchor="middle" class="t-dim">로그 눈금: 한 칸 오른쪽마다 시간이 100배씩 길어진다</text>
+      </svg>
+      <figcaption><b>그림 14-1.</b> 오디오 안에 겹친 시간 척도. 음표 모델은 '음 하나'부터 시작하므로 왼쪽 세 칸을 신시사이저에 맡기지만, 오디오 모델은 맨 왼쪽부터 맨 오른쪽까지 모두 스스로 만들어야 합니다.</figcaption>
+    </figure>
+    <p>2016년 딥마인드의 <b>WaveNet</b>은 이 일을 정면으로 했습니다. 지난 샘플들을 보고 다음 샘플 하나의 확률 분포를 내는 자기회귀 모델입니다. 진폭을 μ-법칙으로 8비트(256단계)로 양자화해, 다음 샘플을 고르는 일을 256지선다로 바꿨습니다. 멀리 보기 위해 간격을 두 배씩 벌린 <b>팽창 인과 합성곱</b><span class="en">(Dilated causal convolution)</span>을 쌓았습니다.</p>
+    <div class="formula">
+      $$R = 1 + \sum_{l=1}^{L} (k-1)\,d_l,\qquad d_l = 2^{\,l-1},\ k = 2 \;\Rightarrow\; R = 2^{L}$$
+      <div class="where">\(R\)은 수용 영역(한 출력이 볼 수 있는 과거 샘플 수), \(k\)는 커널 크기, \(d_l\)은 \(l\)번째 층의 간격입니다. 층 10개면 1,024샘플, 16 kHz에서 약 64 ms입니다. 이런 묶음을 여러 번 쌓아도 몇 초를 보기 어렵고, 생성할 때는 1초에 1만 6천 번 신경망 전체를 차례로 돌려야 합니다. 원래 방식은 실시간보다 훨씬 느렸습니다.</div>
+    </div>
+    <p>아래 '소리 현미경'으로 8마디 배경음악을 샘플 하나하나가 보일 때까지 확대해 보세요. 창 길이를 줄일수록 마디 → 박 → 음의 모양 → 파형의 주기 → 샘플 계단이 차례로 나타납니다.</p>
+
+    <div class="sim" id="sim-au-zoom">
+      <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>소리 현미경: 8마디를 샘플까지</h3></div>
+      <div class="sim-body side">
+        <div class="sim-view"><canvas id="au-zm-cv"></canvas></div>
+        <div class="sim-controls">
+          <div class="ctrl"><span>음악</span><div class="seg" id="au-zm-genre"><button data-value="lofi" class="on">로파이</button><button data-value="chiptune">칩튠</button><button data-value="piano">피아노</button></div></div>
+          <label class="ctrl"><span>창 길이 <output id="au-zm-z-out"></output></span><input type="range" id="au-zm-z" min="0" max="1" step="0.001" value="0.62"></label>
+          <label class="ctrl"><span>창 위치 <output id="au-zm-p-out"></output></span><input type="range" id="au-zm-p" min="0" max="1" step="0.001" value="0.15"></label>
+          <label class="check"><input type="checkbox" id="au-zm-follow" checked> 재생 위치를 따라가기</label>
+          <div class="btn-row"><button class="btn primary" id="au-zm-play">▶ 재생</button></div>
+        </div>
+      </div>
+      <div class="sim-readout">
+        <div class="stat"><span class="k">창 안의 샘플</span><span class="v" id="au-zm-n">—</span></div>
+        <div class="stat"><span class="k">이 창에 보이는 것</span><span class="v" id="au-zm-what">—</span></div>
+        <div class="stat"><span class="k">8마디 전체(스테레오)</span><span class="v" id="au-zm-tot">—</span></div>
+      </div>
+      <div class="sim-note">창 길이는 로그 눈금으로 10 ms에서 20초까지 바뀝니다. 창이 화면 폭보다 많은 샘플을 담으면 열마다 최솟값·최댓값을 그리고(겉모양), 적으면 샘플을 하나씩 잇고, 아주 적으면 점으로 찍습니다 · 소리는 이 책의 밴드 엔진으로 8마디를 오프라인 렌더링한 것(44.1 kHz)이고, 그림은 두 채널을 평균한 모노입니다.</div>
+    </div>
+    <div class="callout tip">
+      <p><b>해 보기 · 척도 하나씩 넘어가기.</b> 창을 20초에서 시작해 천천히 줄여 보세요. 2초쯤에서 마디 하나, 0.3초쯤에서 킥과 건반의 어택, 20 ms 아래에서 베이스의 둥근 주기, 1 ms 근처에서 샘플 계단이 보입니다. 오디오 모델은 이 모든 층을 동시에 맞혀야 합니다. 그래서 요즘 모델은 샘플을 직접 다루지 않고, 먼저 소리를 <b>짧고 굵은 토큰</b>으로 줄이는 길을 택했습니다.</p>
+    </div>
+  </section>
+
+  <!-- =============================================================== 2 -->
+  <section id="codec">
+    <h2>뉴럴 오디오 코덱과 잔차 벡터 양자화</h2>
+    <p><b>뉴럴 오디오 코덱</b><span class="en">(Neural audio codec)</span>은 MP3처럼 소리를 압축하는 프로그램인데, 압축 규칙을 사람이 아니라 신경망이 배웁니다. 인코더가 수백 샘플을 한 <b>프레임</b>(벡터 하나)으로 줄이고, 양자화기가 그 벡터를 정해진 목록(코드북) 가운데 가장 가까운 것의 <b>번호</b>로 바꾸고, 디코더가 번호에서 소리를 되살립니다. 번호가 곧 토큰입니다. 2021년 구글의 <b>SoundStream</b>, 2022년 메타의 <b>EnCodec</b>, 2023년의 <b>DAC</b><span class="en">(Descript Audio Codec)</span>가 대표적입니다.</p>
+    <figure class="diagram au-wide">
+      <svg viewBox="0 0 900 210" role="img" aria-label="뉴럴 오디오 코덱의 흐름">
+        <defs><marker id="au-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/></marker></defs>
+        <rect x="14" y="60" width="130" height="80" rx="10" class="f-surface"/>
+        <path d="M24 100 q6 -26 12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0" fill="none" stroke="var(--gn-bass)" stroke-width="2"/>
+        <text x="79" y="160" text-anchor="middle" class="t">파형</text><text x="79" y="178" text-anchor="middle" class="t-mono">24 000 샘플/초</text>
+        <path d="M148 100 H 186" class="s-acc" marker-end="url(#au-arr)"/>
+        <path d="M190 60 L 270 80 L 270 120 L 190 140 Z" class="f-acc-soft"/><text x="230" y="105" text-anchor="middle" class="t">인코더</text>
+        <text x="230" y="160" text-anchor="middle" class="t-mono">320배로 줄임</text>
+        <path d="M274 100 H 306" class="s-acc" marker-end="url(#au-arr)"/>
+        <g><rect x="310" y="64" width="16" height="72" rx="3" class="f-surface"/><rect x="330" y="64" width="16" height="72" rx="3" class="f-surface"/><rect x="350" y="64" width="16" height="72" rx="3" class="f-surface"/><rect x="370" y="64" width="16" height="72" rx="3" class="f-surface"/></g>
+        <text x="348" y="160" text-anchor="middle" class="t">프레임 벡터</text><text x="348" y="178" text-anchor="middle" class="t-mono">75개/초</text>
+        <path d="M392 100 H 424" class="s-acc" marker-end="url(#au-arr)"/>
+        <rect x="428" y="50" width="150" height="100" rx="10" class="f-acc2-soft"/>
+        <text x="503" y="74" text-anchor="middle" class="t">RVQ</text>
+        <text x="503" y="96" text-anchor="middle" class="t-mono">Q₁: x → 번호</text><text x="503" y="114" text-anchor="middle" class="t-mono">Q₂: 오차 → 번호</text><text x="503" y="132" text-anchor="middle" class="t-mono">Q₃: 남은 오차 → …</text>
+        <path d="M582 100 H 614" class="s-acc" marker-end="url(#au-arr)"/>
+        <g font-size="11" class="t-mono">
+          <rect x="618" y="58" width="120" height="84" rx="6" class="f-surface"/>
+          <text x="628" y="76" class="t-mono">512 87 903 …</text><text x="628" y="96" class="t-mono">44 610 12 …</text><text x="628" y="116" class="t-mono">781 3 256 …</text><text x="628" y="134" class="t-mono">⋮</text>
+        </g>
+        <text x="678" y="160" text-anchor="middle" class="t">토큰 격자</text><text x="678" y="178" text-anchor="middle" class="t-mono">코드북 × 시간</text>
+        <path d="M742 100 H 774" class="s-acc" marker-end="url(#au-arr)"/>
+        <path d="M778 80 L 858 60 L 858 140 L 778 120 Z" class="f-acc-soft"/><text x="818" y="105" text-anchor="middle" class="t">디코더</text>
+        <text x="818" y="160" text-anchor="middle" class="t-mono">→ 다시 파형</text>
+        <text x="450" y="24" text-anchor="middle" class="t-dim">EnCodec 24 kHz 모델의 예: 1초 = 75프레임, 프레임마다 코드북 여러 개의 번호(각 1,024가지 = 10비트)</text>
+      </svg>
+      <figcaption><b>그림 14-2.</b> 뉴럴 오디오 코덱. 인코더·양자화기·디코더를 함께 학습해 '번호로 적어도 다시 잘 들리는' 표현을 찾습니다. 언어 모델은 가운데의 토큰 격자만 다룹니다.</figcaption>
+    </figure>
+    <p>번호 하나로 128차원 벡터를 정확히 나타내려면 코드북이 엄청나게 커야 합니다. 그래서 <b>잔차 벡터 양자화</b><span class="en">(Residual vector quantization, RVQ)</span>를 씁니다. 첫 코드북으로 대강 맞히고, 남은 오차를 둘째 코드북으로, 그래도 남은 오차를 셋째 코드북으로 맞히는 식입니다. 단계마다 오차가 줄어드니 코드북 수를 늘리면 음질이, 줄이면 압축률이 좋아집니다.</p>
+    <div class="formula">
+      $$\mathbf r_0 = \mathbf x,\qquad c_m = \arg\min_k \lVert \mathbf r_{m-1} - \mathbf e^{(m)}_k \rVert,\qquad \mathbf r_m = \mathbf r_{m-1} - \mathbf e^{(m)}_{c_m},\qquad \hat{\mathbf x}_M = \sum_{m=1}^{M} \mathbf e^{(m)}_{c_m}$$
+      <div class="where">\(\mathbf e^{(m)}_k\)는 \(m\)번째 코드북의 \(k\)번째 낱말(벡터), \(c_m\)이 그 단계의 토큰입니다. \(M\)단계까지 쓰면 프레임 하나가 토큰 \(M\)개가 됩니다.</div>
+    </div>
+    <figure class="diagram">
+      <svg viewBox="0 0 800 250" role="img" aria-label="잔차 벡터 양자화의 두 단계">
+        <rect x="20" y="20" width="370" height="210" rx="10" class="f-surface"/>
+        <text x="36" y="44" class="t">① 첫 코드북: 가장 가까운 낱말</text>
+        <g fill="var(--gn-pad)" opacity=".75"><circle cx="90" cy="110" r="5"/><circle cx="160" cy="80" r="5"/><circle cx="250" cy="100" r="5"/><circle cx="320" cy="150" r="5"/><circle cx="120" cy="190" r="5"/><circle cx="210" cy="170" r="5"/><circle cx="300" cy="70" r="5"/><circle cx="60" cy="160" r="5"/></g>
+        <circle cx="232" cy="150" r="6" fill="var(--accent)"/><text x="240" y="146" class="t-acc">x</text>
+        <path d="M232 150 L 211 171" stroke="var(--accent)" stroke-width="1.6" stroke-dasharray="4 3"/>
+        <text x="186" y="206" class="t-mono">e⁽¹⁾ = 낱말 #5</text>
+        <path d="M211 171 L 230 150" stroke="var(--gn-mel)" stroke-width="2.4"/>
+        <text x="248" y="176" class="t-mono" style="fill:var(--gn-mel)">r₁ = x − e⁽¹⁾</text>
+        <rect x="410" y="20" width="370" height="210" rx="10" class="f-surface"/>
+        <text x="426" y="44" class="t">② 둘째 코드북: 남은 오차를 확대해서 본다</text>
+        <g fill="var(--gn-arp)" opacity=".8"><circle cx="560" cy="120" r="4.5"/><circle cx="610" cy="150" r="4.5"/><circle cx="650" cy="110" r="4.5"/><circle cx="600" cy="90" r="4.5"/><circle cx="545" cy="160" r="4.5"/><circle cx="680" cy="160" r="4.5"/><circle cx="520" cy="100" r="4.5"/><circle cx="640" cy="190" r="4.5"/></g>
+        <circle cx="595" cy="140" r="3" fill="var(--text-dim)"/><text x="560" y="214" class="t-dim">원점 = 첫 단계의 답</text>
+        <path d="M595 140 L 648 112" stroke="var(--gn-mel)" stroke-width="2.4"/><circle cx="648" cy="112" r="6" fill="none" stroke="var(--gn-mel)" stroke-width="2"/>
+        <text x="660" y="102" class="t-mono" style="fill:var(--gn-mel)">r₁</text>
+        <text x="662" y="128" class="t-mono">→ 낱말 #2</text>
+        <text x="426" y="72" class="t-dim">남은 오차 r₂는 더 작다 → 셋째 코드북은 더 확대해서 …</text>
+      </svg>
+      <figcaption><b>그림 14-3.</b> 잔차 벡터 양자화. 단계마다 '지금까지의 답과 실제의 차이'만 맞히므로, 같은 크기의 코드북을 여러 번 써서 아주 큰 코드북 하나를 흉내 냅니다(2차원 그림으로 나타냈지만 실제 벡터는 수십–수백 차원).</figcaption>
+    </figure>
+    <p>토큰의 양은 비트율로 셉니다. 1초에 프레임이 \(f_s/L\)개(\(L\)은 프레임 하나가 줄이는 샘플 수), 프레임마다 코드북 \(M\)개, 코드북 크기가 \(K\)면 토큰 하나가 \(\log_2 K\)비트입니다.</p>
+    <div class="formula">
+      $$R = \frac{f_s}{L}\cdot M \cdot \log_2 K\ \ \text{bit/s}$$
+      <div class="where">EnCodec 24 kHz 모델: \(f_s/L = 24000/320 = 75\) 프레임/초, \(K = 1024\)(10비트). 코드북 2개면 1.5 kbps, 8개면 6 kbps, 32개면 24 kbps입니다. 같은 1초가 PCM(16비트 모노)으로는 384 kbps이니 6 kbps는 64분의 1입니다. SoundStream은 학습 중에 쓰는 코드북 수를 무작위로 줄이는 '양자화기 드롭아웃'으로 모델 하나가 여러 비트율을 내게 했습니다.</div>
+    </div>
+    <p>아래 시뮬레이터는 <b>진짜 RVQ</b>를 브라우저에서 학습합니다. 3초짜리 소리를 8샘플씩 잘라 8차원 벡터 약 6천 개를 만들고, 단계마다 k-평균 군집화로 코드북을 배웁니다. 단계를 하나씩 늘리며 복원한 소리와 남은 오차를 들어 보세요.</p>
+
+    <div class="sim" id="sim-au-rvq">
+      <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>잔차 벡터 양자화 실험실</h3></div>
+      <div class="sim-body side">
+        <div class="sim-view"><canvas id="au-rq-cv"></canvas></div>
+        <div class="sim-controls">
+          <div class="ctrl"><span>코드북 크기 K</span><div class="seg" id="au-rq-k"><button data-value="16">16(4비트)</button><button data-value="64" class="on">64(6비트)</button><button data-value="256">256(8비트)</button></div></div>
+          <label class="ctrl"><span>쓰는 단계 수 M <output id="au-rq-m-out"></output></span><input type="range" id="au-rq-m" min="1" max="8" step="1" value="3"></label>
+          <div class="btn-row"><button class="btn primary" id="au-rq-play">▶ 복원 듣기</button><button class="btn" id="au-rq-orig">▶ 원음</button><button class="btn" id="au-rq-err">▶ 남은 오차</button></div>
+        </div>
+      </div>
+      <div class="sim-readout">
+        <div class="stat"><span class="k">비트율</span><span class="v" id="au-rq-br">—</span></div>
+        <div class="stat"><span class="k">신호 대 잡음비(SNR)</span><span class="v" id="au-rq-snr">—</span></div>
+        <div class="stat"><span class="k">초당 토큰</span><span class="v" id="au-rq-tok">—</span></div>
+      </div>
+      <div class="sim-msg" id="au-rq-msg">'복원 듣기'를 누르면 소리를 만들고 코드북 8단계를 학습합니다(1초 안팎).</div>
+      <div class="sim-note">위: 단계 수별 SNR(복원 신호와 오차의 세기 비). 아래: 가장 소리가 큰 20 ms 구간의 원음(흐린 선)과 복원(진한 선) · 실제 코덱은 신경망 인코더가 '양자화하기 쉬운' 표현을 먼저 배우고 그 위에서 RVQ를 합니다. 여기서는 인코더 없이 파형 조각에 바로 RVQ를 해서 원리만 봅니다(16 kHz 모노, 프레임 8샘플 = 초당 2,000프레임, 같은 소리로 학습하고 평가). 원음 PCM은 256 kbps입니다.</div>
+    </div>
+  </section>
+
+  <!-- =============================================================== 3 -->
+  <section id="lm">
+    <h2>코덱 토큰 위의 언어 모델</h2>
+    <p>코덱 덕분에 소리가 '코드북 × 시간'의 토큰 격자가 되면, 12–13장의 언어 모델을 그대로 쓸 수 있습니다. 문제는 <b>순서</b>입니다. 격자의 토큰을 어떤 차례로 하나씩(또는 몇 개씩) 낼지 정해야 합니다.</p>
+    <ul>
+      <li><b>MusicLM</b>(구글, 2023)은 단계를 나눴습니다. 먼저 w2v-BERT라는 자기 지도 모델에서 뽑은 <b>의미 토큰</b>으로 선율·리듬 같은 큰 흐름을 만들고, 그다음 SoundStream의 <b>음향 토큰</b>을 거친 코드북부터 고운 코드북 순서로 채웁니다. 글 조건은 음악과 글을 같은 공간에 놓는 MuLan 임베딩으로 줍니다.</li>
+      <li><b>MusicGen</b>(메타, 2023)은 트랜스포머 하나로 EnCodec 토큰을 바로 냅니다(32 kHz 오디오, 코드북 4개, 초당 50프레임). 코드북을 한 칸씩 어긋나게 놓는 <b>지연 패턴</b><span class="en">(Delay pattern)</span> 덕분에, 한 걸음에 코드북 수만큼의 토큰을 내면서도 같은 프레임의 거친 코드북을 먼저 볼 수 있습니다. 글 조건은 T5 텍스트 인코더로, 선율 조건은 크로마그램으로 줍니다. 허가받은 음악 약 2만 시간으로 학습했고 코드와 가중치가 공개되었습니다.</li>
+    </ul>
+    <p>코드북 수를 \(Q\), 프레임 수를 \(T\)라 하면 걸음 수가 패턴마다 다릅니다. <b>평탄화</b>는 토큰을 한 줄로 늘어놓아 \(Q\cdot T\)걸음(가장 정확하지만 가장 느림), <b>병렬</b>은 한 프레임의 토큰을 한꺼번에 내서 \(T\)걸음(빠르지만 같은 프레임의 코드북끼리 서로를 못 봄), <b>지연</b>은 \(k\)번째 코드북을 \(k-1\)칸 늦춰서 \(T + Q - 1\)걸음입니다.</p>
+
+    <div class="sim" id="sim-au-delay">
+      <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>토큰을 내는 순서: 평탄화 · 병렬 · 지연</h3></div>
+      <div class="sim-body side">
+        <div class="sim-view"><canvas id="au-dl-cv"></canvas></div>
+        <div class="sim-controls">
+          <div class="ctrl"><span>패턴</span><div class="seg" id="au-dl-pat"><button data-value="flat">평탄화</button><button data-value="par">병렬</button><button data-value="delay" class="on">지연</button><button data-value="coarse">거친 것부터</button></div></div>
+          <label class="ctrl"><span>프레임 수 T <output id="au-dl-t-out"></output></span><input type="range" id="au-dl-t" min="4" max="16" step="1" value="10"></label>
+          <label class="ctrl"><span>빠르기 <output id="au-dl-v-out"></output></span><input type="range" id="au-dl-v" min="2" max="12" step="1" value="5"></label>
+          <div class="btn-row"><button class="btn primary" id="au-dl-play">▶ 생성 애니메이션</button><button class="btn" id="au-dl-step">⏭ 한 걸음</button><button class="btn" id="au-dl-reset">↺ 처음으로</button></div>
+        </div>
+      </div>
+      <div class="sim-readout">
+        <div class="stat"><span class="k">이 패턴의 걸음 수</span><span class="v" id="au-dl-steps">—</span></div>
+        <div class="stat"><span class="k">10초(50 Hz, Q = 4)라면</span><span class="v" id="au-dl-10s">—</span></div>
+        <div class="stat"><span class="k">선택한 토큰이 볼 수 있는 것</span><span class="v" id="au-dl-see">—</span></div>
+      </div>
+      <div class="sim-note">칸 하나가 토큰 하나(세로 = 코드북 1(거침) … 4(고움), 가로 = 프레임). 걸음마다 새로 만든 토큰이 테두리로 빛나고, 코드북마다 다른 높이의 짧은 소리가 납니다. 칸을 누르면 그 토큰을 만들 때 이미 있던 토큰이 흐리게 칠해집니다 · '거친 것부터'는 MusicLM처럼 거친 코드북을 끝까지 먼저 만들고 고운 코드북을 채우는 순서입니다.</div>
+    </div>
+  </section>
+
+  <!-- =============================================================== 4 -->
+  <section id="diffusion">
+    <h2>확산 모델: 잡음에서 음악으로</h2>
+    <p>다른 길도 있습니다. 토큰을 하나씩 내는 대신 <b>전체를 한꺼번에, 여러 번에 걸쳐 다듬는</b> 것입니다. 확산 모델<span class="en">(Diffusion model)</span>은 학습할 때 데이터에 잡음을 조금씩 더 섞어 가며(순방향), 잡음 섞인 것을 보고 원래 것을 추정하는 법(디노이저 \(D\))을 배웁니다. 생성할 때는 순수한 잡음에서 출발해 디노이저로 잡음을 조금씩 걷어 냅니다(역방향).</p>
+    <div class="formula">
+      $$\mathbf x_\sigma = \mathbf x_0 + \sigma\,\boldsymbol\epsilon,\quad \boldsymbol\epsilon \sim \mathcal N(0, I) \qquad\qquad \mathbf x_{\sigma_{i+1}} = \mathbf x_{\sigma_i} + \frac{\sigma_{i+1} - \sigma_i}{\sigma_i}\Big(\mathbf x_{\sigma_i} - D(\mathbf x_{\sigma_i}, \sigma_i)\Big)$$
+      <div class="where">왼쪽은 잡음 세기 \(\sigma\)의 순방향, 오른쪽은 \(\sigma_0 > \sigma_1 > \cdots\)로 줄여 가는 결정적 역방향 한 걸음(DDIM과 같은 계열)입니다. \(\mathbf x - D(\mathbf x,\sigma)\)가 '지금 섞인 잡음의 추정'이고, 그 일부를 빼면서 잡음 세기를 낮춥니다.</div>
+    </div>
+    <figure class="diagram au-wide">
+      <svg viewBox="0 0 860 190" role="img" aria-label="확산의 순방향과 역방향">
+        <defs><marker id="au-arr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/></marker></defs>
+        <g transform="translate(30,40)">
+          <rect width="150" height="80" rx="8" class="f-surface"/>
+          <g fill="var(--gn-drum)"><rect x="8" y="10" width="7" height="12"/><rect x="62" y="10" width="7" height="12"/><rect x="80" y="10" width="7" height="12"/><rect x="44" y="30" width="7" height="12"/><rect x="116" y="30" width="7" height="12"/><rect x="8" y="50" width="7" height="12"/><rect x="26" y="50" width="7" height="12"/><rect x="44" y="50" width="7" height="12"/><rect x="62" y="50" width="7" height="12"/><rect x="80" y="50" width="7" height="12"/><rect x="98" y="50" width="7" height="12"/><rect x="116" y="50" width="7" height="12"/><rect x="134" y="50" width="7" height="12"/></g>
+          <text x="75" y="100" text-anchor="middle" class="t">데이터 x₀</text><text x="75" y="118" text-anchor="middle" class="t-mono">σ = 0</text>
+        </g>
+        <g transform="translate(355,40)">
+          <rect width="150" height="80" rx="8" class="f-surface"/>
+          <g fill="var(--gn-drum)"><rect x="8" y="10" width="7" height="12" opacity=".7"/><rect x="62" y="10" width="7" height="12" opacity=".5"/><rect x="98" y="10" width="7" height="12" opacity=".35"/><rect x="44" y="30" width="7" height="12" opacity=".6"/><rect x="134" y="30" width="7" height="12" opacity=".3"/><rect x="26" y="50" width="7" height="12" opacity=".55"/><rect x="62" y="50" width="7" height="12" opacity=".4"/><rect x="116" y="50" width="7" height="12" opacity=".6"/><rect x="80" y="70" width="7" height="6" opacity=".3"/></g>
+          <text x="75" y="100" text-anchor="middle" class="t">반쯤 묻힘</text><text x="75" y="118" text-anchor="middle" class="t-mono">σ = 1</text>
+        </g>
+        <g transform="translate(680,40)">
+          <rect width="150" height="80" rx="8" class="f-surface"/>
+          <g fill="var(--gn-drum)"><rect x="8" y="14" width="7" height="8" opacity=".3"/><rect x="26" y="40" width="7" height="8" opacity=".45"/><rect x="44" y="20" width="7" height="8" opacity=".25"/><rect x="62" y="56" width="7" height="8" opacity=".4"/><rect x="80" y="30" width="7" height="8" opacity=".35"/><rect x="98" y="62" width="7" height="8" opacity=".3"/><rect x="116" y="12" width="7" height="8" opacity=".5"/><rect x="134" y="44" width="7" height="8" opacity=".3"/><rect x="70" y="8" width="7" height="8" opacity=".3"/></g>
+          <text x="75" y="100" text-anchor="middle" class="t">순수한 잡음</text><text x="75" y="118" text-anchor="middle" class="t-mono">σ = σmax</text>
+        </g>
+        <path d="M190 64 H 345" class="s-line" marker-end="url(#au-arr2)" fill="none"/><path d="M515 64 H 670" class="s-line" marker-end="url(#au-arr2)" fill="none"/>
+        <text x="430" y="26" text-anchor="middle" class="t-dim">순방향(학습할 때): 잡음을 더한다 →</text>
+        <path d="M670 112 H 515" class="s-acc" marker-end="url(#au-arr2)" fill="none"/><path d="M345 112 H 190" class="s-acc" marker-end="url(#au-arr2)" fill="none"/>
+        <text x="430" y="180" text-anchor="middle" class="t-acc">← 역방향(생성할 때): 디노이저로 조금씩 걷어 낸다</text>
+      </svg>
+      <figcaption><b>그림 14-4.</b> 확산 모델의 두 방향. 그림은 아래 시뮬레이터처럼 드럼 패턴(악기 4줄 × 16칸)을 데이터로 삼은 경우입니다.</figcaption>
+    </figure>
+    <p>오디오에서는 파형에 바로 하기보다 오토인코더가 만든 작은 <b>잠재 공간</b>에서 확산을 하는 경우가 많습니다(잠재 확산). 스태빌리티 AI의 <b>Stable Audio</b>(2023)는 오디오 잠재 공간에서 확산을 하고, '몇 초짜리를 원하는가'를 시간 조건으로 넣어 길이를 정합니다. 2024년에는 가중치를 공개한 Stable Audio Open도 나왔습니다.</p>
+    <p>여기서 중요한 사실 하나. 학습 데이터가 \(N\)개뿐이고 디노이저가 <b>완벽하게</b> 학습되었다면, 그 디노이저는 계산으로 바로 적을 수 있습니다. 잡음 섞인 \(\mathbf x\)가 각 학습 예에서 왔을 확률로 가중 평균한 것입니다.</p>
+    <div class="formula">
+      $$D^{*}(\mathbf x, \sigma) = \sum_{i=1}^{N} w_i\,\mathbf x_i,\qquad w_i = \frac{\exp\!\big(-\lVert \mathbf x - \mathbf x_i\rVert^2 / 2\sigma^2\big)}{\sum_{j}\exp\!\big(-\lVert \mathbf x - \mathbf x_j\rVert^2 / 2\sigma^2\big)}$$
+      <div class="where">\(\sigma\)가 작아질수록 가장 가까운 학습 예 하나의 무게가 1에 다가갑니다. 그래서 이 '완벽한' 모델로 생성하면 언제나 <b>학습 예 가운데 하나가 그대로</b> 나옵니다. 새로움은 오히려 불완전함, 예를 들어 전체가 아니라 작은 조각만 보는 디노이저에서 나옵니다.</div>
+    </div>
+
+    <div class="sim" id="sim-au-diffuse">
+      <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>확산으로 드럼 짓기: 기억과 창작</h3></div>
+      <div class="sim-body side">
+        <div class="sim-view"><canvas id="au-df-cv"></canvas></div>
+        <div class="sim-controls">
+          <div class="ctrl"><span>디노이저</span><div class="seg" id="au-df-mode"><button data-value="global" class="on">전체를 봄(완벽)</button><button data-value="local">한 박씩·같은 자리</button><button data-value="equi">한 박씩·아무 자리</button></div></div>
+          <label class="ctrl"><span>걸음 수 <output id="au-df-n-out"></output></span><input type="range" id="au-df-n" min="4" max="60" step="1" value="24"></label>
+          <label class="ctrl"><span>과정 보기 <output id="au-df-s-out"></output></span><input type="range" id="au-df-s" min="0" max="1" step="0.001" value="1"></label>
+          <div class="ctrl"><span>잡음 시드</span><div class="gn-seed"><input id="au-df-seed" value="7" aria-label="잡음 시드"><button class="btn gn-dice" id="au-df-dice" aria-label="새 잡음">🎲</button></div></div>
+          <div class="btn-row"><button class="btn primary" id="au-df-play">▶ 재생</button><button class="btn" id="au-df-many">100번 뽑기</button></div>
+        </div>
+      </div>
+      <div class="sim-readout">
+        <div class="stat"><span class="k">결과</span><span class="v" id="au-df-res">—</span></div>
+        <div class="stat"><span class="k">박마다 가장 닮은 학습 조각</span><span class="v" id="au-df-src">—</span></div>
+        <div class="stat"><span class="k">100번 뽑기</span><span class="v" id="au-df-stat">—</span></div>
+      </div>
+      <div class="sim-note">위의 큰 격자가 생성 과정(줄: 킥·스네어·하이햇·림, 칸: 16분음표), 아래 작은 격자 12개가 이 책이 만든 학습 패턴입니다. '과정 보기'를 끌면 잡음이 패턴으로 굳는 걸음을 되돌려 볼 수 있습니다 · 디노이저는 학습이 아니라 위 식으로 '정확히' 계산했습니다. '한 박씩'은 4칸 × 4줄 조각마다 따로 가중 평균하고(같은 자리 = 같은 박의 학습 조각만, 아무 자리 = 모든 박의 조각), 값은 히트 +1·쉼 −1, σ는 10에서 0.05까지 기하급수로 줄입니다.</div>
+    </div>
+    <div class="callout deep">
+      <p><b>더 알아보기 · 기억과 창작은 한 끗 차이.</b> '전체를 봄'으로 100번 뽑으면 학습 패턴만 나옵니다. 데이터에 완벽히 맞춘 모델은 일반화하지 않고 <b>기억</b>합니다. '한 박씩' 보게 제약하면 박마다 다른 학습 패턴의 조각을 골라 이어 붙인 <b>모자이크</b>가 나오고, 그것은 학습 집합에 없던 새 패턴입니다. 2024년 캄(Kamb)과 강굴리(Ganguli)의 분석은 합성곱 신경망 디노이저의 두 성질, 작은 창만 보는 <b>국소성</b>과 위치를 가리지 않는 <b>이동 등변성</b>이 바로 이런 조각 모자이크를 만들며 이것이 확산 모델이 새것을 만드는 한 가지 원리일 수 있다고 설명했습니다. 반대로 말하면, 모델이 크고 데이터가 적을수록 학습한 곡을 그대로 내놓을 위험이 커집니다(<a href="ethics.html">15장</a>).</p>
+    </div>
+  </section>
+
+  <!-- =============================================================== 5 -->
+  <section id="text">
+    <h2>글로 주문하기: 텍스트 조건화</h2>
+    <p>"비 오는 밤의 잔잔한 피아노"라는 글이 어떻게 소리를 바꿀까요? 먼저 글과 음악을 <b>같은 공간</b>에 놓는 임베딩을 배웁니다. 구글의 <b>MuLan</b>(2022)과 <b>CLAP</b><span class="en">(Contrastive Language–Audio Pretraining)</span>은 짝을 이룬 음악과 설명을 가깝게, 짝이 아닌 것은 멀게 두도록 두 인코더를 대조 학습합니다. 생성 모델은 이 임베딩(또는 T5 같은 텍스트 인코더의 출력)을 교차 어텐션으로 받아 조건으로 씁니다.</p>
+    <p>조건을 얼마나 세게 따를지는 <b>분류기 없는 안내</b><span class="en">(Classifier-free guidance, CFG)</span>로 정합니다(Ho와 Salimans, 2022). 학습할 때 가끔 조건을 지워 '조건 없는 예측'도 함께 배우게 하고, 생성할 때 두 예측의 차이를 \(w\)배로 늘립니다.</p>
+    <div class="formula">
+      $$\hat{\boldsymbol\epsilon} = \boldsymbol\epsilon_\theta(\mathbf x, \varnothing) + w\,\Big(\boldsymbol\epsilon_\theta(\mathbf x, c) - \boldsymbol\epsilon_\theta(\mathbf x, \varnothing)\Big)$$
+      <div class="where">\(c\)는 글 조건, \(\varnothing\)는 조건 없음. \(w = 0\)이면 글을 무시하고, \(w = 1\)이면 그냥 조건부 모델, \(w > 1\)이면 글이 가리키는 쪽으로 과장합니다. \(w\)가 너무 크면 다양성이 줄고 소리가 부자연스러워집니다.</div>
+    </div>
+    <figure class="diagram">
+      <svg viewBox="0 0 800 220" role="img" aria-label="글과 음악을 같은 공간에 놓는 임베딩">
+        <defs><marker id="au-arr3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/></marker></defs>
+        <rect x="20" y="30" width="190" height="56" rx="10" class="f-surface"/><text x="115" y="54" text-anchor="middle" class="t">"잔잔한 비 오는 밤"</text><text x="115" y="74" text-anchor="middle" class="t-mono">글 인코더</text>
+        <rect x="20" y="134" width="190" height="56" rx="10" class="f-surface"/><path d="M34 162 q6 -14 12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0" fill="none" stroke="var(--gn-bass)" stroke-width="1.6"/><text x="115" y="184" text-anchor="middle" class="t-mono">음악 인코더</text>
+        <path d="M212 58 C 280 58 300 100 352 104" class="s-acc" fill="none" marker-end="url(#au-arr3)"/>
+        <path d="M212 162 C 280 162 300 124 352 118" class="s-acc" fill="none" marker-end="url(#au-arr3)"/>
+        <circle cx="470" cy="110" r="92" class="f-acc-soft"/>
+        <text x="470" y="34" text-anchor="middle" class="t-dim">공유 임베딩 공간</text>
+        <circle cx="440" cy="100" r="7" fill="var(--accent)"/><circle cx="452" cy="118" r="7" fill="var(--gn-bass)"/>
+        <text x="426" y="86" class="t-mono" text-anchor="end">글</text><text x="464" y="136" class="t-mono">짝 음악</text>
+        <circle cx="520" cy="70" r="6" fill="var(--text-faint)"/><circle cx="530" cy="150" r="6" fill="var(--text-faint)"/><circle cx="400" cy="160" r="6" fill="var(--text-faint)"/>
+        <text x="540" y="64" class="t-dim">짝이 아닌 음악은 멀리</text>
+        <path d="M566 110 H 640" class="s-acc" marker-end="url(#au-arr3)" fill="none"/>
+        <rect x="644" y="78" width="140" height="64" rx="10" class="f-acc2-soft"/><text x="714" y="104" text-anchor="middle" class="t">생성 모델</text><text x="714" y="124" text-anchor="middle" class="t-mono">조건 c + 안내 w</text>
+      </svg>
+      <figcaption><b>그림 14-5.</b> 대조 학습한 공유 임베딩. 가까운 글과 음악이 같은 자리로 모이므로, 글의 위치를 조건으로 주면 생성이 그 동네로 향합니다.</figcaption>
+    </figure>
+    <p>아래는 이 원리를 흉내 낸 <b>장난감 모델</b>입니다. 진짜 임베딩 대신 낱말 사전으로 글을 '분위기 공간'(밝음–어두움 × 차분함–활기참)의 한 점으로 바꾸고, 안내 세기 \(w\)로 그 점을 과장한 뒤, 가장 가까운 장르와 템포·에너지·선법을 골라 이 책의 밴드 엔진으로 연주합니다.</p>
+
+    <div class="sim" id="sim-au-prompt">
+      <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>장난감 텍스트 조건</h3></div>
+      <div class="sim-body side">
+        <div class="sim-view"><canvas id="au-pr-cv"></canvas><div class="au-words" id="au-pr-words"></div></div>
+        <div class="sim-controls">
+          <div class="ctrl"><span>주문(글)</span><div class="au-prompt"><input id="au-pr-in" value="비 오는 밤 잔잔한 피아노" aria-label="주문 글"></div></div>
+          <div class="au-presets" id="au-pr-pre"></div>
+          <label class="ctrl"><span>안내 세기 w <output id="au-pr-w-out"></output></span><input type="range" id="au-pr-w" min="0" max="3" step="0.05" value="1.5"></label>
+          <div class="ctrl"><span>시드</span><div class="gn-seed"><input id="au-pr-seed" value="5" aria-label="시드"><button class="btn gn-dice" id="au-pr-dice" aria-label="새 시드">🎲</button></div></div>
+          <div class="btn-row"><button class="btn primary" id="au-pr-play">▶ 재생</button></div>
+        </div>
+      </div>
+      <div class="sim-readout">
+        <div class="stat"><span class="k">고른 장르(확률)</span><span class="v" id="au-pr-g">—</span></div>
+        <div class="stat"><span class="k">분위기 좌표</span><span class="v" id="au-pr-mood">—</span></div>
+        <div class="stat"><span class="k">연주 설정</span><span class="v" id="au-pr-set">—</span></div>
+      </div>
+      <div class="sim-note">그림의 가로축은 밝음(오른쪽)–어두움, 세로축은 활기참(위)–차분함. 흐린 점이 조건 없음(가운데), 빈 원이 글이 가리키는 점, 채운 원이 안내 w로 과장한 점입니다. 막대는 장르별 확률(w = 0이면 고르게, 클수록 한 장르로 쏠림) · 장난감 모델: 낱말 70여 개의 사전과 손으로 정한 장르 위치를 쓴다. 실제 모델은 수백만 쌍의 글–음악 데이터에서 배운 수백 차원 임베딩을 쓰고, 소리 자체를 생성한다.</div>
+    </div>
+    <div class="callout warn">
+      <p><b>주의 · 글은 생각보다 적게 말한다.</b> "슬픈 피아노"라는 두 낱말이 정하는 것은 분위기 공간의 한 동네일 뿐, 선율·화성·형식의 대부분은 여전히 확률(시드)이 정합니다. 그래서 같은 글로 여러 번 생성하면 모두 다른 곡이 나오고, 안내를 세게 할수록 결과가 비슷해지고 '과장된' 소리가 됩니다. 장난감의 w = 3에서 모든 것이 극단으로 밀리는 것을 들어 보세요.</p>
+    </div>
+  </section>
+
+  <!-- =============================================================== 6 -->
+  <section id="models">
+    <h2>모델 계보</h2>
+    <p>지금까지의 생각들이 실제 모델에서 어떻게 조합되었는지 연대순으로 정리합니다. 공개된 논문·발표 자료에 적힌 내용만 옮겼고, 구조를 밝히지 않은 상용 서비스는 그렇다고 적었습니다.</p>
+    <div class="table-wrap">
+      <table class="au-tbl">
+        <thead><tr><th>해</th><th>모델(만든 곳)</th><th>다루는 표현</th><th>방법</th><th>공개</th></tr></thead>
+        <tbody>
+          <tr><td>2016</td><td>WaveNet(딥마인드)</td><td>샘플(μ-법칙 8비트)</td><td>팽창 인과 합성곱 자기회귀</td><td>논문</td></tr>
+          <tr><td>2020</td><td>Jukebox(OpenAI)</td><td>VQ-VAE 3단계 토큰</td><td>트랜스포머 사전 분포(장르·가수·가사 조건), 노래 포함</td><td>코드·가중치</td></tr>
+          <tr><td>2021</td><td>SoundStream(구글)</td><td>코덱 토큰(RVQ)</td><td>인코더·RVQ·디코더 + 적대 학습, 양자화기 드롭아웃</td><td>논문</td></tr>
+          <tr><td>2022</td><td>EnCodec(메타)</td><td>코덱 토큰(RVQ)</td><td>24 kHz·48 kHz 코덱, 1.5–24 kbps</td><td>코드·가중치</td></tr>
+          <tr><td>2023</td><td>MusicLM(구글)</td><td>의미 토큰 + 음향 토큰</td><td>계층적 토큰 언어 모델, MuLan 글 조건</td><td>논문·데모</td></tr>
+          <tr><td>2023</td><td>MusicGen(메타)</td><td>EnCodec 토큰(코드북 4개)</td><td>단일 트랜스포머 + 지연 패턴, T5 글 조건·선율 조건</td><td>코드·가중치(비상업 라이선스)</td></tr>
+          <tr><td>2023</td><td>DAC(Descript)</td><td>44.1 kHz 코덱 토큰</td><td>개선한 RVQGAN 코덱</td><td>코드·가중치</td></tr>
+          <tr><td>2023–24</td><td>Stable Audio(스태빌리티 AI)</td><td>오디오 잠재 공간</td><td>잠재 확산 + 시간 조건</td><td>상용 서비스, 2024년 Open판 가중치 공개(라이선스 조건 있음)</td></tr>
+          <tr><td>2024</td><td>Suno · Udio</td><td>공개되지 않음</td><td>구조를 밝히지 않은 상용 글→노래 서비스</td><td>서비스만</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>표를 세로로 읽으면 흐름이 보입니다. 샘플을 직접 맞히던 모델이 코덱 토큰과 잠재 공간으로 옮겨 가며 <b>길이</b>(몇 초 → 몇 분)와 <b>속도</b>를 얻었고, 글 조건과 안내로 <b>조종</b>할 수 있게 되었습니다. 동시에 학습 데이터가 무엇이었는지가 점점 덜 공개되었고, 이것이 다음 장의 저작권 문제로 이어집니다. 이 책의 생성기는 모두 손으로 쓴 규칙과 작은 공유 저작물 모음만 쓰므로, 무엇이 어디서 왔는지 끝까지 따라갈 수 있습니다.</p>
+  </section>
+
+  <section class="keypoints" id="summary">
+    <h2>핵심 정리</h2>
+    <ol>
+      <li>오디오는 초당 수만 개의 샘플(3분 스테레오 ≈ 1,600만 개)이고, 샘플에서 곡까지 일곱 자릿수에 걸친 시간 척도가 겹쳐 있다. 샘플 단위 자기회귀(WaveNet)는 정확하지만 느리고 멀리 보기 어렵다.</li>
+      <li>뉴럴 오디오 코덱은 소리를 프레임으로 줄이고 <b>잔차 벡터 양자화</b>로 토큰을 만든다. 단계마다 남은 오차를 다시 양자화하므로 코드북을 더 쓸수록 음질이 좋아지고, 비트율 = 초당 프레임 × 코드북 수 × log₂K다(EnCodec: 75 × 8 × 10 = 6 kbps).</li>
+      <li>코덱 토큰 격자는 순서를 정해 언어 모델로 생성한다. 평탄화 \(Q\cdot T\)걸음, 병렬 \(T\)걸음, MusicGen의 <b>지연 패턴</b> \(T + Q - 1\)걸음. MusicLM은 의미 토큰 → 음향 토큰으로 단계를 나눈다.</li>
+      <li>확산 모델은 잡음을 더하는 순방향과 디노이저로 걷어 내는 역방향으로 생성한다. 유한한 데이터에 <b>완벽한 디노이저는 학습 예를 그대로 재현</b>하고, 국소성 같은 제약이 조각 모자이크라는 새로움을 만든다.</li>
+      <li>글 조건은 글과 음악을 같은 공간에 놓는 임베딩(MuLan·CLAP)이나 텍스트 인코더로 주고, <b>분류기 없는 안내</b>의 세기 w로 따르는 정도를 정한다. w가 클수록 글에 충실하지만 다양성이 줄고 과장된다.</li>
+    </ol>
+  </section>
+
+  <section class="quiz-sec" id="quiz">
+    <h2>확인 퀴즈</h2>
+    <div class="quiz">
+      <div class="quiz-q"><p>44.1 kHz 스테레오로 3분짜리 곡을 적으면 숫자(샘플)는 대략 몇 개인가?</p><div class="opts">
+        <button class="opt">약 8천 개</button><button class="opt">약 26만 개</button><button class="opt" data-correct>약 1,600만 개</button><button class="opt">약 16억 개</button>
+      </div><div class="quiz-exp">\(44\,100 \times 180 \times 2 \approx 1.59 \times 10^7\). 같은 곡을 음표 토큰으로 적으면 수천 개면 된다.</div></div>
+      <div class="quiz-q"><p>잔차 벡터 양자화에서 둘째 코드북이 양자화하는 것은?</p><div class="opts">
+        <button class="opt">원래 벡터 x 전체</button>
+        <button class="opt" data-correct>첫째 코드북의 답과 x의 차이(남은 오차)</button>
+        <button class="opt">다음 프레임의 벡터</button>
+        <button class="opt">첫째 코드북의 번호</button>
+      </div><div class="quiz-exp">\(\mathbf r_1 = \mathbf x - \mathbf e^{(1)}_{c_1}\)을 둘째 코드북이 맞히고, 그 오차를 셋째가 맞힌다. 복원은 단계별 답의 합이다.</div></div>
+      <div class="quiz-q"><p>초당 75프레임, 코드북 8개, 코드북마다 1,024개의 낱말을 쓰는 코덱의 비트율은?</p><div class="opts">
+        <button class="opt">600 bps</button><button class="opt" data-correct>6 kbps</button><button class="opt">61 kbps</button><button class="opt">614 kbps</button>
+      </div><div class="quiz-exp">\(75 \times 8 \times \log_2 1024 = 75 \times 8 \times 10 = 6000\) bit/s. EnCodec 24 kHz 모델의 6 kbps 설정과 같다.</div></div>
+      <div class="quiz-q"><p>코드북 4개, 프레임 500개(50 Hz로 10초)를 지연 패턴으로 생성하면 몇 걸음이 필요한가?</p><div class="opts">
+        <button class="opt">4걸음</button><button class="opt">500걸음</button><button class="opt" data-correct>503걸음</button><button class="opt">2,000걸음</button>
+      </div><div class="quiz-exp">지연 패턴은 \(T + Q - 1 = 500 + 4 - 1 = 503\)걸음. 평탄화는 \(Q\cdot T = 2000\), 병렬은 500걸음이지만 같은 프레임의 코드북끼리 서로를 보지 못한다.</div></div>
+      <div class="quiz-q"><p>학습 데이터 12개에 '완벽하게' 맞춘 디노이저로 확산 생성을 하면 무슨 일이 일어나는가?</p><div class="opts">
+        <button class="opt">학습 데이터의 평균인 흐릿한 패턴이 나온다</button>
+        <button class="opt" data-correct>잡음이 줄어들수록 가장 가까운 학습 예 하나로 쏠려, 학습 예를 그대로 재현한다</button>
+        <button class="opt">언제나 학습 데이터에 없는 새 패턴이 나온다</button>
+        <button class="opt">잡음이 그대로 남는다</button>
+      </div><div class="quiz-exp">최적 디노이저는 학습 예의 가중 평균이고, σ가 작아지면 가중치가 하나로 몰린다. 새로움은 국소성 같은 제약(불완전함)에서 나온다.</div></div>
+    </div>
+  </section>
+</main>
+<script>
+/* ------------------------------------------------------------ 공통: 한 번에 소리 하나만 */
+const AU = { cur: null, take(o) { if (AU.cur && AU.cur !== o && AU.cur.stop) { try { AU.cur.stop(); } catch (e) {} } AU.cur = o; } };
+const auFont = (k) => getComputedStyle(document.body).getPropertyValue(k === "mono" ? "--mono" : "--font");
+
+/* ------------------------------------------------------------ 1. 소리 현미경 */
+(function () {
+  const BARS = 8, SEED = 14;
+  let genre = "lofi", clip = null, rendering = null, voice = null, startAt = 0, playing = false, follow = true;
+  const zR = MB.range("au-zm-z", null, () => update()), pR = MB.range("au-zm-p", null, () => update());
+  const winLen = () => { const v = Math.pow(10, Math.log10(0.01) + zR() * (Math.log10(20) - Math.log10(0.01))); return clip ? Math.min(v, clip.dur) : v; };
+  const winStart = () => (clip ? pR() * Math.max(0, clip.dur - winLen()) : 0);
+  const fmtT = (s) => (s < 1 ? (s * 1000).toFixed(s < 0.1 ? 1 : 0) + " ms" : s.toFixed(s < 10 ? 2 : 1) + " s");
+  function draw(ctx, w, h) {
+    const P = MB.palette();
+    ctx.font = "12px " + auFont();
+    if (!clip) { ctx.fillStyle = P.faint; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(rendering ? "8마디를 렌더링하는 중…" : "화면에 보이면 8마디를 렌더링합니다", w / 2, h / 2); return; }
+    const sr = clip.sr, d = clip.data, W = winLen(), s0 = winStart();
+    const i0 = Math.floor(s0 * sr), n = Math.max(2, Math.round(W * sr)), i1 = Math.min(d.length, i0 + n);
+    const box = { x: 8, y: 20, w: w - 16, h: h - 44 }, mid = box.y + box.h / 2, amp = (box.h / 2) * 0.92 / Math.max(0.05, clip.peak);
+    const X = (i) => box.x + ((i - i0) / n) * box.w, Xt = (t) => box.x + ((t - s0) / W) * box.w;
+    // 박·마디 격자
+    const spb = clip.spb, t0 = 0.05;
+    const step = W / spb > 64 ? clip.bpb : 1;
+    let k0 = Math.max(0, Math.floor((s0 - t0) / spb)); if (step > 1) k0 -= k0 % step;
+    for (let k = k0; ; k += step) {
+      const t = t0 + k * spb; if (t > s0 + W) break; if (t < s0) continue;
+      const bar = k % clip.bpb === 0, x = Xt(t);
+      ctx.strokeStyle = P.grid; ctx.globalAlpha = bar ? 1 : 0.5; ctx.lineWidth = bar ? 1.4 : 0.7;
+      ctx.beginPath(); ctx.moveTo(x, box.y); ctx.lineTo(x, box.y + box.h); ctx.stroke(); ctx.globalAlpha = 1;
+      if (bar && W < 40) { ctx.fillStyle = P.dim; ctx.textAlign = "left"; ctx.textBaseline = "top"; ctx.font = "11px " + auFont("mono"); ctx.fillText(k / clip.bpb + 1 + "마디", x + 3, 3); }
+    }
+    ctx.strokeStyle = P.grid; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(box.x, mid); ctx.lineTo(box.x + box.w, mid); ctx.stroke();
+    // 파형
+    const col = GN.color(genre === "chiptune" ? "arp" : genre === "piano" ? "comp" : "mel");
+    ctx.strokeStyle = col; ctx.fillStyle = col;
+    if (n <= box.w * 2) {
+      ctx.lineWidth = 1.6; ctx.beginPath();
+      for (let i = i0; i < i1; i++) { const x = X(i), y = mid - d[i] * amp; i === i0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
+      ctx.stroke();
+      if (n <= box.w / 5) for (let i = i0; i < i1; i++) { ctx.beginPath(); ctx.arc(X(i), mid - d[i] * amp, 2.6, 0, Math.PI * 2); ctx.fill(); }
+    } else {
+      ctx.lineWidth = 1;
+      for (let c = 0; c < box.w; c++) {
+        const a = i0 + Math.floor((c * n) / box.w), b = Math.min(i1, i0 + Math.floor(((c + 1) * n) / box.w));
+        let lo = 1, hi = -1; for (let i = a; i < b; i++) { const v = d[i]; if (v < lo) lo = v; if (v > hi) hi = v; }
+        if (hi >= lo) { ctx.beginPath(); ctx.moveTo(box.x + c + 0.5, mid - hi * amp); ctx.lineTo(box.x + c + 0.5, mid - lo * amp + 0.5); ctx.stroke(); }
+      }
+    }
+    // 시간 눈금
+    ctx.fillStyle = P.dim; ctx.font = "11px " + auFont("mono"); ctx.textBaseline = "top";
+    ctx.textAlign = "left"; ctx.fillText(fmtT(s0), box.x, box.y + box.h + 6);
+    ctx.textAlign = "right"; ctx.fillText(fmtT(s0 + W), box.x + box.w, box.y + box.h + 6);
+    ctx.textAlign = "center"; ctx.fillText("창 " + fmtT(W), box.x + box.w / 2, box.y + box.h + 6);
+    if (playing) { const pt = MB.now() - startAt; if (pt >= s0 && pt <= s0 + W) { const x = Xt(pt); ctx.strokeStyle = P.accent; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, box.y - 4); ctx.lineTo(x, box.y + box.h + 2); ctx.stroke(); } }
+  }
+  const view = MB.canvas("#au-zm-cv", draw, { aspect: 0.46, minHeight: 220, maxHeight: 340 });
+  function what(W) {
+    if (!clip) return "—";
+    const beats = W / clip.spb;
+    if (W < 0.004) return `샘플 ${Math.round(W * 44100)}개의 계단`;
+    if (W < 0.06) return `파형 몇 주기(A4 한 주기 = 2.3 ms)`;
+    if (W < 0.7) return `음 하나의 어택·울림(${beats.toFixed(2)}박)`;
+    if (W < 4 * clip.spb * 1.01) return `박 ${beats.toFixed(1)}개`;
+    return `마디 ${(beats / clip.bpb).toFixed(1)}개`;
+  }
+  function update() {
+    const W = winLen();
+    document.getElementById("au-zm-z-out").textContent = fmtT(W);
+    document.getElementById("au-zm-p-out").textContent = clip ? fmtT(winStart()) : "—";
+    MB.stat("au-zm-n", clip ? Math.round(W * clip.sr).toLocaleString("en-US") + "개" : "—");
+    MB.stat("au-zm-what", what(W));
+    MB.stat("au-zm-tot", clip ? `${clip.dur.toFixed(1)}초 · ${(clip.data.length * 2).toLocaleString("en-US")}개` : "—");
+    view.redraw();
+  }
+  async function render() {
+    if (rendering) return rendering;
+    const g = genre;
+    rendering = (async () => {
+      view.redraw();
+      const B = GN.band(g, { seed: SEED, energy: 0.8 });
+      const buf = await GN.render(Object.assign(B.renderOpts(BARS), { tail: 1.5 }));
+      const a = buf.getChannelData(0), b = buf.getChannelData(1), data = new Float32Array(a.length);
+      let pk = 0; for (let i = 0; i < a.length; i++) { const v = 0.5 * (a[i] + b[i]); data[i] = v; if (Math.abs(v) > pk) pk = Math.abs(v); }
+      if (g === genre) clip = { data, sr: buf.sampleRate, dur: data.length / buf.sampleRate, peak: pk, spb: 60 / B.bpm, bpb: B.bpb };
+      rendering = null;
+      if (g !== genre) return render();
+      update();
+      return clip;
+    })();
+    return rendering;
+  }
+  function stop() { if (voice) { try { voice.release(); } catch (e) {} } voice = null; playing = false; GN.btn("#au-zm-play", false); view.redraw(); }
+  async function play() {
+    MB.ctx();
+    const me = { stop }; AU.take(me);
+    if (!clip) await render();
+    if (!clip || AU.cur !== me) return;
+    voice = MB.playBuffer(clip.data, clip.sr, { gain: 0.9 });
+    startAt = MB.now() + 0.01; playing = true; GN.btn("#au-zm-play", true);
+    const v = voice; v.src.addEventListener("ended", () => { if (voice === v) stop(); });
+  }
+  MB.loop(view.canvas, () => {
+    if (!playing || !clip) return;
+    if (follow) { const W = winLen(), pt = MB.now() - startAt, p = clip.dur > W ? MB.clamp((pt - W / 2) / (clip.dur - W), 0, 1) : 0; pR.set(p, false); document.getElementById("au-zm-p-out").textContent = fmtT(winStart()); }
+    view.redraw();
+  });
+  MB.check("au-zm-follow", (v) => { follow = v; });
+  MB.seg("au-zm-genre", (v) => { genre = v; stop(); clip = null; update(); render(); });
+  document.getElementById("au-zm-play").addEventListener("click", () => { playing ? stop() : play(); });
+  if (window.IntersectionObserver) new IntersectionObserver((es) => { if (es[0].isIntersecting && !clip && !rendering) render(); }).observe(view.canvas);
+  update();
+})();
+
+/* ------------------------------------------------------------ 2. RVQ 실험실 */
+(function () {
+  const SR = 16000, L = 8, STAGES = 8, ITERS = 10;
+  let X = null, model = null, K = 64, M = 3, busy = null, voice = null;
+  const msg = document.getElementById("au-rq-msg");
+  async function makeClip() {
+    const B = GN.band("lofi", { seed: 1414, energy: 0.85, root: 2 });
+    const buf = await GN.render(Object.assign(B.renderOpts(1), { sr: SR, tail: 0.8 }));
+    const a = buf.getChannelData(0), b = buf.getChannelData(1), n = Math.floor(Math.min(a.length, SR * 3.2) / L) * L, x = new Float32Array(n);
+    for (let i = 0; i < n; i++) x[i] = 0.5 * (a[i] + b[i]);
+    return x;
+  }
+  function kmeans(R, n, D, K, rng) {
+    const C = new Float32Array(K * D), A = new Int32Array(n), cnt = new Int32Array(K), S = new Float64Array(K * D), d2 = new Float64Array(n).fill(Infinity);
+    let pick = Math.floor(rng() * n);
+    for (let k = 0; k < K; k++) {
+      for (let j = 0; j < D; j++) C[k * D + j] = R[pick * D + j];
+      let tot = 0;
+      for (let i = 0; i < n; i++) { let s = 0; for (let j = 0; j < D; j++) { const e = R[i * D + j] - C[k * D + j]; s += e * e; } if (s < d2[i]) d2[i] = s; tot += d2[i]; }
+      let u = rng() * tot; pick = n - 1;
+      for (let i = 0; i < n; i++) { u -= d2[i]; if (u <= 0) { pick = i; break; } }
+    }
+    for (let it = 0; it <= ITERS; it++) {
+      cnt.fill(0); S.fill(0);
+      for (let i = 0; i < n; i++) {
+        let best = 0, bd = Infinity;
+        for (let k = 0; k < K; k++) { let s = 0; for (let j = 0; j < D; j++) { const e = R[i * D + j] - C[k * D + j]; s += e * e; if (s >= bd) break; } if (s < bd) { bd = s; best = k; } }
+        A[i] = best; cnt[best]++; for (let j = 0; j < D; j++) S[best * D + j] += R[i * D + j];
+      }
+      if (it === ITERS) break;
+      for (let k = 0; k < K; k++) {
+        if (cnt[k]) for (let j = 0; j < D; j++) C[k * D + j] = S[k * D + j] / cnt[k];
+        else { const p = Math.floor(rng() * n); for (let j = 0; j < D; j++) C[k * D + j] = R[p * D + j]; }
+      }
+    }
+    return { C, A };
+  }
+  async function train() {
+    if (busy) return busy;
+    busy = (async () => {
+      if (!X) { msg.textContent = "소리를 만드는 중…"; X = await makeClip(); }
+      const kk = K, n = X.length / L, R = Float32Array.from(X), rng = GN.rng("rvq:" + kk), rec = [], snr = [];
+      const acc = new Float32Array(X.length);
+      let ex = 0; for (let i = 0; i < X.length; i++) ex += X[i] * X[i];
+      for (let m = 0; m < STAGES; m++) {
+        msg.textContent = `코드북 학습 중… ${m + 1}/${STAGES}단계 (K = ${kk}, 벡터 ${n.toLocaleString("en-US")}개)`;
+        await new Promise((r) => setTimeout(r, 0));
+        const { C, A } = kmeans(R, n, L, kk, rng);
+        for (let i = 0; i < n; i++) for (let j = 0; j < L; j++) { const v = C[A[i] * L + j]; acc[i * L + j] += v; R[i * L + j] -= v; }
+        let ee = 0; for (let i = 0; i < X.length; i++) ee += R[i] * R[i];
+        rec.push(Float32Array.from(acc)); snr.push(10 * Math.log10(ex / Math.max(1e-12, ee)));
+      }
+      // 가장 소리가 큰 20 ms 구간
+      const win = Math.round(SR * 0.02); let best = 0, bv = -1;
+      for (let s = 0; s + win < X.length; s += win) { let e = 0; for (let i = s; i < s + win; i++) e += X[i] * X[i]; if (e > bv) { bv = e; best = s; } }
+      model = { K: kk, rec, snr, ex: best, win };
+      busy = null;
+      if (kk !== K) return train();
+      msg.textContent = `학습 끝: 코드북 ${STAGES}개 × ${kk}개 낱말. 단계 수를 바꿔 가며 들어 보세요.`;
+      update();
+      return model;
+    })();
+    return busy;
+  }
+  function draw(ctx, w, h) {
+    const P = MB.palette();
+    ctx.font = "12px " + auFont();
+    if (!model) { ctx.fillStyle = P.faint; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(busy ? "코드북을 학습하는 중…" : "'복원 듣기'를 누르면 학습을 시작합니다", w / 2, h / 2); return; }
+    const top = { x: 40, y: 14, w: w - 52, h: h * 0.46 - 20 }, bw = top.w / STAGES, mx = Math.max(30, Math.ceil(Math.max(...model.snr) / 5) * 5);
+    ctx.strokeStyle = P.grid; ctx.fillStyle = P.dim; ctx.font = "10px " + auFont("mono"); ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    for (let v = 0; v <= mx; v += 10) { const y = top.y + top.h - (v / mx) * top.h; ctx.beginPath(); ctx.moveTo(top.x, y); ctx.lineTo(top.x + top.w, y); ctx.stroke(); ctx.fillText(v + " dB", top.x - 4, y); }
+    model.snr.forEach((v, m) => {
+      const x = top.x + m * bw + bw * 0.15, hh = (Math.max(0, v) / mx) * top.h;
+      ctx.fillStyle = m + 1 === M ? P.accent : P.accent2; ctx.globalAlpha = m < M ? 1 : 0.35;
+      ctx.fillRect(x, top.y + top.h - hh, bw * 0.7, hh); ctx.globalAlpha = 1;
+      ctx.fillStyle = P.dim; ctx.textAlign = "center"; ctx.textBaseline = "top"; ctx.fillText(String(m + 1), x + bw * 0.35, top.y + top.h + 3);
+      if (bw > 30) { ctx.textBaseline = "bottom"; ctx.fillStyle = P.text; ctx.fillText(v.toFixed(1), x + bw * 0.35, top.y + top.h - hh - 2); }
+    });
+    // 파형 비교
+    const bx = { x: 10, y: h * 0.46 + 14, w: w - 20, h: h * 0.54 - 22 }, mid = bx.y + bx.h / 2, rec = model.rec[M - 1], s = model.ex, n = model.win;
+    let pk = 0.02; for (let i = s; i < s + n; i++) pk = Math.max(pk, Math.abs(X[i]));
+    const amp = (bx.h / 2) * 0.9 / pk, Xp = (i) => bx.x + ((i - s) / (n - 1)) * bx.w;
+    ctx.strokeStyle = P.grid; ctx.beginPath(); ctx.moveTo(bx.x, mid); ctx.lineTo(bx.x + bx.w, mid); ctx.stroke();
+    const line = (arr, col, lw, a) => { ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.globalAlpha = a; ctx.beginPath(); for (let i = s; i < s + n; i++) { const x = Xp(i), y = mid - arr[i] * amp; i === s ? ctx.moveTo(x, y) : ctx.lineTo(x, y); } ctx.stroke(); ctx.globalAlpha = 1; };
+    line(X, P.dim, 1.2, 0.6); line(rec, P.accent, 2, 1);
+    ctx.fillStyle = P.dim; ctx.font = "11px " + auFont(); ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText(`20 ms 확대: 원음(흐림) · ${M}단계 복원(진함)`, bx.x + 4, bx.y - 12);
+  }
+  const view = MB.canvas("#au-rq-cv", draw, { aspect: 0.62, minHeight: 250, maxHeight: 380 });
+  function update() {
+    document.getElementById("au-rq-m-out").textContent = M + "단계";
+    const fps = SR / L, bits = Math.log2(K), kbps = (fps * M * bits) / 1000;
+    MB.stat("au-rq-br", `${kbps.toFixed(0)} kbps (PCM의 ${((kbps / 256) * 100).toFixed(0)}%)`);
+    MB.stat("au-rq-tok", `${(fps * M).toLocaleString("en-US")}개 (${fps.toLocaleString("en-US")} × ${M})`);
+    MB.stat("au-rq-snr", model ? model.snr[M - 1].toFixed(1) + " dB" : "—");
+    view.redraw();
+  }
+  function stop() { if (voice) { try { voice.release(); } catch (e) {} } voice = null; }
+  async function hear(kind) {
+    MB.ctx();
+    const me = { stop }; AU.take(me); stop();
+    if (kind !== "orig" && (!model || model.K !== K)) await train();
+    if (!X) X = await makeClip();
+    if (AU.cur !== me) return;
+    let data = X;
+    if (kind === "rec") data = model.rec[M - 1];
+    if (kind === "err") { const r = model.rec[M - 1]; data = new Float32Array(X.length); for (let i = 0; i < X.length; i++) data[i] = X[i] - r[i]; }
+    const out = new Float32Array(data.length); for (let i = 0; i < data.length; i++) out[i] = MB.clamp(data[i], -1, 1);
+    voice = MB.playBuffer(out, SR, { gain: 0.9 });
+  }
+  MB.seg("au-rq-k", (v) => { K = +v; if (model) { model = null; update(); train(); } else update(); });
+  MB.range("au-rq-m", null, (v) => { M = v; update(); });
+  document.getElementById("au-rq-play").addEventListener("click", () => hear("rec"));
+  document.getElementById("au-rq-orig").addEventListener("click", () => hear("orig"));
+  document.getElementById("au-rq-err").addEventListener("click", () => hear("err"));
+  update();
+})();
+
+/* ------------------------------------------------------------ 3. 지연 패턴 */
+(function () {
+  const Q = 4, NOTE = [57, 64, 69, 76];
+  let pat = "delay", T = 10, step = 0, timer = 0, speed = 5, sel = null;
+  // 걸음 s에서 만드는 칸들 [{q, t}]
+  function cellsAt(s) {
+    if (pat === "flat") return s < Q * T ? [{ q: s % Q, t: Math.floor(s / Q) }] : [];
+    if (pat === "coarse") return s < Q * T ? [{ q: Math.floor(s / T), t: s % T }] : [];
+    if (pat === "par") return s < T ? [...Array(Q)].map((_, q) => ({ q, t: s })) : [];
+    const out = []; for (let q = 0; q < Q; q++) { const t = s - q; if (t >= 0 && t < T) out.push({ q, t }); } return out;
+  }
+  const total = (p = pat, t = T) => (p === "flat" || p === "coarse" ? Q * t : p === "par" ? t : t + Q - 1);
+  function stepOf(q, t) { for (let s = 0; s < total(); s++) if (cellsAt(s).some((c) => c.q === q && c.t === t)) return s; return -1; }
+  const box = { x: 0, y: 0, cw: 0, ch: 0 };
+  function draw(ctx, w, h) {
+    const P = MB.palette();
+    box.x = 58; box.y = 26; box.cw = (w - box.x - 10) / T; box.ch = Math.min(46, (h - box.y - 40) / Q);
+    ctx.font = "11px " + auFont("mono");
+    const selStep = sel ? stepOf(sel.q, sel.t) : -1;
+    for (let q = 0; q < Q; q++) {
+      ctx.fillStyle = P.dim; ctx.textAlign = "right"; ctx.textBaseline = "middle"; ctx.fillText("코드북 " + (q + 1), box.x - 6, box.y + q * box.ch + box.ch / 2);
+      for (let t = 0; t < T; t++) {
+        const s = stepOf(q, t), x = box.x + t * box.cw, y = box.y + q * box.ch, done = s >= 0 && s < step, now = s === step - 1;
+        ctx.fillStyle = P.surface; ctx.fillRect(x + 1.5, y + 1.5, box.cw - 3, box.ch - 3);
+        if (sel && selStep >= 0 && s >= 0 && s < selStep) { ctx.fillStyle = P.accent2; ctx.globalAlpha = 0.28; ctx.fillRect(x + 1.5, y + 1.5, box.cw - 3, box.ch - 3); ctx.globalAlpha = 1; }
+        if (done) { ctx.fillStyle = [GN.color("bass"), GN.color("comp"), GN.color("mel"), GN.color("arp")][q]; ctx.globalAlpha = 0.85; ctx.fillRect(x + 3, y + 3, box.cw - 6, box.ch - 6); ctx.globalAlpha = 1; }
+        if (now) { ctx.strokeStyle = P.text; ctx.lineWidth = 2; ctx.strokeRect(x + 2, y + 2, box.cw - 4, box.ch - 4); }
+        if (sel && sel.q === q && sel.t === t) { ctx.strokeStyle = P.warn; ctx.lineWidth = 2.5; ctx.strokeRect(x + 1, y + 1, box.cw - 2, box.ch - 2); }
+        if (box.cw > 24 && s >= 0) { ctx.fillStyle = done ? (MB.isDark() ? "#1a0a14" : "#fff") : P.faint; ctx.textAlign = "center"; ctx.fillText(String(s + 1), x + box.cw / 2, y + box.ch / 2); }
+      }
+    }
+    ctx.fillStyle = P.dim; ctx.textAlign = "center"; ctx.textBaseline = "top";
+    for (let t = 0; t < T; t++) if (box.cw > 18 || t % 2 === 0) ctx.fillText(String(t + 1), box.x + t * box.cw + box.cw / 2, box.y + Q * box.ch + 4);
+    ctx.textAlign = "left"; ctx.fillText("프레임 →  (칸의 숫자 = 그 토큰을 만드는 걸음)", box.x, box.y + Q * box.ch + 20);
+    ctx.textBaseline = "top"; ctx.fillStyle = P.text; ctx.font = "12px " + auFont();
+    ctx.fillText(`걸음 ${Math.min(step, total())} / ${total()}`, box.x, 5);
+  }
+  const view = MB.canvas("#au-dl-cv", draw, { aspect: 0.5, minHeight: 230, maxHeight: 320 });
+  view.canvas.addEventListener("click", (e) => {
+    const r = view.canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    const t = Math.floor((x - box.x) / box.cw), q = Math.floor((y - box.y) / box.ch);
+    sel = t >= 0 && t < T && q >= 0 && q < Q ? { q, t } : null; update();
+  });
+  function update() {
+    document.getElementById("au-dl-t-out").textContent = T + "프레임";
+    document.getElementById("au-dl-v-out").textContent = speed + "걸음/초";
+    MB.stat("au-dl-steps", `${total()}걸음 · 한 걸음에 토큰 ${pat === "par" ? Q : pat === "delay" ? "최대 " + Q : 1}개`);
+    MB.stat("au-dl-10s", `${total(pat, 500).toLocaleString("en-US")}걸음`);
+    if (sel) {
+      const s = stepOf(sel.q, sel.t);
+      let same = 0, prev = 0; for (let ss = 0; ss < s; ss++) cellsAt(ss).forEach((c) => { prev++; if (c.t === sel.t) same++; });
+      MB.stat("au-dl-see", `토큰 ${prev}개 · 같은 프레임 ${same}개`);
+    } else MB.stat("au-dl-see", "칸을 누르세요");
+    view.redraw();
+  }
+  function blip(cells) {
+    const t = MB.now() + 0.01;
+    cells.forEach((c, i) => MB.play(NOTE[c.q] + (c.t % 2 ? 2 : 0), { inst: "kalimba", vel: 0.45, dur: 0.12, when: t + i * 0.025 }));
+  }
+  function advance() {
+    if (step >= total()) { stop(); return false; }
+    const cs = cellsAt(step); step++; blip(cs); update(); return true;
+  }
+  function stop() { clearInterval(timer); timer = 0; GN.btn("#au-dl-play", false, ["▶ 생성 애니메이션", "■ 멈춤"]); }
+  function play() {
+    MB.ctx(); AU.take({ stop });
+    if (step >= total()) step = 0;
+    stop(); GN.btn("#au-dl-play", true, ["▶ 생성 애니메이션", "■ 멈춤"]);
+    advance(); timer = setInterval(advance, 1000 / speed);
+  }
+  MB.seg("au-dl-pat", (v) => { pat = v; step = 0; stop(); update(); });
+  MB.range("au-dl-t", null, (v) => { T = v; step = Math.min(step, total()); sel = null; update(); });
+  MB.range("au-dl-v", null, (v) => { speed = v; if (timer) { clearInterval(timer); timer = setInterval(advance, 1000 / speed); } update(); });
+  document.getElementById("au-dl-play").addEventListener("click", () => (timer ? stop() : play()));
+  document.getElementById("au-dl-step").addEventListener("click", () => { MB.ctx(); stop(); if (step >= total()) step = 0; advance(); });
+  document.getElementById("au-dl-reset").addEventListener("click", () => { stop(); step = 0; update(); });
+  update();
+})();
+
+/* ------------------------------------------------------------ 4. 확산으로 드럼 짓기 */
+(function () {
+  // 이 책이 만든 학습 패턴 12개: 줄은 킥·스네어·하이햇·림, 칸은 16분음표(x = 침)
+  const PATS = [
+    ["록", "x.......x.x.....", "....x.......x...", "x.x.x.x.x.x.x.x.", "................"],
+    ["디스코", "x...x...x...x...", "....x.......x...", "..x...x...x...x.", "................"],
+    ["붐뱁", "x......x..x.....", "....x.......x...", "x.x.x.x.x.x.x.xx", "................"],
+    ["하프타임", "x.........x.....", "........x.......", "x.x.x.x.x.x.x.x.", "................"],
+    ["보사", "x..xx..xx..xx..x", "................", "xxxxxxxxxxxxxxxx", "x..x..x...x..x.."],
+    ["브레이크", "x.x.......x.....", "....x..x.x..x..x", "x.x.x.x.x.x.x.x.", "................"],
+    ["투스텝", "x.........x.....", "....x.......x...", "x.xx.xx.x.xx.xx.", "................"],
+    ["엇박 킥", "x..x..x...x..x..", "....x.......x...", "x.x.x.x.x.x.x.x.", "...............x"],
+    ["트랩", "x......x..x.....", "........x.......", "xxxxxxxxxxxxxxxx", "..............x."],
+    ["펑크", "x.x....x..x.....", "....x..x.x..x...", "x.x.x.x.x.x.x.x.", "......x........."],
+    ["행진", "x.......x.......", "x.xxx.x.x.xxx.x.", "................", "................"],
+    ["셔플", "x.....x.x.....x.", "....x.......x...", "x..x.xx..x.xx..x", "................"],
+  ];
+  const NAMES = PATS.map((p) => p[0]), TR = PATS.map((p) => { const v = new Float64Array(64); for (let r = 0; r < 4; r++) for (let c = 0; c < 16; c++) v[r * 16 + c] = p[r + 1][c] === "x" ? 1 : -1; return v; });
+  const ROWS = ["kick", "snare", "hat", "rim"], RLAB = ["킥", "스네어", "햇", "림"], SMAX = 10, SMIN = 0.05;
+  const patchIdx = (b) => { const o = []; for (let r = 0; r < 4; r++) for (let c = 4 * b; c < 4 * b + 4; c++) o.push(r * 16 + c); return o; };
+  const PI = [0, 1, 2, 3].map(patchIdx);
+  let mode = "global", N = 24, seed = 7, scrub = 1, run = null, pl = null, bus = null;
+  function wavg(x, cands, s) {
+    // cands: [{v: 배열(값), idx: 비교할 성분 번호}] → 가중 평균(같은 길이)
+    const lw = cands.map((c) => { let d = 0; for (let k = 0; k < c.idx.length; k++) { const e = x[c.xi[k]] - c.v[c.idx[k]]; d += e * e; } return -d / (2 * s * s); });
+    const mx = Math.max(...lw), w = lw.map((l) => Math.exp(l - mx)), sw = w.reduce((a, b) => a + b, 0);
+    return { w: w.map((v) => v / sw) };
+  }
+  function denoise(x, s, m) {
+    const out = new Float64Array(64);
+    if (m === "global") {
+      const { w } = wavg(x, TR.map((v) => ({ v, idx: [...Array(64).keys()], xi: [...Array(64).keys()] })), s);
+      for (let i = 0; i < TR.length; i++) for (let k = 0; k < 64; k++) out[k] += w[i] * TR[i][k];
+      return out;
+    }
+    for (let b = 0; b < 4; b++) {
+      const cands = [];
+      TR.forEach((v, i) => { if (m === "local") cands.push({ v, idx: PI[b], xi: PI[b] }); else for (let b2 = 0; b2 < 4; b2++) cands.push({ v, idx: PI[b2], xi: PI[b] }); });
+      const { w } = wavg(x, cands, s);
+      cands.forEach((c, i) => { for (let k = 0; k < 16; k++) out[PI[b][k]] += w[i] * c.v[c.idx[k]]; });
+    }
+    return out;
+  }
+  function sample(m, sd, n, keep) {
+    const r = GN.rng(sd), x = new Float64Array(64);
+    for (let k = 0; k < 64; k++) x[k] = SMAX * r.gauss();
+    const sig = (i) => SMAX * Math.pow(SMIN / SMAX, i / (n - 1)), traj = keep ? [{ x: Float64Array.from(x), s: sig(0) }] : null;
+    for (let i = 0; i < n - 1; i++) {
+      const s = sig(i), s2 = sig(i + 1), d = denoise(x, s, m);
+      for (let k = 0; k < 64; k++) x[k] += ((s2 - s) / s) * (x[k] - d[k]);
+      if (keep) traj.push({ x: Float64Array.from(x), s: s2 });
+    }
+    const fin = denoise(x, SMIN, m), bin = Array.from(fin, (v) => (v > 0 ? 1 : 0));
+    if (keep) traj.push({ x: Float64Array.from(fin, (v) => (v > 0 ? 1 : -1)), s: 0 });
+    return { bin, traj };
+  }
+  const key = (bin) => bin.join("");
+  const TKEYS = TR.map((v) => key(Array.from(v, (x) => (x > 0 ? 1 : 0))));
+  function nearest(bin) { let bi = 0, bd = 99; TR.forEach((v, i) => { let d = 0; for (let k = 0; k < 64; k++) if ((v[k] > 0 ? 1 : 0) !== bin[k]) d++; if (d < bd) { bd = d; bi = i; } }); return { i: bi, d: bd }; }
+  function beatSrc(bin) {
+    const near = nearest(bin).i;
+    const dist = (i, b2, b) => { let d = 0; for (let k = 0; k < 16; k++) if ((TR[i][PI[b2][k]] > 0 ? 1 : 0) !== bin[PI[b][k]]) d++; return d; };
+    return [0, 1, 2, 3].map((b) => {
+      // 같으면 전체적으로 가장 닮은 패턴의 같은 박을 먼저 고른다
+      let bi = near, bb = b, bd = dist(near, b, b);
+      TR.forEach((v, i) => [0, 1, 2, 3].forEach((b2) => { if (mode !== "equi" && b2 !== b) return; const d = dist(i, b2, b); if (d < bd) { bd = d; bi = i; bb = b2; } }));
+      return NAMES[bi] + (bb !== b ? `(${bb + 1}박)` : "") + (bd ? ` ±${bd}` : "");
+    });
+  }
+  function draw(ctx, w, h) {
+    const P = MB.palette(); if (!run) return;
+    const fi = Math.round(scrub * (run.traj.length - 1)), fr = run.traj[fi];
+    const gx = 44, gy = 22, gw = w - gx - 8, cw = gw / 16, gh = Math.min(30, (h * 0.52) / 4), cols = [GN.color("drums"), GN.color("mel"), GN.color("arp"), GN.color("comp")];
+    ctx.font = "11px " + auFont("mono");
+    ctx.fillStyle = P.text; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText(fr.s > 0 ? `걸음 ${fi}/${run.traj.length - 2} · σ = ${fr.s.toFixed(2)}` : "결과(0보다 크면 침)", gx, 4);
+    for (let r = 0; r < 4; r++) {
+      ctx.fillStyle = P.dim; ctx.textAlign = "right"; ctx.textBaseline = "middle"; ctx.fillText(RLAB[r], gx - 5, gy + r * gh + gh / 2);
+      for (let c = 0; c < 16; c++) {
+        const v = fr.x[r * 16 + c], x = gx + c * cw, y = gy + r * gh, a = MB.clamp((v + 1) / 2, 0, 1);
+        ctx.fillStyle = c % 4 === 0 ? P.border : P.surface; ctx.fillRect(x + 1, y + 1, cw - 2, gh - 2);
+        ctx.fillStyle = cols[r]; ctx.globalAlpha = a; ctx.fillRect(x + 2, y + 2, cw - 4, gh - 4); ctx.globalAlpha = 1;
+      }
+    }
+    // 학습 패턴 썸네일
+    const near = nearest(run.bin), ty = gy + 4 * gh + 14, per = w < 460 ? 4 : 6, tw = (w - 16) / per, th = Math.min(34, (h - ty - 6) / Math.ceil(12 / per) - 14);
+    TR.forEach((v, i) => {
+      const x0 = 8 + (i % per) * tw, y0 = ty + Math.floor(i / per) * (th + 15), cw2 = (tw - 10) / 16, rh = th / 4;
+      ctx.fillStyle = i === near.i ? (near.d === 0 ? P.bad : P.accent) : P.dim; ctx.textAlign = "left"; ctx.textBaseline = "top"; ctx.font = (i === near.i ? "600 " : "") + "10.5px " + auFont();
+      ctx.fillText(NAMES[i], x0, y0);
+      for (let r = 0; r < 4; r++) for (let c = 0; c < 16; c++) { ctx.fillStyle = v[r * 16 + c] > 0 ? cols[r] : P.surface; ctx.fillRect(x0 + c * cw2, y0 + 13 + r * rh, Math.max(1, cw2 - 0.8), Math.max(1, rh - 0.8)); }
+      if (i === near.i) { ctx.strokeStyle = near.d === 0 ? P.bad : P.accent; ctx.lineWidth = 1.5; ctx.strokeRect(x0 - 2, y0 + 11, 16 * cw2 + 3, th + 4); }
+    });
+  }
+  const view = MB.canvas("#au-df-cv", draw, { aspect: (w) => (w < 460 ? 0.95 : 0.62), minHeight: 300, maxHeight: 460 });
+  function build() {
+    run = sample(mode, seed, N, true);
+    const nr = nearest(run.bin);
+    MB.stat("au-df-res", nr.d === 0 ? `<span class="au-badge copy">학습 패턴 '${NAMES[nr.i]}'과 같음</span>` : `<span class="au-badge new">새 패턴</span> '${NAMES[nr.i]}'과 ${nr.d}칸 다름`);
+    MB.stat("au-df-src", beatSrc(run.bin).map((s, b) => `${b + 1}박 ${s}`).join(" · "));
+    document.getElementById("au-df-n-out").textContent = N + "걸음";
+    document.getElementById("au-df-s-out").textContent = scrub >= 0.999 ? "끝" : Math.round(scrub * (run.traj.length - 1)) + "걸음째";
+    view.redraw();
+  }
+  function many() {
+    const seen = new Set(); let copy = 0;
+    for (let i = 0; i < 100; i++) { const { bin } = sample(mode, "many:" + seed + ":" + i, N, false), k = key(bin); if (TKEYS.includes(k)) copy++; seen.add(k); }
+    MB.stat("au-df-stat", `학습 패턴 그대로 ${copy}% · 서로 다른 패턴 ${seen.size}개`);
+  }
+  MB.seg("au-df-mode", (v) => { mode = v; MB.stat("au-df-stat", "—"); build(); });
+  MB.range("au-df-n", null, (v) => { N = v; build(); });
+  MB.range("au-df-s", null, (v) => { scrub = v; build(); });
+  GN.seedUI("#au-df-seed", "#au-df-dice", (v) => { seed = v; build(); });
+  document.getElementById("au-df-many").addEventListener("click", many);
+  const gen = () => { const out = []; for (let r = 0; r < 4; r++) for (let c = 0; c < 16; c++) if (run.bin[r * 16 + c]) out.push({ t: c * 0.25, drum: ROWS[r], vel: [0.78, 0.68, c % 4 === 0 ? 0.5 : 0.38, 0.5][r], kit: "std", track: "drums" }); return out; };
+  pl = GN.player({ bpm: 96, beatsPerBar: 4, generate: gen, bus: () => bus || ((bus = GN.bus({ reverb: { time: 1.2, mix: 0.12 }, gain: 0.9 })), bus.track("drums", { gain: 0.62, rev: 0.12 }), bus),
+    onStart: () => GN.btn("#au-df-play", true), onStop: () => GN.btn("#au-df-play", false) });
+  document.getElementById("au-df-play").addEventListener("click", () => { MB.ctx(); AU.take(pl); pl.toggle(); });
+  build();
+})();
+
+/* ------------------------------------------------------------ 5. 장난감 텍스트 조건 */
+(function () {
+  // 장난감 사전: 낱말 → 분위기(밝음 v, 활기 a)와 장르 표
+  const LEX = [
+    { w: ["비", "비오", "빗소리", "빗방울", "장마", "우산"], v: -0.2, a: -0.35, g: { lofi: 1.2, piano: 0.6 } },
+    { w: ["잔잔", "차분", "조용", "고요", "편안", "느긋", "포근"], v: 0.1, a: -0.7 },
+    { w: ["명상", "수면", "잠들", "자장가", "휴식", "힐링", "요가"], v: 0.2, a: -0.9, g: { ambient: 1.6 } },
+    { w: ["공부", "집중", "독서", "작업", "코딩"], v: 0.05, a: -0.4, g: { lofi: 1.4 } },
+    { w: ["신나", "경쾌", "활기", "빠른", "흥겨", "통통"], v: 0.5, a: 0.75 },
+    { w: ["밝", "행복", "따뜻", "희망", "봄", "아침", "햇살"], v: 0.7, a: 0.15 },
+    { w: ["슬픈", "슬프", "쓸쓸", "우울", "외로", "그리움", "이별", "눈물"], v: -0.75, a: -0.3 },
+    { w: ["긴장", "보스", "전투", "추격", "위험", "공포", "결투"], v: -0.5, a: 0.85, g: { chiptune: 0.6, synthwave: 0.9 } },
+    { w: ["밤", "밤하늘", "새벽", "도시", "네온", "드라이브", "야경"], v: -0.15, a: 0.1, g: { synthwave: 1.3, house: 0.5, lofi: 0.4 } },
+    { w: ["8비트", "레트로", "게임", "모험", "픽셀", "오락실", "던전"], v: 0.4, a: 0.5, g: { chiptune: 1.7 } },
+    { w: ["피아노", "카페", "브이로그", "일상", "산책"], v: 0.4, a: -0.2, g: { piano: 2 } },
+    { w: ["우주", "꿈", "몽환", "별", "바다", "구름", "숲"], v: 0.2, a: -0.6, g: { ambient: 1.3 } },
+    { w: ["춤", "클럽", "댄스", "파티", "축제"], v: 0.5, a: 0.8, g: { house: 1.7 } },
+    { w: ["80년대", "신스", "복고", "청춘"], v: 0.1, a: 0.4, g: { synthwave: 1.5 } },
+    { w: ["로파이", "힙합", "lofi"], g: { lofi: 2 } },
+    { w: ["앰비언트", "ambient"], g: { ambient: 2 } },
+    { w: ["칩튠", "chiptune"], g: { chiptune: 2 } },
+    { w: ["하우스", "house"], g: { house: 2 } },
+  ];
+  const CEN = { lofi: [-0.15, -0.45], ambient: [0.15, -0.85], synthwave: [-0.45, 0.4], chiptune: [0.6, 0.75], house: [0.35, 0.65], piano: [0.5, -0.3] };
+  const GK = GN.GENRE_KEYS;
+  let text = "비 오는 밤 잔잔한 피아노", w = 1.5, seed = 5, res = null, B = null, lv = null;
+  // 띄어쓰기로 낱말을 나누고 낱말의 '앞부분'으로 찾는다(한국어 조사는 뒤에 붙으므로). 한 글자 낱말은 조사 하나까지만(비가·밤의·별이).
+  const matches = (tok, x) => (x.length === 1 ? tok === x || (tok.length === 2 && tok.startsWith(x)) : tok.startsWith(x));
+  function parse(s) {
+    const toks = s.toLowerCase().split(/[\s,.!?·~]+/).filter(Boolean), hits = []; let v = 0, a = 0, nm = 0; const tags = {};
+    LEX.forEach((e) => { const hit = e.w.find((x) => toks.some((t) => matches(t, x))); if (!hit) return; hits.push(hit); if (e.v != null) { v += e.v; a += e.a; nm++; } Object.entries(e.g || {}).forEach(([g, x]) => { tags[g] = (tags[g] || 0) + x; }); });
+    return { hits, v: nm ? v / nm : 0, a: nm ? a / nm : 0, tags, any: hits.length > 0 };
+  }
+  function decide() {
+    const c = parse(text), mv = MB.clamp(w * c.v, -1, 1), ma = MB.clamp(w * c.a, -1, 1);
+    const minorish = (m) => ["minor", "dorian", "phrygian", "harmonicMinor", "minorPent"].includes(m);
+    // 장르 점수 = 분위기 거리 + 낱말이 직접 가리킨 장르 + 선법 궁합(어두운 글은 단조가 있는 장르, 밝은 글은 장조가 있는 장르)
+    const fit = (g) => { const ms = GN.GENRES[g].modes; if (Math.abs(c.v) <= 0.2) return 0; const ok = c.v < 0 ? ms.some(minorish) : ms.some((m) => !minorish(m)); return 0.8 * Math.abs(c.v) * (ok ? 1 : -1); };
+    const score = GK.map((g) => (c.any ? -1.6 * Math.hypot(c.v - CEN[g][0], c.a - CEN[g][1]) + fit(g) : 0) + (c.tags[g] || 0));
+    const p = GN.softmax(score.map((s) => s * w), 1), r = GN.rng(seed).fork("genre:" + text), gi = GN.sample(p, r), g = GK[gi], G = GN.GENRES[g];
+    const energy = MB.clamp(0.5 + 0.45 * ma, 0.12, 1), bpm = Math.round(MB.clamp(G.bpm[0] + ((ma + 1) / 2) * (G.bpm[1] - G.bpm[0]) + (w > 1 ? (w - 1) * ma * 8 : 0), 50, 180));
+    let mode = null;
+    if (mv < -0.25) mode = G.modes.find(minorish) || null; else if (mv > 0.25) mode = G.modes.find((m) => !minorish(m)) || null;
+    res = { c, mv, ma, p, g, energy, bpm, mode };
+    B = GN.band(g, { seed, energy, bpm, mode: mode || undefined });
+    const top = GK.map((k, i) => [k, p[i]]).sort((x, y) => y[1] - x[1]);
+    MB.stat("au-pr-g", `${G.name} ${(p[gi] * 100).toFixed(0)}% <span style="color:var(--text-faint)">· 다음 ${GN.GENRES[top[g === top[0][0] ? 1 : 0][0]].name} ${(top[g === top[0][0] ? 1 : 0][1] * 100).toFixed(0)}%</span>`);
+    MB.stat("au-pr-mood", `밝음 ${MB.signed(mv, 2)} · 활기 ${MB.signed(ma, 2)}`);
+    MB.stat("au-pr-set", `${B.key.name} · ${B.bpm} BPM · 에너지 ${energy.toFixed(2)}`);
+    document.getElementById("au-pr-words").innerHTML = c.hits.length ? "알아들은 낱말 " + c.hits.map((x) => `<b>${GN.esc(x)}</b>`).join(" ") : "알아들은 낱말이 없습니다 → 조건 없는 생성(장르를 고르게 뽑음)";
+    document.getElementById("au-pr-w-out").textContent = w.toFixed(2);
+    view.redraw();
+  }
+  function draw(ctx, W, H) {
+    const P = MB.palette(); if (!res) return;
+    const pw = Math.min(W - 20, H * 1.15), bx = { x: 30, y: 12, w: pw - 30, h: H - 40 }, X = (v) => bx.x + ((v + 1) / 2) * bx.w, Y = (a) => bx.y + (1 - (a + 1) / 2) * bx.h;
+    ctx.strokeStyle = P.grid; ctx.lineWidth = 1; ctx.strokeRect(bx.x, bx.y, bx.w, bx.h);
+    ctx.beginPath(); ctx.moveTo(X(0), bx.y); ctx.lineTo(X(0), bx.y + bx.h); ctx.moveTo(bx.x, Y(0)); ctx.lineTo(bx.x + bx.w, Y(0)); ctx.stroke();
+    ctx.font = "10.5px " + auFont(); ctx.fillStyle = P.faint; ctx.textAlign = "center"; ctx.textBaseline = "top";
+    ctx.fillText("어두움 ← 밝음 → 밝음", X(0), bx.y + bx.h + 4);
+    ctx.save(); ctx.translate(12, Y(0)); ctx.rotate(-Math.PI / 2); ctx.textBaseline = "middle"; ctx.fillText("차분 ← → 활기", 0, 0); ctx.restore();
+    GK.forEach((g, i) => { const [v, a] = CEN[g], on = g === res.g; ctx.fillStyle = on ? P.accent : P.dim; ctx.globalAlpha = 0.35 + 0.65 * Math.min(1, res.p[i] * 3); ctx.beginPath(); ctx.arc(X(v), Y(a), on ? 6 : 4.5, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1; ctx.fillStyle = on ? P.accent : P.dim; ctx.font = (on ? "600 " : "") + "11px " + auFont(); ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText(GN.GENRES[g].name, X(v) + 8, Y(a)); });
+    const cx = X(0), cy = Y(0), px = X(MB.clamp(res.c.v, -1, 1)), py = Y(MB.clamp(res.c.a, -1, 1)), gx = X(res.mv), gy = Y(res.ma);
+    ctx.fillStyle = P.faint; ctx.beginPath(); ctx.arc(cx, cy, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = P.accent2; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(gx, gy); ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle = P.accent2; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(px, py, 7, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = P.accent2; ctx.beginPath(); ctx.arc(gx, gy, 6, 0, Math.PI * 2); ctx.fill();
+    // 장르 확률 막대
+    const right = { x: bx.x + bx.w + 16, y: bx.y + 8, w: W - (bx.x + bx.w + 16) - 6, h: bx.h - 8 };
+    if (right.w > 90) GN.drawProbs(ctx, right, GK.map((g, i) => ({ label: GN.GENRES[g].name.slice(0, 3), p: res.p[i], hl: g === res.g })), { max: 1 });
+  }
+  const view = MB.canvas("#au-pr-cv", draw, { aspect: (x) => (x < 520 ? 0.82 : 0.5), minHeight: 240, maxHeight: 360 });
+  const pre = document.getElementById("au-pr-pre"), inp = document.getElementById("au-pr-in");
+  ["비 오는 밤 잔잔한 피아노", "신나는 8비트 모험", "새벽 도시 드라이브", "명상용 우주 같은 소리", "슬픈 이별", "파티 댄스", "공부할 때 듣는 로파이"].forEach((s) => { const b = document.createElement("button"); b.type = "button"; b.textContent = s; b.onclick = () => { inp.value = s; text = s; decide(); }; pre.appendChild(b); });
+  let tm = 0; inp.addEventListener("input", () => { clearTimeout(tm); tm = setTimeout(() => { text = inp.value; decide(); }, 250); });
+  MB.range("au-pr-w", (v) => v.toFixed(2), (v) => { w = v; decide(); });
+  GN.seedUI("#au-pr-seed", "#au-pr-dice", (v) => { seed = v; decide(); });
+  lv = GN.live(() => B, { onStart: () => GN.btn("#au-pr-play", true), onStop: () => GN.btn("#au-pr-play", false) });
+  document.getElementById("au-pr-play").addEventListener("click", () => { MB.ctx(); AU.take(lv); lv.toggle(); });
+  decide();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,644 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<title>장르 레시피 · GenBook</title>
+<meta name="description" content="장르는 템포·스윙·선법·진행 습관·음색·드럼 그리드·효과의 묶음이다. 로파이·앰비언트·신스웨이브·칩튠·하우스·피아노 BGM의 레시피를 재료별로 빼고 더하며 해부하고, 두 장르를 섞어 새 레시피를 만든다.">
+<link rel="stylesheet" href="../css/style.css">
+<link rel="stylesheet" href="../css/gen.css">
+<script src="../js/common.js"></script>
+<script src="../js/gen.js"></script>
+<style>
+  .gs-wide { overflow-x: auto; }
+  .gs-wide svg { min-width: 680px; }
+  .gs-chk { display: grid; gap: 6px; }
+  .gs-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+  .gs-two select { width: 100%; }
+</style>
+<!-- Cloudflare Web Analytics -->
+<!-- End Cloudflare Web Analytics -->
+<link rel="stylesheet" href="../../shared/css/book-shell.css">
+<script defer src="../../shared/js/book-shell.js" data-book="generative"></script>
+</head>
+<body data-chapter="genres">
+<main class="chapter">
+  <header class="chapter-hero">
+    <div class="eyebrow">Chapter 09</div>
+    <h1>장르 레시피</h1>
+    <p class="lead">같은 코드 진행과 같은 선율도 템포를 늦추고 박을 흔들고 고역을 깎으면 로파이가 되고, 잔향을 길게 늘이고 드럼을 빼면 앰비언트가 되고, 펄스파로 바꾸고 빠른 아르페지오를 넣으면 칩튠이 됩니다. 생성 음악의 관점에서 <b>장르는 파라미터의 묶음</b>입니다. 템포 범위, 스윙, 선법, 즐겨 쓰는 진행, 악기 편성, 드럼 그리드, 효과의 설정값이 모여 한 장르의 '맛'을 냅니다. 이 장에서는 이 책 엔진의 여섯 가지 레시피를 펼쳐 보고, 재료를 하나씩 빼고 더하며 무엇이 그 장르를 그 장르답게 만드는지 귀로 확인한 뒤, 두 레시피를 섞어 새 장르를 지어 봅니다.</p>
+    <ul class="objectives">
+      <li>장르를 템포·스윙·선법·진행·편성·드럼 그리드·효과라는 <b>파라미터의 묶음</b>으로 설명한다.</li>
+      <li>로파이 힙합의 핵심 재료(16분음표 스윙, 7·9화음, 테이프 흔들림, 먹먹한 고역, LP 잡음)를 하나씩 빼며 기여를 듣는다.</li>
+      <li>앰비언트(느린 화성 리듬·긴 잔향)와 신스웨이브(옥타브 베이스·아르페지오·포화)의 차이를 설정값으로 말한다.</li>
+      <li>칩튠의 네 채널 제약과 듀티 사이클의 스펙트럼, 화음을 흉내 내는 빠른 아르페지오를 이해한다.</li>
+      <li>하우스의 <b>사이드체인 펌핑</b>을 이득 곡선으로 그리고, 두 장르를 보간해 섞은 레시피를 만든다.</li>
+    </ul>
+  </header>
+
+  <!-- =============================================================== 1 -->
+  <section id="recipe">
+    <h2>장르는 파라미터의 묶음</h2>
+    <p>음악학에서 장르는 역사·공동체·연주 관습까지 아우르는 복잡한 개념이지만, 배경음악을 '짓는' 입장에서는 훨씬 단순하게 볼 수 있습니다. 듣는 사람이 몇 초 만에 장르를 알아채는 단서는 대부분 측정 가능한 소리의 특징입니다. 이 책의 엔진은 장르 하나를 <code>GN.GENRES</code>의 레시피 객체 하나로 적습니다. 아래 표가 그 내용입니다.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>장르</th><th>템포</th><th>스윙</th><th>선법·진행</th><th>편성</th><th>드럼</th><th>효과</th></tr></thead>
+      <tbody>
+        <tr><td><b>로파이 힙합</b></td><td>72–86</td><td>0.60(16분)</td><td>장조 · 7·9화음 루프</td><td>일렉트릭 피아노, 서브 베이스, 칼림바 선율, LP 잡음</td><td>로파이 붐뱁(부드러운 키트)</td><td>잔향 1.6초, ¾박 딜레이, 테이프 흔들림, 고역 5.2 kHz</td></tr>
+        <tr><td><b>앰비언트</b></td><td>56–66</td><td>없음</td><td>리디안·장조 · 화음 2마디씩</td><td>따뜻한 패드, 유리 패드, 저음 드론, 종소리, 바람</td><td>없음</td><td>잔향 5.5초, 1½박 딜레이</td></tr>
+        <tr><td><b>신스웨이브</b></td><td>96–110</td><td>없음</td><td>단조 · i–VI–III–VII 계열</td><td>옥타브 신스 베이스, 패드, 16분 아르페지오, 톱니파 리드</td><td>신스웨이브(탐 필인)</td><td>잔향 2.4초, ¾박 딜레이, 약한 포화</td></tr>
+        <tr><td><b>칩튠</b></td><td>136–152</td><td>없음</td><td>장·단조 · 단순한 3화음</td><td>펄스 25% 선율, 펄스 12.5% 아르페지오, 계단 삼각파 베이스</td><td>LFSR 잡음 채널</td><td>거의 없음(잔향 0.7초·5%)</td></tr>
+        <tr><td><b>하우스</b></td><td>120–125</td><td>0.53(16분)</td><td>단조·도리안 · 7·9화음</td><td>엇박 베이스, 코드 스탭, 패드, 플럭 선율</td><td>네 박 킥, 엇박 햇</td><td>잔향 1.8초, 사이드체인 펌핑 0.55</td></tr>
+        <tr><td><b>피아노 BGM</b></td><td>68–84</td><td>없음</td><td>장조 · 캐논·감성 진행</td><td>피아노 왼손 펼침화음, 오른손 선율, 옅은 현</td><td>없음</td><td>잔향 2.2초</td></tr>
+      </tbody>
+    </table></div>
+    <figure class="diagram gs-wide">
+      <svg viewBox="0 0 800 310" role="img" aria-label="장르를 템포와 잔향 시간의 평면에 놓은 그림">
+        <rect x="70" y="20" width="700" height="250" rx="10" class="f-surface"/>
+        <path d="M70 270 H 770 M70 270 V 20" class="s-axis" fill="none"/>
+        <g class="t-mono" font-size="11" text-anchor="middle">
+          <text x="70" y="288">50</text><text x="194" y="288">70</text><text x="317" y="288">90</text><text x="441" y="288">110</text><text x="565" y="288">130</text><text x="688" y="288">150</text>
+        </g>
+        <g class="t-mono" font-size="11" text-anchor="end"><text x="64" y="273">0초</text><text x="64" y="197">2초</text><text x="64" y="120">4초</text><text x="64" y="43">6초</text></g>
+        <text x="420" y="306" text-anchor="middle" class="t-dim">템포(BPM) →</text>
+        <text x="24" y="150" text-anchor="middle" class="t-dim" transform="rotate(-90 24 150)">잔향 시간(RT60) →</text>
+        <rect x="102" y="50" width="65" height="18" rx="6" fill="var(--gn-pad)" opacity=".55"/><text x="176" y="64" class="t">앰비언트</text>
+        <rect x="181" y="177" width="99" height="17" rx="6" fill="var(--gn-comp)" opacity=".5"/><text x="226" y="170" text-anchor="middle" class="t">피아노 BGM</text>
+        <rect x="206" y="201" width="87" height="17" rx="6" fill="var(--gn-mel)" opacity=".5"/><text x="250" y="234" text-anchor="middle" class="t">로파이</text>
+        <rect x="354" y="169" width="87" height="17" rx="6" fill="var(--gn-arp)" opacity=".5"/><text x="398" y="162" text-anchor="middle" class="t">신스웨이브</text>
+        <rect x="503" y="192" width="31" height="17" rx="6" fill="var(--gn-bass)" opacity=".55"/><text x="518" y="185" text-anchor="middle" class="t">하우스</text>
+        <rect x="602" y="235" width="98" height="17" rx="6" fill="var(--gn-drum)" opacity=".55"/><text x="651" y="228" text-anchor="middle" class="t">칩튠</text>
+        <path d="M150 80 C 260 140 420 200 650 232" fill="none" class="s-line" stroke-dasharray="4 4"/>
+        <text x="520" y="118" class="t-dim">느릴수록 공간이 넓어지는 경향</text>
+      </svg>
+      <figcaption><b>그림 9-1.</b> 이 책의 여섯 레시피를 템포와 잔향 시간의 평면에 놓은 모습. 막대의 가로 폭이 템포 범위입니다. 장르마다 차지하는 자리가 뚜렷하게 갈리고, 대체로 느린 장르일수록 잔향이 깁니다.</figcaption>
+    </figure>
+    <p>아래 시뮬레이터는 <b>시드를 고정한 채 장르만 바꿉니다</b>. 장르를 바꾸면 다음 마디부터 새 레시피로 연주하고, 아래 카드에 그 레시피의 값이 펼쳐집니다. 시드가 같아도 장르마다 고르는 조·진행·템포 범위가 달라 전혀 다른 곡이 됩니다.</p>
+
+    <div class="sim" id="sim-gs-switch">
+      <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>장르 갈아타기</h3></div>
+      <div class="sim-body">
+        <div class="sim-view"><canvas id="gs-sw-roll"></canvas><div class="gn-card" id="gs-sw-card"></div></div>
+      </div>
+      <div class="sim-controls" style="padding:12px 16px">
+        <div class="ctrl" style="grid-column:1/-1"><span>장르</span><div id="gs-sw-genre"></div></div>
+        <div class="ctrl"><span>시드</span><div class="gn-seed"><input id="gs-sw-seed" value="9" aria-label="시드"><button class="btn gn-dice" id="gs-sw-dice" aria-label="새 시드">🎲</button></div></div>
+        <div class="btn-row"><button class="btn primary" id="gs-sw-play">▶ 재생</button></div>
+      </div>
+      <div class="sim-note">카드의 값은 <code>GN.GENRES</code>의 레시피 그대로이고, '→' 뒤는 이번 시드가 그 범위 안에서 고른 값입니다. 재생 중에 장르를 바꾸면 지금 마디가 끝난 뒤 갈아탑니다. 앞 장르의 소리 풍경(LP 잡음·바람)은 1.5초에 걸쳐 사라집니다 · 에너지 0.85.</div>
+    </div>
+  </section>
+
+  <!-- =============================================================== 2 -->
+  <section id="lofi">
+    <h2>로파이 힙합 해부</h2>
+    <p>로파이<span class="en">(Lo-fi, low fidelity)</span> 힙합은 일부러 '덜 깨끗하게' 만든 소리가 특징입니다. 낡은 레코드에서 소리를 따다 쓰던 힙합 제작 방식의 흔적, 곧 먹먹한 고역과 바늘 잡음, 손으로 친 듯 흔들리는 박을 의도적으로 재현합니다. 2010년대 중반부터 인터넷 라디오 스트림과 함께 '공부할 때 듣는 음악'으로 널리 퍼졌습니다. 이 책의 로파이 레시피는 일곱 가지 재료로 되어 있습니다.</p>
+    <figure class="diagram gs-wide">
+      <svg viewBox="0 0 800 200" role="img" aria-label="로파이 레시피의 신호 흐름">
+        <defs><marker id="gs-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/></marker></defs>
+        <g font-size="12">
+          <rect x="20" y="20" width="150" height="44" rx="8" class="f-surface"/><text x="95" y="38" text-anchor="middle" class="t">7·9화음 건반</text><text x="95" y="55" text-anchor="middle" class="t-mono">ep + 트레몰로</text>
+          <rect x="20" y="78" width="150" height="44" rx="8" class="f-surface"/><text x="95" y="96" text-anchor="middle" class="t">로파이 드럼</text><text x="95" y="113" text-anchor="middle" class="t-mono">16분 스윙 0.6</text>
+          <rect x="20" y="136" width="150" height="44" rx="8" class="f-surface"/><text x="95" y="154" text-anchor="middle" class="t">서브 베이스·칼림바</text><text x="95" y="171" text-anchor="middle" class="t-mono">sub · kalimba</text>
+          <path d="M172 42 C 200 42 200 100 228 100 M172 100 H 228 M172 158 C 200 158 200 100 228 100" fill="none" class="s-acc" marker-end="url(#gs-arr)"/>
+          <rect x="232" y="78" width="120" height="44" rx="8" class="f-acc-soft"/><text x="292" y="96" text-anchor="middle" class="t">믹스 버스</text><text x="292" y="113" text-anchor="middle" class="t-mono">잔향·딜레이</text>
+          <path d="M354 100 H 382" class="s-acc" marker-end="url(#gs-arr)"/>
+          <rect x="386" y="78" width="120" height="44" rx="8" class="f-surface"/><text x="446" y="96" text-anchor="middle" class="t">테이프 흔들림</text><text x="446" y="113" text-anchor="middle" class="t-mono">지연 변조 0.55 Hz</text>
+          <path d="M508 100 H 536" class="s-acc" marker-end="url(#gs-arr)"/>
+          <rect x="540" y="78" width="110" height="44" rx="8" class="f-surface"/><text x="595" y="96" text-anchor="middle" class="t">포화</text><text x="595" y="113" text-anchor="middle" class="t-mono">tanh</text>
+          <path d="M652 100 H 680" class="s-acc" marker-end="url(#gs-arr)"/>
+          <rect x="684" y="78" width="100" height="44" rx="8" class="f-surface"/><text x="734" y="96" text-anchor="middle" class="t">고역 깎기</text><text x="734" y="113" text-anchor="middle" class="t-mono">5.2 kHz</text>
+          <rect x="540" y="146" width="244" height="36" rx="8" fill="var(--gn-tex)" opacity=".2"/><text x="662" y="169" text-anchor="middle" class="t">+ LP 잡음(딸깍·쉬익)</text>
+        </g>
+      </svg>
+      <figcaption><b>그림 9-2.</b> 로파이 레시피의 신호 흐름. 왼쪽 셋은 '무엇을 연주하나', 오른쪽은 '어떻게 낡게 만드나'입니다. 버스 처리는 모든 트랙에 함께 걸리므로 곡 전체가 같은 테이프에 녹음된 것처럼 들립니다(<a href="sound.html">7장</a>).</figcaption>
+    </figure>
+    <p>스윙은 16분음표 둘씩 묶어 앞 음을 길게, 뒤 음을 짧게 칩니다. 비율 \(s\)는 짝의 앞 음이 차지하는 몫입니다.</p>
+    <div class="formula">
+      $$t' = \begin{cases} 2u\,s \cdot \dfrac{p}{u} & (0 \le p \lt u) \\[6pt] 2u\,s + 2u(1-s)\cdot\dfrac{p-u}{u} & (u \le p \lt 2u) \end{cases}$$
+      <div class="where">\(u\)는 스윙 단위(16분음표면 \(u = 0.25\)박), \(p\)는 짝 안에서의 위치입니다. \(s = 0.5\)이면 곧은 박, \(s = 0.6\)이면 둘째 16분음표가 0.05박 늦게, \(s = 2/3\)이면 셋잇단음표처럼 들립니다. 80 BPM에서 0.05박은 약 38 ms입니다.</div>
+    </div>
+
+    <div class="sim" id="sim-gs-lofi">
+      <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>로파이 재료 빼 보기</h3></div>
+      <div class="sim-body side">
+        <div class="sim-view"><canvas id="gs-lf-roll"></canvas></div>
+        <div class="sim-controls">
+          <div class="gs-chk">
+            <label class="check"><input type="checkbox" id="gs-lf-swing" checked> 16분음표 스윙(0.60)</label>
+            <label class="check"><input type="checkbox" id="gs-lf-7th" checked> 7·9화음(끄면 3화음)</label>
+            <label class="check"><input type="checkbox" id="gs-lf-wob" checked> 테이프 흔들림</label>
+            <label class="check"><input type="checkbox" id="gs-lf-lp" checked> 고역 깎기 · 포화</label>
+            <label class="check"><input type="checkbox" id="gs-lf-vinyl" checked> LP 잡음</label>
+            <label class="check"><input type="checkbox" id="gs-lf-kit" checked> 로파이 드럼 키트</label>
+            <label class="check"><input type="checkbox" id="gs-lf-trem" checked> 건반 트레몰로</label>
+          </div>
+          <div class="btn-row"><button class="btn primary" id="gs-lf-play">▶ 재생</button><button class="btn" id="gs-lf-all">모두 켜기</button><button class="btn" id="gs-lf-none">모두 끄기</button></div>
+        </div>
+      </div>
+      <div class="sim-readout">
+        <div class="stat"><span class="k">켜진 재료</span><span class="v" id="gs-lf-n">—</span></div>
+        <div class="stat"><span class="k">진행</span><span class="v" id="gs-lf-prog">—</span></div>
+        <div class="stat"><span class="k">곡</span><span class="v" id="gs-lf-what">—</span></div>
+      </div>
+      <div class="sim-note">조·템포·리듬·선율은 그대로 두고 재료만 뺍니다(바꾼 것은 다음 마디부터). 해 볼 것: '모두 끄기'를 누르면 같은 곡이 '깨끗한 피아노 연습곡'처럼 들립니다. 그 상태에서 재료를 하나씩 켜며 어느 재료에서 '로파이다!'라는 느낌이 오는지 찾아보세요. 많은 사람이 스윙과 고역 깎기에서 가장 크게 반응합니다.</div>
+    </div>
+  </section>
+
+  <!-- =============================================================== 3 -->
+  <section id="ambient">
+    <h2>앰비언트와 신스웨이브</h2>
+    <p><b>앰비언트</b><span class="en">(Ambient)</span>는 '들어도 좋고 흘려들어도 좋은' 음악을 목표로 합니다. 레시피의 핵심은 느림입니다. 박이 거의 느껴지지 않고, 화음 하나가 2마디(60 BPM에서 8초) 넘게 머물고, 잔향이 5초 넘게 남습니다. 화음이 바뀌는 빠르기를 <b>화성 리듬</b><span class="en">(Harmonic rhythm)</span>이라 부르는데, 이것이 느릴수록 음악이 '흐른다'기보다 '머문다'고 느껴집니다. 리디안 선법의 올림 4음은 장조보다 덜 해결된, 떠 있는 색을 줍니다. 선율은 드문드문 떨어지는 종소리로 충분합니다.</p>
+    <div class="formula">
+      $$T_{\text{화음}} = c \cdot b \cdot \frac{60}{\text{BPM}}$$
+      <div class="where">\(c\)는 화음 하나가 이어지는 마디 수, \(b\)는 마디당 박 수입니다. 60 BPM에서 \(c = 2\)이면 8초, \(c = 4\)이면 16초 동안 같은 화음입니다. 로파이(80 BPM, \(c = 1\))는 3초마다 화음이 바뀝니다.</div>
+    </div>
+
+    <div class="sim" id="sim-gs-ambient">
+      <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>앰비언트의 느림</h3></div>
+      <div class="sim-body side">
+        <div class="sim-view"><canvas id="gs-am-roll"></canvas></div>
+        <div class="sim-controls">
+          <div class="ctrl"><span>화음 하나의 길이</span><div class="seg" id="gs-am-cb"><button data-value="1">1마디</button><button data-value="2" class="on">2마디</button><button data-value="4">4마디</button></div></div>
+          <label class="ctrl"><span>잔향 시간 RT60 <output id="gs-am-rt-out"></output></span><input type="range" id="gs-am-rt" min="1" max="8" step="0.5" value="5.5"></label>
+          <label class="ctrl"><span>종소리 밀도 <output id="gs-am-bd-out"></output></span><input type="range" id="gs-am-bd" min="0" max="1" step="0.05" value="0.35"></label>
+          <label class="check"><input type="checkbox" id="gs-am-wind" checked> 바람 소리</label>
+          <div class="btn-row"><button class="btn primary" id="gs-am-play">▶ 재생</button></div>
+        </div>
+      </div>
+      <div class="sim-readout">
+        <div class="stat"><span class="k">화음 하나</span><span class="v" id="gs-am-ct">—</span></div>
+        <div class="stat"><span class="k">마디당 종소리(기댓값)</span><span class="v" id="gs-am-bn">—</span></div>
+        <div class="stat"><span class="k">조 · 진행</span><span class="v" id="gs-am-key">—</span></div>
+      </div>
+      <div class="sim-note">잔향 시간을 바꾸면 두 잔향 사이를 부드럽게 갈아탑니다. 해 볼 것: 화음 길이 1마디·잔향 1초로 두면 '느린 팝 반주'가 되고, 4마디·8초로 두면 거의 정지한 소리의 풍경이 됩니다 · 종소리는 이 장의 페이지 스크립트가 반 박 칸마다 '밀도 × 0.28'의 확률로 5음 음계·화음음 가운데서 고릅니다.</div>
+    </div>
+    <p><b>신스웨이브</b><span class="en">(Synthwave)</span>는 1980년대 영화·게임·팝의 신시사이저 소리를 기억에서 다시 불러내는 장르입니다. 단조의 i–VI–III–VII 같은 진행, 8분음표마다 한 옥타브씩 튀는 <b>옥타브 베이스</b>, 16분음표 아르페지오, 잔향을 크게 건 스네어, 톱니파 리드가 재료입니다. 당시 녹음에서 흔했던 '게이트 리버브'(큰 잔향을 짧게 잘라 낸 스네어)는 이 책에서는 스네어 트랙의 잔향 보내기를 키우는 정도로 흉내 냅니다.</p>
+
+    <div class="sim" id="sim-gs-synthwave">
+      <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>신스웨이브의 재료</h3></div>
+      <div class="sim-body side">
+        <div class="sim-view"><canvas id="gs-sy-roll"></canvas></div>
+        <div class="sim-controls">
+          <label class="check"><input type="checkbox" id="gs-sy-oct" checked> 옥타브 베이스(끄면 같은 음 8분음표)</label>
+          <div class="ctrl"><span>아르페지오 빠르기</span><div class="seg" id="gs-sy-rate"><button data-value="0.5">8분음표</button><button data-value="0.25" class="on">16분음표</button></div></div>
+          <label class="check"><input type="checkbox" id="gs-sy-lead" checked> 톱니파 리드</label>
+          <label class="ctrl"><span>포화(드라이브) <output id="gs-sy-dr-out"></output></span><input type="range" id="gs-sy-dr" min="0" max="0.6" step="0.05" value="0.15"></label>
+          <div class="btn-row"><button class="btn primary" id="gs-sy-play">▶ 재생</button></div>
+        </div>
+      </div>
+      <div class="sim-readout">
+        <div class="stat"><span class="k">곡</span><span class="v" id="gs-sy-what">—</span></div>
+        <div class="stat"><span class="k">마디당 음표</span><span class="v" id="gs-sy-n">—</span></div>
+      </div>
+      <div class="sim-note">옥타브 베이스를 끄면 추진력이 확 줄고, 아르페지오를 8분음표로 늦추면 같은 템포인데도 느긋해집니다. 포화를 올리면 배음이 늘어 소리가 '두꺼워지고 앞으로' 나옵니다. 지나치면 찌그러지니 0.3 안팎이 무난합니다 · 에너지 0.85.</div>
+    </div>
+  </section>
+
+  <!-- =============================================================== 4 -->
+  <section id="chip">
+    <h2>칩튠: 네 채널의 미학</h2>
+    <p><b>칩튠</b><span class="en">(Chiptune)</span>은 1980년대 가정용 게임기와 개인용 컴퓨터의 음원 칩이 내던 소리, 또는 그 소리를 흉내 낸 음악입니다. 가장 널리 알려진 8비트 게임기의 음원 칩은 <b>펄스파 두 채널, 계단 모양 삼각파 한 채널, 잡음 한 채널</b>(그리고 짧은 샘플 채널)로 모든 음악을 냈습니다. 한 채널은 한 번에 한 음만 낼 수 있으니, 동시에 울릴 수 있는 음은 많아야 네다섯 개입니다. 칩튠의 소리는 이 <b>제약</b>에서 나옵니다.</p>
+    <ul>
+      <li><b>펄스파와 듀티 사이클</b> — 한 주기 중 '높은' 구간의 비율(듀티) \(d\)를 12.5%, 25%, 50%에서 고릅니다. 듀티가 작을수록 얇고 콧소리 같아집니다.</li>
+      <li><b>계단 삼각파</b> — 4비트(16단계) 계단으로 만든 삼각파라 둥글면서도 살짝 거친 저음을 냅니다. 음량 조절이 없어 늘 같은 크기로 울립니다.</li>
+      <li><b>1비트 잡음</b> — 선형 되먹임 시프트 레지스터(LFSR)가 0과 1을 의사 무작위로 내놓습니다. 긴 주기 모드는 '쉬익', 93걸음짜리 짧은 주기 모드는 금속성 '칙'이 되어 드럼을 대신합니다.</li>
+      <li><b>빠른 아르페지오</b> — 화음을 한 채널로 내기 위해 화음음을 아주 빠르게(32분음표 이하) 번갈아 냅니다. 귀는 이것을 떨리는 화음으로 듣습니다.</li>
+    </ul>
+    <div class="formula">
+      $$x_d(t) = \sum_{k=1}^{\infty} \frac{4}{k\pi}\,\sin(k\pi d)\,\cos(2\pi k f t)$$
+      <div class="where">듀티 \(d\)인 펄스파의 \(k\)번째 배음 크기는 \(|\sin(k\pi d)|/k\)에 비례합니다. \(d = 1/2\)(사각파)이면 짝수 배음이 모두 0이고, \(d = 1/4\)이면 4·8·12…번째가, \(d = 1/8\)이면 8·16…번째가 빠집니다. 듀티가 작을수록 높은 배음이 고르게 남아 밝고 얇게 들립니다.</div>
+    </div>
+    <figure class="diagram">
+      <svg viewBox="0 0 800 220" role="img" aria-label="듀티 사이클이 다른 펄스파 세 개와 계단 삼각파">
+        <g font-size="12">
+          <g transform="translate(30,30)"><text x="0" y="-8" class="t">펄스 12.5%</text><path d="M0 60 V10 H18 V60 H144 V10 H162 V60 H180" fill="none" stroke="var(--gn-mel)" stroke-width="2.4"/></g>
+          <g transform="translate(230,30)"><text x="0" y="-8" class="t">펄스 25%</text><path d="M0 60 V10 H36 V60 H144 V10 H180 V60" fill="none" stroke="var(--gn-mel)" stroke-width="2.4"/></g>
+          <g transform="translate(430,30)"><text x="0" y="-8" class="t">사각파 50%</text><path d="M0 60 V10 H72 V60 H144 V10 H216" fill="none" stroke="var(--gn-mel)" stroke-width="2.4"/></g>
+          <g transform="translate(30,140)"><text x="0" y="-8" class="t">계단 삼각파(4비트)</text><path d="M0 55 h9 v-6 h9 v-6 h9 v-6 h9 v-6 h9 v-6 h9 v-6 h9 v-6 h9 v-6 h9 v6 h9 v6 h9 v6 h9 v6 h9 v6 h9 v6 h9 v6 h9 v6" fill="none" stroke="var(--gn-bass)" stroke-width="2.2"/></g>
+          <g transform="translate(260,140)"><text x="0" y="-8" class="t">1비트 잡음(LFSR)</text><path d="M0 50 h6 v-36 h12 v36 h6 v-36 h18 v36 h6 v-36 h6 v36 h12 v-36 h6 v36 h18 v-36 h6 v36 h12 v-36 h6 v36" fill="none" stroke="var(--gn-drum)" stroke-width="2"/></g>
+          <g transform="translate(520,130)"><text x="0" y="4" class="t-dim">한 채널 = 한 음</text><text x="0" y="24" class="t-dim">화음 C–E–G를 32분음표로</text><text x="0" y="44" class="t-mono">C E G C E G C E G …</text><text x="0" y="64" class="t-dim">→ 떨리는 화음으로 들린다</text></g>
+        </g>
+      </svg>
+      <figcaption><b>그림 9-3.</b> 칩튠의 네 가지 재료. 펄스파는 듀티에 따라 음색이 달라지고, 삼각파는 16단계 계단, 잡음은 0과 1뿐인 신호입니다. 채널마다 한 음씩이라 화음은 아르페지오로 흉내 냅니다.</figcaption>
+    </figure>
+
+    <div class="sim" id="sim-gs-chip">
+      <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>네 채널 칩튠</h3></div>
+      <div class="sim-body side">
+        <div class="sim-view"><canvas id="gs-cp-cv"></canvas></div>
+        <div class="sim-controls">
+          <div class="ctrl"><span>펄스 1(선율) 듀티</span><div class="seg" id="gs-cp-duty"><button data-value="pulse12">12.5%</button><button data-value="pulse25" class="on">25%</button><button data-value="pulse50">50%</button></div></div>
+          <div class="ctrl"><span>펄스 2(화음) 아르페지오</span><div class="seg" id="gs-cp-arp"><button data-value="16">16분음표</button><button data-value="32" class="on">32분음표</button></div></div>
+          <label class="check"><input type="checkbox" id="gs-cp-chord"> 아르페지오 대신 화음을 동시에(진짜 칩에선 불가능)</label>
+          <div class="gs-chk">
+            <label class="check"><input type="checkbox" id="gs-cp-m0" checked> 펄스 1</label>
+            <label class="check"><input type="checkbox" id="gs-cp-m1" checked> 펄스 2</label>
+            <label class="check"><input type="checkbox" id="gs-cp-m2" checked> 삼각파</label>
+            <label class="check"><input type="checkbox" id="gs-cp-m3" checked> 잡음</label>
+          </div>
+          <div class="ctrl"><span>시드</span><div class="gn-seed"><input id="gs-cp-seed" value="1986" aria-label="시드"><button class="btn gn-dice" id="gs-cp-dice" aria-label="새 시드">🎲</button></div></div>
+          <div class="btn-row"><button class="btn primary" id="gs-cp-play">▶ 재생</button></div>
+        </div>
+      </div>
+      <div class="sim-readout">
+        <div class="stat"><span class="k">동시에 울리는 음(최대)</span><span class="v" id="gs-cp-poly">—</span></div>
+        <div class="stat"><span class="k">곡</span><span class="v" id="gs-cp-what">—</span></div>
+      </div>
+      <div class="sim-note">네 줄이 네 채널입니다(위에서부터 펄스 1·펄스 2·삼각파·잡음). '동시에 울리는 음'은 지금 마디에서 같은 순간에 겹친 음의 최댓값이고, 진짜 칩의 한도는 채널 수인 4입니다. 해 볼 것: 화음을 동시에 내게 하면 더 '정상적인' 화음이 되지만 칩튠다움이 사라집니다. 제약이 곧 음색입니다 · 모든 선율은 시드로 짓습니다. 특정 게임의 음악을 흉내 내지 않습니다.</div>
+    </div>
+  </section>
+
+  <!-- =============================================================== 5 -->
+  <section id="house">
+    <h2>하우스와 사이드체인 펌핑</h2>
+    <p>하우스<span class="en">(House)</span>는 1980년대 시카고의 클럽에서 시작된 춤 음악입니다. 120–125 BPM, 네 박마다 쿵 하는 킥(<b>포 온 더 플로어</b><span class="en">, Four-on-the-floor</span>), 박과 박 사이(엇박)의 오픈 하이햇, 짧게 끊는 코드 스탭이 기본 재료입니다. 그리고 또 하나, 킥이 칠 때마다 패드와 베이스가 잠깐 작아졌다가 되살아나는 '숨 쉬는' 소리가 있습니다. 원래는 압축기(컴프레서)의 입력 감지를 킥 신호에 걸어 다른 트랙을 누르는 <b>사이드체인 압축</b>에서 생긴 효과인데, 이제는 장르의 상징이 되어 일부러 만듭니다. 이 책의 엔진은 킥 사건마다 해당 트랙의 이득을 직접 눌렀다 놓는 방식으로 흉내 냅니다.</p>
+    <div class="formula">
+      $$g(t) = \begin{cases} 1 - d\,\big(1 - e^{-t/\tau_a}\big) & (0 \le t \lt t_h) \\[4pt] 1 - \big(1 - g(t_h)\big)\, e^{-(t - t_h)/\tau_r} & (t \ge t_h) \end{cases}$$
+      <div class="where">킥이 친 순간을 \(t = 0\)으로, \(d\)는 누르는 깊이(0–1), \(\tau_a\) = 6 ms는 누르는 빠르기, \(t_h\) = 40 ms는 누른 채 머무는 시간, \(\tau_r\)은 되살아나는 시간 상수입니다. 깊이 0.55는 이득을 약 −6.9 dB(\(20\log_{10}0.45\)) 낮춥니다. 되살아나는 시간이 박 간격(124 BPM에서 0.48초)과 비슷하면 다음 킥 직전에야 원래 크기로 돌아와, 곡 전체가 박마다 출렁입니다.</div>
+    </div>
+
+    <div class="sim" id="sim-gs-house">
+      <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>숨 쉬는 패드: 사이드체인 펌핑</h3></div>
+      <div class="sim-body side">
+        <div class="sim-view"><canvas id="gs-hs-cv"></canvas></div>
+        <div class="sim-controls">
+          <label class="ctrl"><span>누르는 깊이 d <output id="gs-hs-d-out"></output></span><input type="range" id="gs-hs-d" min="0" max="0.9" step="0.05" value="0.55"></label>
+          <label class="ctrl"><span>되살아나는 시간 <output id="gs-hs-r-out"></output></span><input type="range" id="gs-hs-r" min="0.05" max="0.5" step="0.01" value="0.32"></label>
+          <div class="btn-row"><button class="btn primary" id="gs-hs-play">▶ 재생</button><button class="btn" id="gs-hs-ab">펌핑 켬 ↔ 끔</button></div>
+        </div>
+      </div>
+      <div class="sim-readout">
+        <div class="stat"><span class="k">가장 깊이 눌렀을 때</span><span class="v" id="gs-hs-db">—</span></div>
+        <div class="stat"><span class="k">킥 간격</span><span class="v" id="gs-hs-gap">—</span></div>
+        <div class="stat"><span class="k">눌리는 트랙</span><span class="v" id="gs-hs-tr">—</span></div>
+      </div>
+      <div class="sim-note">그래프는 박 하나(킥에서 다음 킥까지) 동안 패드·베이스·스탭의 이득입니다. 깊이를 0으로 두면 납작한 패드가 되고, 0.8 넘게 누르면 거의 '끊겼다 들어오는' 소리가 됩니다 · 이 시뮬레이터는 엔진의 기본 펌핑을 끄고(pump 0), 킥 사건마다 페이지 스크립트가 트랙의 덕 이득을 직접 예약해 되살아나는 시간까지 바꿀 수 있게 했습니다.</div>
+    </div>
+  </section>
+
+  <!-- =============================================================== 6 -->
+  <section id="blend">
+    <h2>장르 섞기</h2>
+    <p>레시피가 숫자의 묶음이라면 두 레시피 사이의 '중간'도 만들 수 있습니다. 템포·스윙·잔향처럼 연속인 값은 섞는 비율 \(m\)으로 <b>보간</b>하고, 진행이나 악기처럼 고를 수밖에 없는 값은 \(m\)의 확률로 어느 한쪽에서 가져옵니다. 주파수처럼 비율로 느끼는 값은 로그 공간에서 섞어야 귀에 고르게 들립니다.</p>
+    <div class="formula">
+      $$\theta = (1-m)\,\theta_A + m\,\theta_B, \qquad f = f_A^{\,1-m}\, f_B^{\,m}, \qquad \text{역할 } r \text{의 트랙} \leftarrow \begin{cases} B & (u_r \lt m) \\ A & (u_r \ge m)\end{cases}$$
+      <div class="where">\(\theta\)는 템포·스윙·잔향 시간·딜레이 양 같은 연속 값, \(f\)는 저역 통과 차단 주파수 같은 주파수 값, \(u_r\)은 역할마다 시드로 뽑은 [0, 1) 난수입니다. \(m = 0\)이면 A, \(m = 1\)이면 B 그대로이고, 그 사이에서는 '로파이 박자에 칩튠 선율'처럼 역할마다 출신이 갈립니다.</div>
+    </div>
+
+    <div class="sim" id="sim-gs-blend">
+      <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>두 장르 섞기</h3></div>
+      <div class="sim-body">
+        <div class="sim-view"><canvas id="gs-bl-roll"></canvas><div class="gn-card" id="gs-bl-card"></div></div>
+      </div>
+      <div class="sim-controls" style="padding:12px 16px">
+        <div class="ctrl"><span>장르 A · 장르 B</span><div class="gs-two"><select id="gs-bl-a" aria-label="장르 A"></select><select id="gs-bl-b" aria-label="장르 B"></select></div></div>
+        <label class="ctrl"><span>섞는 비율 m <output id="gs-bl-m-out"></output></span><input type="range" id="gs-bl-m" min="0" max="1" step="0.05" value="0.5"></label>
+        <div class="ctrl"><span>시드</span><div class="gn-seed"><input id="gs-bl-seed" value="5" aria-label="시드"><button class="btn gn-dice" id="gs-bl-dice" aria-label="새 시드">🎲</button></div></div>
+        <div class="btn-row"><button class="btn primary" id="gs-bl-play">▶ 재생</button></div>
+      </div>
+      <div class="sim-note">카드에 섞인 값과 역할마다 어느 장르에서 왔는지가 나옵니다. 선법·조·진행 후보는 \(m\)이 0.5보다 작으면 A, 크면 B를 따릅니다(진행은 음악 전체의 뼈대라 반반 섞기 어렵습니다) · 해 볼 것: 로파이 × 칩튠, 앰비언트 × 하우스, 피아노 × 신스웨이브. 어떤 조합은 바로 쓸 만하고, 어떤 조합은 웃기게 어긋납니다. 어긋나는 이유를 레시피 값으로 설명해 보세요.</div>
+    </div>
+    <div class="callout tip">
+      <p><b>해 보기 · 나만의 레시피.</b> 섞기로 마음에 드는 조합을 찾았다면, 그 값을 출발점으로 직접 레시피를 고쳐 쓸 수 있습니다. 엔진은 장르 이름 대신 레시피 객체를 그대로 받습니다(<code>GN.band({...GN.GENRES.lofi, bpm:[90, 96]}, {seed})</code>). <a href="studio.html">16장 스튜디오</a>에서는 이 모든 값을 한 화면에서 고칠 수 있습니다.</p>
+    </div>
+  </section>
+
+  <section class="keypoints" id="summary">
+    <h2>핵심 정리</h2>
+    <ol>
+      <li>생성 음악에서 장르는 <b>템포·스윙·선법·진행·편성·드럼 그리드·효과</b>의 묶음이다. 같은 시드도 레시피가 바뀌면 다른 곡이 된다.</li>
+      <li>로파이는 16분음표 스윙, 7·9화음, 테이프 흔들림, 고역 깎기·포화, LP 잡음, 부드러운 드럼이 함께 '낡은 녹음'의 인상을 만든다. 재료를 하나씩 빼면 무엇이 장르를 만드는지 들린다.</li>
+      <li>앰비언트는 느린 <b>화성 리듬</b>(\(T = c \cdot b \cdot 60/\text{BPM}\))과 긴 잔향으로 '머무는' 음악이 되고, 신스웨이브는 옥타브 베이스·16분 아르페지오·포화로 추진력을 얻는다.</li>
+      <li>칩튠은 펄스 둘·삼각파·잡음 네 채널의 제약에서 나온다. 듀티 \(d\)는 \(|\sin(k\pi d)|/k\)로 배음을 빼고, 한 채널의 빠른 아르페지오가 화음을 흉내 낸다.</li>
+      <li>하우스의 <b>사이드체인 펌핑</b>은 킥마다 다른 트랙의 이득을 눌렀다 놓는 것이다. 두 장르는 연속 값을 보간하고 이산 값을 확률로 골라 섞을 수 있다.</li>
+    </ol>
+  </section>
+
+  <section class="quiz-sec" id="quiz">
+    <h2>확인 퀴즈</h2>
+    <div class="quiz">
+      <div class="quiz-q"><p>로파이 곡에서 다른 것은 그대로 두고 스윙만 0.60에서 0.50으로 바꾸면?</p><div class="opts">
+        <button class="opt">템포가 빨라진다</button>
+        <button class="opt" data-correct>짝을 이룬 16분음표가 같은 길이가 되어 박이 기계적으로 곧아진다</button>
+        <button class="opt">화음이 3화음으로 바뀐다</button>
+        <button class="opt">LP 잡음이 사라진다</button>
+      </div><div class="quiz-exp">스윙 비율은 짝의 앞 음이 차지하는 몫이다. 0.5이면 두 음이 똑같이 나뉘어 곧은 박이 되고, 0.6이면 둘째 음이 늦게 와서 흔들리는 느낌이 난다.</div></div>
+      <div class="quiz-q"><p>60 BPM, 4/4박자에서 화음 하나가 2마디씩 이어진다. 화음 하나는 몇 초인가?</p><div class="opts">
+        <button class="opt">2초</button><button class="opt">4초</button><button class="opt" data-correct>8초</button><button class="opt">16초</button>
+      </div><div class="quiz-exp">\(2 \cdot 4 \cdot 60/60 = 8\)초. 화성 리듬이 이렇게 느리면 음악이 흐르기보다 머문다고 느껴진다.</div></div>
+      <div class="quiz-q"><p>듀티 25% 펄스파의 배음 중 크기가 0인 것은?</p><div class="opts">
+        <button class="opt">모든 짝수 배음</button><button class="opt" data-correct>4·8·12…번째 배음</button><button class="opt">3·6·9…번째 배음</button><button class="opt">없다</button>
+      </div><div class="quiz-exp">크기는 \(|\sin(k\pi/4)|/k\)에 비례하므로 \(k\)가 4의 배수일 때 0이다. 짝수 배음이 모두 빠지는 것은 듀티 50%(사각파)다.</div></div>
+      <div class="quiz-q"><p>채널이 넷뿐인 칩에서 선율·베이스·드럼과 함께 C–E–G 화음까지 들려주려면?</p><div class="opts">
+        <button class="opt">화음음 셋을 한 채널에서 동시에 낸다</button>
+        <button class="opt" data-correct>한 채널에서 화음음을 아주 빠르게 번갈아(아르페지오) 낸다</button>
+        <button class="opt">잔향을 길게 걸어 음을 겹친다</button>
+        <button class="opt">불가능하다</button>
+      </div><div class="quiz-exp">한 채널은 한 번에 한 음만 낸다. 32분음표처럼 빠르게 화음음을 돌리면 귀는 이것을 떨리는 화음으로 듣는다. 칩튠의 독특한 음색이 바로 이 제약에서 나온다.</div></div>
+      <div class="quiz-q"><p>하우스에서 패드가 박마다 '숨 쉬듯' 출렁이는 효과의 정체는?</p><div class="opts">
+        <button class="opt">패드 자체의 트레몰로</button>
+        <button class="opt">잔향의 반사음</button>
+        <button class="opt" data-correct>킥이 칠 때마다 패드·베이스의 이득을 잠깐 눌렀다 놓는 사이드체인 펌핑</button>
+        <button class="opt">스윙 때문에 생기는 착시</button>
+      </div><div class="quiz-exp">원래는 킥 신호로 압축기를 걸어 다른 트랙을 누르는 사이드체인 압축에서 생긴 효과다. 누르는 깊이와 되살아나는 시간이 출렁임의 모양을 정한다.</div></div>
+    </div>
+  </section>
+</main>
+<script>
+/* ------------------------------------------------------------ 공통: 한 번에 재생기 하나만 */
+const GS = { cur: null, play(pl) { if (GS.cur && GS.cur !== pl && GS.cur.running) GS.cur.stop(); GS.cur = pl; } };
+const gsPatch = (k) => (GN.PATCHES[k] || { name: k }).name;
+const gsCard = (el, items) => { document.getElementById(el).innerHTML = items.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join(""); };
+function gsFx(G) {
+  const r = G.fx.reverb || {}, d = G.fx.delay || {}, l = G.fx.lofi || {};
+  const lofi = [];
+  if (l.wobble) lofi.push("테이프 흔들림 " + l.wobble);
+  if (l.drive) lofi.push("포화 " + l.drive);
+  if (l.lp && l.lp < 19000) lofi.push("고역 " + (l.lp / 1000).toFixed(1) + " kHz");
+  return [["잔향", (r.time || 0).toFixed(1) + "초 · " + (r.mix || 0).toFixed(2)], ["딜레이", d.mix ? (d.beats || 0.75) + "박 · 되먹임 " + (d.fb || 0).toFixed(2) + " · " + d.mix.toFixed(2) : "없음"], ["버스 처리", lofi.join(", ") || "없음"]];
+}
+
+/* ------------------------------------------------------------ 1. 장르 갈아타기 */
+(function () {
+  let genre = "lofi", seed = 9, B = null;
+  const roll = GN.roll("#gs-sw-roll", { live: true, bars: 4, aspect: 0.36, minHeight: 200 });
+  function make() {
+    B = GN.band(genre, { seed, energy: 0.85 });
+    const G = B.recipe, dt = B.tracks.find((t) => t.role === "drums"), D = dt ? GN.DRUMS[dt.style] : null, tex = B.tracks.find((t) => t.role === "texture");
+    gsCard("gs-sw-card", [
+      ["템포", `${G.bpm[0]}–${G.bpm[1]} BPM → ${B.bpm}`],
+      ["스윙", G.swing > 0.505 ? `${G.swing.toFixed(2)} (${G.swingUnit === 0.25 ? "16분음표" : "8분음표"})` : "없음(곧은 박)"],
+      ["조 · 선법", `${B.key.name} (후보: ${G.modes.map((m) => GN.MODES[m].name).join("·")})`],
+      ["진행", `${(GN.PROGS[B.progKey] || {}).name || "직접"} · ${B.romans.join("–")}`],
+      ["화음 길이", B.chordBars + "마디"],
+      ["드럼", D ? `${D.name} · ${GN.KITS[dt.kit || D.kit || G.kit] || G.kit} 키트` : "없음"],
+      ["편성", B.tracks.filter((t) => t.inst).map((t) => `${t.name}(${gsPatch(t.inst)})`).join(", ") + (tex ? ` + ${GN.TEXTURES[tex.kind].name}` : "")],
+      ...gsFx(G),
+      ["펌핑", G.pump ? "깊이 " + G.pump : "없음"],
+    ]);
+  }
+  GN.pick("#gs-sw-genre", GN.GENRE_KEYS, { sel: genre, onChange: (g) => { genre = g; make(); } });
+  GN.seedUI("#gs-sw-seed", "#gs-sw-dice", (v) => { seed = v; make(); });
+  const lv = GN.live(() => B, {
+    onGenerate: (bar, evs) => roll.push(bar, evs, B.chordAt(bar).name),
+    onFrame: (p) => roll.at(p.pos),
+    onStart: () => GN.btn("#gs-sw-play", true), onStop: () => { GN.btn("#gs-sw-play", false); roll.clear(); },
+  });
+  document.getElementById("gs-sw-play").addEventListener("click", () => { MB.ctx(); GS.play(lv); lv.toggle(); });
+  make();
+})();
+
+/* ------------------------------------------------------------ 2. 로파이 재료 빼 보기 */
+(function () {
+  const seed = 72, probe = GN.band("lofi", { seed });
+  const triad = (rn) => rn.replace(/(maj9|maj7|9|7)$/, "");
+  const ING = [["gs-lf-swing", "swing"], ["gs-lf-7th", "seventh"], ["gs-lf-wob", "wobble"], ["gs-lf-lp", "lp"], ["gs-lf-vinyl", "vinyl"], ["gs-lf-kit", "kit"], ["gs-lf-trem", "trem"]];
+  const ing = {}; ING.forEach(([, k]) => { ing[k] = true; });
+  let B = null, quiet = false;
+  const roll = GN.roll("#gs-lf-roll", { live: true, bars: 4, aspect: 0.5, minHeight: 210 });
+  function make() {
+    if (quiet) return;
+    const prog = ing.seventh ? probe.romans : probe.romans.map(triad);
+    B = GN.band("lofi", {
+      seed, energy: 0.85, root: probe.root, mode: probe.mode, bpm: probe.bpm, prog,
+      swing: ing.swing ? 0.6 : 0.5,
+      lofi: { wobble: ing.wobble ? 0.8 : 0, lp: ing.lp ? 5200 : 20000, hp: ing.lp ? 55 : 20, drive: ing.lp ? 0.25 : 0 },
+      layers: { tex: ing.vinyl },
+      trackPatch: { drums: { kit: ing.kit ? "lofi" : "std", gain: ing.kit ? 0.62 : 0.5 }, keys: { opts: ing.trem ? { trem: { rate: 4.2, depth: 0.22 } } : {} } },
+    });
+    MB.stat("gs-lf-n", Object.values(ing).filter(Boolean).length + " / 7");
+    MB.stat("gs-lf-prog", B.chordNames().join(" – "));
+    MB.stat("gs-lf-what", `${B.key.name} · ${B.bpm} BPM`);
+  }
+  const setters = ING.map(([id, k]) => MB.check(id, (v) => { ing[k] = v; make(); }));
+  const all = (v) => { quiet = true; setters.forEach((s) => s.set(v)); quiet = false; make(); };
+  document.getElementById("gs-lf-all").addEventListener("click", () => all(true));
+  document.getElementById("gs-lf-none").addEventListener("click", () => all(false));
+  const lv = GN.live(() => B, {
+    onGenerate: (bar, evs) => roll.push(bar, evs, B.chordAt(bar).name),
+    onFrame: (p) => roll.at(p.pos),
+    onStart: () => GN.btn("#gs-lf-play", true), onStop: () => { GN.btn("#gs-lf-play", false); roll.clear(); },
+  });
+  document.getElementById("gs-lf-play").addEventListener("click", () => { MB.ctx(); GS.play(lv); lv.toggle(); });
+  make();
+})();
+
+/* ------------------------------------------------------------ 3. 앰비언트의 느림 */
+(function () {
+  const seed = 3, probe = GN.band("ambient", { seed });
+  let cb = 2, rt = 5.5, dens = 0.35, wind = true, W = null;
+  const roll = GN.roll("#gs-am-roll", { live: true, bars: 4, aspect: 0.5, minHeight: 210 });
+  function bells(B, bar) {
+    const r = GN.rng(seed).fork("bell:" + bar), ch = B.chordAt(bar), K = B.key, pent = [0, 2, 4, 7, 9].map((x) => (K.root + x) % 12), pool = [];
+    for (let m = 72; m <= 91; m++) if (K.has(m) && (pent.includes(m % 12) || ch.pcs.includes(m % 12))) pool.push(m);
+    const out = [];
+    for (let i = 0; i < 8; i++) if (r.chance(dens * 0.28)) out.push({ t: i * 0.5, d: r.pick([2, 3, 4]), m: r.pick(pool), vel: 0.4 + 0.2 * r(), inst: "bell", track: "bell", role: "melody" });
+    return out;
+  }
+  function make() {
+    const B = GN.band("ambient", { seed, energy: 0.7, root: probe.root, mode: probe.mode, prog: probe.progKey, bpm: probe.bpm, chordBars: cb, reverb: { time: rt }, layers: { tex: wind } });
+    W = Object.create(B);
+    W.bar = (bar, info) => B.bar(bar, info).filter((e) => e.track !== "bell").concat(bells(B, bar));
+    MB.stat("gs-am-ct", (cb * 4 * 60 / B.bpm).toFixed(1) + "초 (" + cb + "마디 · " + B.bpm + " BPM)");
+    MB.stat("gs-am-bn", (dens * 8 * 0.28).toFixed(2) + "개");
+    MB.stat("gs-am-key", B.key.name + " · " + B.chordNames().join(" – "));
+  }
+  MB.seg("gs-am-cb", (v) => { cb = +v; make(); });
+  MB.range("gs-am-rt", (v) => v.toFixed(1) + "초", (v) => { rt = v; make(); });
+  MB.range("gs-am-bd", (v) => v.toFixed(2), (v) => { dens = v; make(); });
+  MB.check("gs-am-wind", (v) => { wind = v; make(); });
+  const lv = GN.live(() => W, {
+    onGenerate: (bar, evs) => roll.push(bar, evs, W.chordAt(bar).name),
+    onFrame: (p) => roll.at(p.pos),
+    onStart: () => GN.btn("#gs-am-play", true), onStop: () => { GN.btn("#gs-am-play", false); roll.clear(); },
+  });
+  document.getElementById("gs-am-play").addEventListener("click", () => { MB.ctx(); GS.play(lv); lv.toggle(); });
+  make();
+})();
+
+/* ------------------------------------------------------------ 4. 신스웨이브의 재료 */
+(function () {
+  const seed = 84, probe = GN.band("synthwave", { seed });
+  let oct = true, rate = 0.25, lead = true, drive = 0.15, B = null;
+  const roll = GN.roll("#gs-sy-roll", { live: true, bars: 4, aspect: 0.5, minHeight: 210 });
+  function make() {
+    B = GN.band("synthwave", { seed, energy: 0.85, root: probe.root, mode: probe.mode, prog: probe.progKey, bpm: probe.bpm,
+      lofi: { drive }, layers: { lead }, trackPatch: { bass: { style: oct ? "octave" : "root8" }, arp: { rate } } });
+    MB.stat("gs-sy-what", `${B.key.name} · ${B.bpm} BPM · ${B.chordNames().join(" – ")}`);
+    MB.stat("gs-sy-n", B.bar(0).filter((e) => e.m != null).length + "개(첫 마디)");
+  }
+  MB.check("gs-sy-oct", (v) => { oct = v; make(); });
+  MB.seg("gs-sy-rate", (v) => { rate = +v; make(); });
+  MB.check("gs-sy-lead", (v) => { lead = v; make(); });
+  MB.range("gs-sy-dr", (v) => v.toFixed(2), (v) => { drive = v; make(); });
+  const lv = GN.live(() => B, {
+    onGenerate: (bar, evs) => roll.push(bar, evs, B.chordAt(bar).name),
+    onFrame: (p) => roll.at(p.pos),
+    onStart: () => GN.btn("#gs-sy-play", true), onStop: () => { GN.btn("#gs-sy-play", false); roll.clear(); },
+  });
+  document.getElementById("gs-sy-play").addEventListener("click", () => { MB.ctx(); GS.play(lv); lv.toggle(); });
+  make();
+})();
+
+/* ------------------------------------------------------------ 5. 네 채널 칩튠 */
+(function () {
+  const CH = [{ id: "pulse1", name: "펄스 1 · 선율", role: "melody" }, { id: "pulse2", name: "펄스 2 · 화음", role: "comp" }, { id: "tri", name: "삼각파 · 베이스", role: "bass" }, { id: "noise", name: "잡음 · 드럼", role: "drums" }];
+  let seed = 1986, duty = "pulse25", arp = 32, chord = false, B = null, head = -1, lv = null;
+  const muted = [false, false, false, false], byBar = new Map();
+  function make() {
+    const patch = { pulse1: { inst: duty }, pulse2: chord ? { style: "pad" } : arp === 32 ? { style: "chipArp" } : { style: "arpUp", rate: 0.25 } };
+    B = GN.band("chiptune", { seed, energy: 0.85, trackPatch: patch });
+    MB.stat("gs-cp-what", `${B.key.name} · ${B.bpm} BPM · ${B.chordNames().join(" – ")}`);
+    poly(B.bar(0));
+  }
+  function poly(evs) {
+    const pts = [];
+    evs.forEach((e) => {
+      const ci = CH.findIndex((c) => c.id === e.track); if (ci < 0 || muted[ci] || e.drum) return;
+      const d = (e.d || 0.25) * (e.legato != null ? e.legato : 0.92);
+      pts.push([e.t || 0, 1], [(e.t || 0) + d, -1]);
+    });
+    // 잡음 채널은 한 번에 소리 하나: 같은 순간의 킥·햇은 한 번으로, 다음 타격까지(최대 0.12박) 차지한다
+    if (!muted[3]) {
+      const ts = [...new Set(evs.filter((e) => e.drum).map((e) => +(e.t || 0).toFixed(4)))].sort((x, y) => x - y);
+      ts.forEach((t, i) => pts.push([t, 1], [Math.min(t + 0.12, i + 1 < ts.length ? ts[i + 1] : Infinity), -1]));
+    }
+    pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    let c = 0, mx = 0; pts.forEach(([, k]) => { c += k; if (c > mx) mx = c; });
+    MB.stat("gs-cp-poly", mx + "개" + (mx > 4 ? " — 칩 한도(4)를 넘음" : " (칩 한도 4)"));
+  }
+  function draw(ctx, w, h) {
+    const P = MB.palette(), lw = w < 480 ? 74 : 104, lh = (h - 10) / 4, bpb = 4, Wd = 2 * bpb;
+    const right = (head >= 0 ? head : 0) * bpb + Wd * 0.3, left = right - Wd, X = (b) => lw + ((b - left) / Wd) * (w - lw - 6);
+    const vis = []; byBar.forEach((arr, bar) => arr.forEach((e) => { const t = bar * bpb + (e.t || 0); if (t + (e.d || 0.1) >= left && t <= right) vis.push(Object.assign({}, e, { t })); }));
+    CH.forEach((c, i) => {
+      const y0 = 5 + i * lh, col = GN.color(c.role), evs = vis.filter((e) => e.track === c.id);
+      ctx.fillStyle = i % 2 ? P.surface : P.bg; ctx.fillRect(lw, y0, w - lw, lh);
+      ctx.fillStyle = muted[i] ? P.faint : P.text; ctx.font = (w < 480 ? "11px " : "12px ") + getComputedStyle(document.body).getPropertyValue("--font"); ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      ctx.fillText(c.name, 4, y0 + lh / 2);
+      ctx.globalAlpha = muted[i] ? 0.2 : 0.85; ctx.fillStyle = col;
+      if (c.id === "noise") evs.forEach((e) => { const hh = e.drum === "kick" ? lh * 0.7 : e.drum === "snare" ? lh * 0.5 : lh * 0.28; ctx.fillRect(X(e.t) - 1, y0 + (lh - hh) / 2, 3, hh); });
+      else {
+        const ms = evs.map((e) => e.m), lo = ms.length ? Math.min(...ms) - 1 : 50, hi = ms.length ? Math.max(...ms) + 1 : 70, sp = Math.max(6, hi - lo);
+        evs.forEach((e) => { const x0 = X(e.t), x1 = X(e.t + (e.d || 0.25)), y = y0 + 4 + (1 - (e.m - lo) / sp) * (lh - 10); ctx.fillRect(x0, y, Math.max(1.5, x1 - x0 - 0.5), 3); });
+      }
+      ctx.globalAlpha = 1;
+    });
+    for (let b = Math.ceil(left); b <= right; b++) if (b % bpb === 0) { ctx.strokeStyle = P.grid; ctx.beginPath(); ctx.moveTo(X(b), 3); ctx.lineTo(X(b), h - 3); ctx.stroke(); }
+    if (head >= 0) { const x = X(head * bpb); ctx.strokeStyle = P.accent; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, 2); ctx.lineTo(x, h - 2); ctx.stroke(); }
+    if (!byBar.size) { ctx.fillStyle = P.faint; ctx.textAlign = "center"; ctx.fillText("재생하면 네 채널이 따로 그려집니다", lw + (w - lw) / 2, h / 2); }
+  }
+  const view = MB.canvas("#gs-cp-cv", draw, { aspect: 0.5, minHeight: 210, maxHeight: 300 });
+  MB.seg("gs-cp-duty", (v) => { duty = v; make(); });
+  MB.seg("gs-cp-arp", (v) => { arp = +v; make(); });
+  MB.check("gs-cp-chord", (v) => { chord = v; make(); });
+  CH.forEach((c, i) => MB.check("gs-cp-m" + i, (v) => { muted[i] = !v; if (lv) lv.mix(c.id, { mute: !v }); view.redraw(); }));
+  GN.seedUI("#gs-cp-seed", "#gs-cp-dice", (v) => { seed = v; make(); });
+  lv = GN.live(() => B, {
+    onGenerate: (bar, evs) => { byBar.set(bar, evs.filter((e) => !e.fn)); [...byBar.keys()].forEach((k) => { if (k < bar - 4) byBar.delete(k); }); },
+    onBar: (bar, evs) => poly(evs),
+    onFrame: (p) => { head = p.pos; view.redraw(); },
+    onStart: () => GN.btn("#gs-cp-play", true), onStop: () => { GN.btn("#gs-cp-play", false); head = -1; byBar.clear(); view.redraw(); },
+  });
+  document.getElementById("gs-cp-play").addEventListener("click", () => { MB.ctx(); GS.play(lv); CH.forEach((c, i) => lv.mix(c.id, { mute: muted[i] })); lv.toggle(); });
+  make();
+})();
+
+/* ------------------------------------------------------------ 6. 사이드체인 펌핑 */
+(function () {
+  const seed = 124;
+  let depth = 0.55, rel = 0.32, on = true, W = null;
+  const B = GN.band("house", { seed, energy: 0.85, pump: 0 });
+  const ducked = B.tracks.filter((t) => t.duck).map((t) => t.id);
+  const eff = () => (on ? depth : 0);
+  function duck(bus, when) {
+    const d = eff(); if (!bus || !(d > 0)) return null;
+    ducked.forEach((id) => { const g = bus.track(id).duck.gain; g.setTargetAtTime(1 - d, when, 0.006); g.setTargetAtTime(1, when + 0.04, rel / 3); });
+    return null;
+  }
+  W = Object.create(B);
+  W.bar = (bar, info) => { const evs = B.bar(bar, info); evs.filter((e) => e.drum === "kick").forEach((k) => evs.push({ t: k.t, track: "fx", fn: (when, ctx, dest, spb, bus) => duck(bus, when) })); return evs; };
+  const spb = 60 / B.bpm;
+  function g(t) { const d = eff(), ta = 0.006, th = 0.04, tr = rel / 3; if (t < th) return 1 - d * (1 - Math.exp(-t / ta)); const gh = 1 - d * (1 - Math.exp(-th / ta)); return 1 - (1 - gh) * Math.exp(-(t - th) / tr); }
+  function draw(ctx, w, h) {
+    const P = MB.palette(), T = spb * 1.25, c = MB.chart(ctx, null, { x: [0, T], y: [0, 1.05], xLabel: "킥 뒤 시간(초)", yLabel: "이득", series: [{ data: [...Array(241)].map((_, i) => { const t = (i / 240) * T; return [t, t < spb ? g(t) : g(t - spb)]; }), color: P.accent, width: 2.6, fill: P.accent + "22" }], vlines: [{ x: 0, color: GN.color("drums"), label: "킥", dash: [] }, { x: spb, color: GN.color("drums"), label: "다음 킥", dash: [] }], hlines: [{ y: 1, color: P.faint }] });
+    return c;
+  }
+  const view = MB.canvas("#gs-hs-cv", draw, { aspect: 0.62, minHeight: 230, maxHeight: 320 });
+  function update() {
+    MB.stat("gs-hs-db", eff() > 0 ? (20 * Math.log10(1 - eff() * (1 - Math.exp(-0.04 / 0.006)))).toFixed(1) + " dB" : "0 dB(펌핑 없음)");
+    MB.stat("gs-hs-gap", (spb * 1000).toFixed(0) + " ms (" + B.bpm + " BPM)");
+    MB.stat("gs-hs-tr", B.tracks.filter((t) => t.duck).map((t) => t.name).join(" · "));
+    view.redraw();
+  }
+  MB.range("gs-hs-d", (v) => v.toFixed(2), (v) => { depth = v; update(); });
+  MB.range("gs-hs-r", (v) => Math.round(v * 1000) + " ms", (v) => { rel = v; update(); });
+  document.getElementById("gs-hs-ab").addEventListener("click", (e) => { on = !on; e.currentTarget.textContent = on ? "펌핑 켬 ↔ 끔" : "펌핑 꺼짐 ↔ 켬"; update(); });
+  const lv = GN.live(() => W, { onStart: () => GN.btn("#gs-hs-play", true), onStop: () => GN.btn("#gs-hs-play", false) });
+  document.getElementById("gs-hs-play").addEventListener("click", () => { MB.ctx(); GS.play(lv); lv.toggle(); });
+  update();
+})();
+
+/* ------------------------------------------------------------ 7. 두 장르 섞기 */
+(function () {
+  let A = "lofi", Bk = "chiptune", m = 0.5, seed = 5, band = null;
+  const selA = document.getElementById("gs-bl-a"), selB = document.getElementById("gs-bl-b");
+  const opts = (sel) => GN.GENRE_KEYS.map((k) => `<option value="${k}"${k === sel ? " selected" : ""}>${GN.GENRES[k].name}</option>`).join("");
+  selA.innerHTML = opts(A); selB.innerHTML = opts(Bk);
+  const roll = GN.roll("#gs-bl-roll", { live: true, bars: 4, aspect: 0.36, minHeight: 200 });
+  const ROLES = ["drums", "bass", "comp", "pad", "arp", "melody", "texture"];
+  function blend() {
+    const GA = GN.GENRES[A], GB = GN.GENRES[Bk], dom = m < 0.5 ? GA : GB, L = (a, b) => a + (b - a) * m, LG = (a, b) => Math.exp(L(Math.log(a), Math.log(b)));
+    const rA = GA.fx.reverb || {}, rB = GB.fx.reverb || {}, dA = GA.fx.delay || {}, dB = GB.fx.delay || {}, lA = GA.fx.lofi || {}, lB = GB.fx.lofi || {};
+    const tracks = [], from = {}, ids = new Set(), R = GN.rng(seed);
+    let kit = dom.kit;
+    ROLES.forEach((role) => {
+      const hasA = GA.tracks.some((t) => t.role === role), hasB = GB.tracks.some((t) => t.role === role);
+      if (!hasA && !hasB) return;
+      const G = !hasA ? GB : !hasB ? GA : R.fork("blend:" + role)() < m ? GB : GA;
+      from[role] = G === GA ? GA.name : GB.name;
+      if (role === "drums") kit = G.kit;
+      G.tracks.filter((t) => t.role === role).forEach((t) => { let id = t.id; while (ids.has(id)) id += "2"; ids.add(id); tracks.push(Object.assign({}, t, { id, kit: role === "drums" ? t.kit || G.kit : t.kit })); });
+    });
+    return {
+      key: "blend", name: `${GA.name} × ${GB.name}`, en: "Blend", desc: "두 레시피를 섞은 레시피",
+      bpm: [Math.round(L(GA.bpm[0], GB.bpm[0])), Math.round(L(GA.bpm[1], GB.bpm[1]))], gain: L(GA.gain || 0.85, GB.gain || 0.85),
+      swing: L(GA.swing, GB.swing), swingUnit: dom.swingUnit, modes: dom.modes, roots: dom.roots, progs: dom.progs, chordBars: dom.chordBars, kit, pump: L(GA.pump || 0, GB.pump || 0),
+      fx: {
+        reverb: { time: +L(rA.time || 1, rB.time || 1).toFixed(2), mix: L(rA.mix || 0, rB.mix || 0), damp: L(rA.damp != null ? rA.damp : 0.5, rB.damp != null ? rB.damp : 0.5), pre: L(rA.pre || 0.015, rB.pre || 0.015) },
+        delay: { beats: (dom.fx.delay || {}).beats || 0.75, fb: L(dA.fb || 0, dB.fb || 0), mix: L(dA.mix || 0, dB.mix || 0), lp: LG(dA.lp || 3800, dB.lp || 3800) },
+        lofi: { wobble: L(lA.wobble || 0, lB.wobble || 0), drive: L(lA.drive || 0, lB.drive || 0), lp: LG(lA.lp || 20000, lB.lp || 20000), hp: LG(lA.hp || 20, lB.hp || 20) },
+      },
+      tracks, from,
+    };
+  }
+  function make() {
+    const R = blend();
+    band = GN.band(R, { seed, energy: 0.85 });
+    gsCard("gs-bl-card", [
+      ["레시피", R.name + " · m = " + m.toFixed(2)],
+      ["템포", `${R.bpm[0]}–${R.bpm[1]} BPM → ${band.bpm}`],
+      ["스윙", R.swing > 0.505 ? R.swing.toFixed(2) : "없음"],
+      ["조 · 진행", `${band.key.name} · ${band.romans.join("–")}`],
+      ["잔향", R.fx.reverb.time.toFixed(1) + "초 · " + R.fx.reverb.mix.toFixed(2)],
+      ["버스 처리", `흔들림 ${R.fx.lofi.wobble.toFixed(2)} · 포화 ${R.fx.lofi.drive.toFixed(2)} · 고역 ${(R.fx.lofi.lp / 1000).toFixed(1)} kHz`],
+      ["펌핑", R.pump > 0.01 ? R.pump.toFixed(2) : "없음"],
+      ...Object.entries(R.from).map(([role, g]) => [GN.ROLES[role].name + "의 출신", g]),
+    ]);
+  }
+  selA.addEventListener("change", () => { A = selA.value; make(); });
+  selB.addEventListener("change", () => { Bk = selB.value; make(); });
+  MB.range("gs-bl-m", (v) => v.toFixed(2), (v) => { m = v; make(); });
+  GN.seedUI("#gs-bl-seed", "#gs-bl-dice", (v) => { seed = v; make(); });
+  const lv = GN.live(() => band, {
+    onGenerate: (bar, evs) => roll.push(bar, evs, band.chordAt(bar).name),
+    onFrame: (p) => roll.at(p.pos),
+    onStart: () => GN.btn("#gs-bl-play", true), onStop: () => { GN.btn("#gs-bl-play", false); roll.clear(); },
+  });
+  document.getElementById("gs-bl-play").addEventListener("click", () => { MB.ctx(); GS.play(lv); lv.toggle(); });
+  make();
+})();
+</script>
+</body>
+</html>

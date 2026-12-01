@@ -1,0 +1,560 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<title>레이어와 곡 구조 · GenBook</title>
+<meta name="description" content="생성기 여러 개가 한 곡이 되려면 편곡이 필요하다. 드럼·베이스·반주·선율·소리 풍경의 역할, 에너지 하나로 켜지고 꺼지는 레이어, 인트로–A–B–아웃트로와 전환 신호, 반복과 변화의 균형을 직접 짓고 듣고, 한 곡을 WAV와 MIDI로 내보낸다.">
+<link rel="stylesheet" href="../css/style.css">
+<link rel="stylesheet" href="../css/gen.css">
+<script src="../js/common.js"></script>
+<script src="../js/gen.js"></script>
+<style>
+  .ar-wide { overflow-x: auto; }
+  .ar-wide svg { min-width: 680px; }
+  .ar-prog { height: 6px; border-radius: 3px; background: var(--surface); overflow: hidden; margin: 0 12px 10px; }
+  .ar-prog i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s linear; }
+  .ar-sec-e { display: grid; gap: 6px; padding: 8px 12px 12px; background: var(--canvas-bg); font-size: 13px; color: var(--text-dim); }
+  .ar-sec-e b { color: var(--text); }
+  .ar-chk { display: grid; gap: 6px; }
+</style>
+<!-- Cloudflare Web Analytics -->
+<!-- End Cloudflare Web Analytics -->
+<link rel="stylesheet" href="../../shared/css/book-shell.css">
+<script defer src="../../shared/js/book-shell.js" data-book="generative"></script>
+</head>
+<body data-chapter="arrange">
+<main class="chapter">
+  <header class="chapter-hero">
+    <div class="eyebrow">Chapter 08</div>
+    <h1>레이어와 곡 구조</h1>
+    <p class="lead">1부에서 만든 생성기는 저마다 한 가지 일만 합니다. 드럼 생성기는 박을 짓고, 진행 생성기는 화음을 고르고, 선율 생성기는 노래를 만듭니다. 이 부품을 한꺼번에 틀면 소리는 나지만 아직 '곡'은 아닙니다. 곡이 되려면 <b>누가 언제 들어오고 언제 빠질지, 몇 마디마다 무엇이 바뀔지</b>를 정해야 합니다. 이것이 편곡<span class="en">(Arrangement)</span>입니다. 이 장에서는 각 부품을 역할로 나누고, <b>에너지</b>라는 손잡이 하나로 레이어를 켜고 끄고, 인트로에서 아웃트로까지 형식을 세우고, 반복과 변화의 균형을 숫자로 재어 본 뒤, 완성한 곡을 WAV와 MIDI 파일로 내보냅니다.</p>
+    <ul class="objectives">
+      <li>드럼·베이스·반주·패드·아르페지오·선율·소리 풍경이 각각 <b>시간·뿌리·색·접착·움직임·얼굴·공기</b>를 맡는다는 것을 구분한다.</li>
+      <li>에너지 하나로 레이어 수·드럼 밀도·세기가 함께 움직이게 하는 <b>문턱</b> 설계를 안다.</li>
+      <li>인트로–A–B–A′–아웃트로 같은 <b>형식</b>과 4·8마디 단위, 필인·라이저·크래시 같은 <b>전환 신호</b>를 이해한다.</li>
+      <li>반복은 친숙함을, 변화는 신선함을 만든다는 균형을 <b>새로움 지표</b>로 재어 본다.</li>
+      <li>곡 길이와 파일 크기를 계산하고, 한 곡을 <b>WAV</b>(소리)와 <b>MIDI</b>(음표)로 내보낸다.</li>
+    </ul>
+  </header>
+
+  <!-- =============================================================== 1 -->
+  <section id="roles">
+    <h2>역할로 나누기</h2>
+    <p>밴드와 오케스트라가 그렇듯, 배경음악의 각 트랙에는 맡은 일이 있습니다. 하나의 트랙이 모든 일을 하려 하면 소리가 붐비고, 아무도 맡지 않은 일이 있으면 곡에 구멍이 납니다. 역할은 대개 두 가지 축으로 갈립니다. <b>음역</b>(어느 주파수 대역에 사는가)과 <b>리듬 밀도</b>(얼마나 자주 소리를 내는가)입니다.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>역할</th><th>맡은 일</th><th>음역</th><th>리듬</th><th>이 책의 생성기</th></tr></thead>
+      <tbody>
+        <tr><td class="r-drum"><b>드럼</b></td><td>시간의 격자. 박과 마디를 알린다</td><td>킥은 낮게, 하이햇은 아주 높게(음높이 없음)</td><td>촘촘함</td><td><code>GN.drumBar</code></td></tr>
+        <tr><td class="r-bass"><b>베이스</b></td><td>화음의 뿌리. 맨 아래 음이 화음의 자리를 정한다</td><td>약 40–250 Hz</td><td>성김~중간</td><td><code>GN.bassBar</code></td></tr>
+        <tr><td class="r-comp"><b>반주</b></td><td>화음의 색과 리듬(건반·스탭)</td><td>중역(약 200 Hz–1 kHz)</td><td>중간</td><td><code>GN.compBar</code></td></tr>
+        <tr><td class="r-pad"><b>패드</b></td><td>화음을 길게 이어 붙이는 접착제</td><td>중역에 넓게</td><td>아주 성김(길게)</td><td><code>compBar("pad")</code></td></tr>
+        <tr><td class="r-arp"><b>아르페지오</b></td><td>움직임과 추진력</td><td>중고역</td><td>매우 촘촘(16분음)</td><td><code>compBar("arpUp")</code></td></tr>
+        <tr><td class="r-mel"><b>선율</b></td><td>곡의 얼굴. 사람들이 기억하는 부분</td><td>고역(대략 C5 근처)</td><td>중간</td><td>동기 엔진(<a href="melody.html">5장</a>)</td></tr>
+        <tr><td class="r-tex"><b>소리 풍경</b></td><td>공기와 장소감</td><td>넓은 대역의 잡음</td><td>끊김 없음</td><td><code>GN.texture</code></td></tr>
+      </tbody>
+    </table></div>
+    <figure class="diagram">
+      <svg viewBox="0 0 800 330" role="img" aria-label="역할마다 차지하는 음역과 리듬 밀도의 자리">
+        <rect x="70" y="20" width="700" height="260" rx="10" class="f-surface"/>
+        <path d="M70 280 H 770 M70 280 V 20" class="s-axis" fill="none"/>
+        <text x="420" y="310" text-anchor="middle" class="t-dim">리듬 밀도: 성김 → 촘촘</text>
+        <text x="30" y="150" text-anchor="middle" class="t-dim" transform="rotate(-90 30 150)">음역: 낮음 → 높음</text>
+        <rect x="560" y="40" width="190" height="220" rx="16" fill="var(--gn-drum)" opacity=".16"/>
+        <text x="655" y="64" text-anchor="middle" class="t" style="fill:var(--gn-drum)">드럼(위아래로 넓게)</text>
+        <ellipse cx="300" cy="235" rx="120" ry="26" fill="var(--gn-bass)" opacity=".35"/><text x="300" y="240" text-anchor="middle" class="t" style="fill:var(--gn-bass)">베이스</text>
+        <ellipse cx="170" cy="160" rx="95" ry="34" fill="var(--gn-pad)" opacity=".32"/><text x="170" y="165" text-anchor="middle" class="t" style="fill:var(--gn-pad)">패드</text>
+        <ellipse cx="380" cy="160" rx="85" ry="28" fill="var(--gn-comp)" opacity=".34"/><text x="380" y="165" text-anchor="middle" class="t" style="fill:var(--gn-comp)">반주</text>
+        <ellipse cx="560" cy="120" rx="75" ry="24" fill="var(--gn-arp)" opacity=".34"/><text x="560" y="125" text-anchor="middle" class="t" style="fill:var(--gn-arp)">아르페지오</text>
+        <ellipse cx="350" cy="75" rx="110" ry="26" fill="var(--gn-mel)" opacity=".34"/><text x="350" y="80" text-anchor="middle" class="t" style="fill:var(--gn-mel)">선율</text>
+        <rect x="80" y="30" width="34" height="240" rx="10" fill="var(--gn-tex)" opacity=".28"/><text x="97" y="150" text-anchor="middle" class="t" style="fill:var(--gn-tex)" transform="rotate(-90 97 150)">소리 풍경(연속)</text>
+      </svg>
+      <figcaption><b>그림 8-1.</b> 역할의 자리. 같은 자리에 두 트랙이 겹치면 서로를 가리고(마스킹), 자리가 비면 곡이 허전하게 들립니다. 좋은 편곡은 이 평면을 고르게 채웁니다.</figcaption>
+    </figure>
+    <p>같은 칸에 두 트랙이 들어가면 서로를 가립니다. 반주와 선율이 같은 음역에서 같은 리듬으로 움직이면 선율이 묻히고, 베이스와 패드의 아래쪽이 겹치면 저음이 뭉칩니다. 오케스트라가 같은 문제를 어떻게 푸는지는 <a href="../../ensemble/chapters/texture.html">EnsembleBook 13장 텍스처와 역할</a>과 <a href="../../ensemble/chapters/balance.html">11장 마스킹과 균형</a>에 자세합니다. 아래 믹서로 각 층을 하나씩 켜고 꺼 보세요.</p>
+
+    <div class="sim" id="sim-ar-layers">
+      <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>레이어 해부</h3></div>
+      <div class="sim-body">
+        <div class="sim-view"><canvas id="ar-ly-roll"></canvas><div id="ar-ly-mix"></div></div>
+      </div>
+      <div class="sim-controls" style="padding:12px 16px">
+        <div class="ctrl" style="grid-column:1/-1"><span>장르</span><div id="ar-ly-genre"></div></div>
+        <div class="ctrl"><span>시드</span><div class="gn-seed"><input id="ar-ly-seed" value="808" aria-label="시드"><button class="btn gn-dice" id="ar-ly-dice" aria-label="새 시드">🎲</button></div></div>
+        <div class="btn-row"><button class="btn primary" id="ar-ly-play">▶ 재생</button></div>
+      </div>
+      <div class="sim-readout">
+        <div class="stat"><span class="k">들리는 층(뮤트·솔로 반영)</span><span class="v" id="ar-ly-aud">—</span></div>
+        <div class="stat"><span class="k">이번 마디에 음을 낸 층</span><span class="v" id="ar-ly-now">—</span></div>
+      </div>
+      <div class="sim-note"><b>M</b>은 그 층을 끄고, <b>S</b>는 그 층만 남깁니다(여러 개를 솔로로 둘 수도 있습니다). 막대는 각 층의 실시간 레벨입니다. 장르를 바꾸면 다음 마디부터 새 편성으로 연주하고, 같은 이름의 층(드럼·베이스·패드)은 뮤트·솔로 상태가 그대로 남습니다 · 에너지 0.9로 고정해 모든 층이 연주합니다.</div>
+    </div>
+    <div class="callout tip">
+      <p><b>들어 보기 · 하나씩 빼 보기.</b> 베이스만 끄면 화음이 공중에 뜨고, 드럼만 끄면 곡이 갑자기 느려진 것처럼 들립니다(템포는 그대로입니다). 선율을 솔로로 들으면 의외로 단순하고, 반주만 남기면 '노래방 반주'가 됩니다. 각 층은 혼자서는 심심하지만, 빠지면 바로 티가 납니다. 이 '빠지면 티 나는 정도'가 다음 절에서 레이어를 넣고 빼는 순서를 정하는 기준이 됩니다.</p>
+    </div>
+  </section>
+
+  <!-- =============================================================== 2 -->
+  <section id="energy">
+    <h2>에너지와 레이어</h2>
+    <p>영화 음악가와 게임 음악가는 곡의 세기를 흔히 <b>에너지</b>(또는 강도, <span class="en">Intensity</span>) 하나로 생각합니다. 조용한 장면은 0.2, 추격 장면은 0.9처럼요. 이 책의 엔진도 0에서 1 사이의 에너지 하나로 여러 손잡이를 한꺼번에 움직입니다.</p>
+    <ul>
+      <li><b>어떤 층이 연주할지</b> — 트랙마다 들어오는 <b>문턱</b> \(\theta_k\)가 있어서, 에너지가 문턱을 넘은 트랙만 연주합니다. 로파이 레시피에서는 건반·LP 잡음이 0, 베이스가 0.18, 드럼이 0.3, 선율이 0.5입니다.</li>
+      <li><b>드럼이 얼마나 촘촘할지</b> — 확률 그리드(<a href="rhythm.html">3장</a>)의 칸 확률에 배수를 곱합니다. 반드시 치는 칸(확률 1)은 그대로 두고, 고스트 노트처럼 확률이 낮은 칸만 에너지에 따라 늘었다 줄었다 합니다.</li>
+      <li><b>얼마나 세게</b> — 드럼·베이스·반주의 셈여림(벨로시티)도 에너지에 비례해 조금씩 커집니다. 선율은 에너지가 클수록 음표가 촘촘해집니다.</li>
+    </ul>
+    <div class="formula">
+      $$\text{트랙 } k \text{ 연주} \iff E \ge \theta_k, \qquad p'_{ij} = \min\!\big(1,\; p_{ij}\,(0.3 + 1.25E)\big) \quad (p_{ij} \lt 1)$$
+      <div class="where">\(E\)는 에너지, \(p_{ij}\)는 드럼 그리드에서 \(i\)번 악기가 \(j\)번째 16분음표 칸을 칠 확률입니다. \(E = 0.56\) 근처에서 배수가 1이 되어 그리드에 적힌 확률 그대로 치고, \(E = 1\)이면 1.55배, \(E = 0.3\)이면 0.68배가 됩니다. 계수는 이 책이 귀로 맞춘 값입니다.</div>
+    </div>
+    <p>이렇게 하면 '조금 더 신나게'라는 요구 하나가 레이어 추가·드럼 밀도·세기로 동시에 번역됩니다. 하나의 연속 파라미터가 여러 손잡이를 묶는 이 방법은 <a href="adaptive.html">11장</a>의 게임 음악에서 '긴장도'로 다시 등장합니다.</p>
+
+    <div class="sim" id="sim-ar-energy">
+      <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>에너지 손잡이 하나로</h3></div>
+      <div class="sim-body side">
+        <div class="sim-view"><canvas id="ar-en-cv"></canvas><canvas id="ar-en-roll"></canvas></div>
+        <div class="sim-controls">
+          <label class="ctrl"><span>에너지 E <output id="ar-en-e-out"></output></span><input type="range" id="ar-en-e" min="0" max="1" step="0.01" value="0.4"></label>
+          <div class="ctrl"><span>장르</span><div class="seg" id="ar-en-genre"><button data-value="lofi" class="on">로파이</button><button data-value="synthwave">신스웨이브</button><button data-value="house">하우스</button><button data-value="chiptune">칩튠</button></div></div>
+          <div class="btn-row"><button class="btn primary" id="ar-en-play">▶ 재생</button></div>
+        </div>
+      </div>
+      <div class="sim-readout">
+        <div class="stat"><span class="k">켜진 층</span><span class="v" id="ar-en-on">—</span></div>
+        <div class="stat"><span class="k">드럼 확률 배수</span><span class="v" id="ar-en-pm">—</span></div>
+        <div class="stat"><span class="k">세기 배수(드럼)</span><span class="v" id="ar-en-vm">—</span></div>
+        <div class="stat"><span class="k">선율 밀도 배수</span><span class="v" id="ar-en-dm">—</span></div>
+      </div>
+      <div class="sim-note">위 그림의 띠는 트랙마다 '연주하는 에너지 구간'(문턱 θ부터 1까지), 세로선이 지금의 에너지입니다. 아래 작은 그래프는 에너지에 따라 드럼 칸 확률 배수(실선)와 세기 배수(점선)가 어떻게 변하는지 보여 줍니다. 재생하면서 슬라이더를 천천히 올려 보세요. 다음 마디부터 층이 하나씩 들어옵니다.</div>
+    </div>
+  </section>
+
+  <!-- =============================================================== 3 -->
+  <section id="form">
+    <h2>곡의 형식과 전환</h2>
+    <p>사람의 귀는 음악을 덩어리로 기억합니다. 4마디가 모여 하나의 프레이즈가 되고, 프레이즈 두 개가 8마디 구간이 되고, 구간 몇 개가 곡이 됩니다. 대중음악과 배경음악은 대개 <b>4마디의 배수</b>로 움직이고, 구간마다 에너지가 다릅니다. 이 책의 엔진은 형식을 <code>[이름, 마디 수, 에너지]</code>의 목록으로 적습니다.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>형식</th><th>구간(마디·에너지)</th><th>마디</th></tr></thead>
+      <tbody>
+        <tr><td><b>16마디 맛보기</b> <code>tiny</code></td><td>A(8·0.55) → B(8·0.85)</td><td>16</td></tr>
+        <tr><td><b>짧은 곡</b> <code>short</code></td><td>인트로(4·0.3) → A(8·0.6) → B(8·0.9) → A′(8·0.65) → 아웃트로(4·0.22)</td><td>32</td></tr>
+        <tr><td><b>긴 곡</b> <code>long</code></td><td>인트로(8·0.25) → A(8·0.55) → B(8·0.8) → 브레이크(4·0.35) → B′(8·0.95) → A′(8·0.6) → 아웃트로(8·0.2)</td><td>52</td></tr>
+      </tbody>
+    </table></div>
+    <p>구간이 바뀌는 순간은 미리 알려 주어야 자연스럽습니다. 듣는 사람이 '이제 뭔가 온다'고 느끼게 하는 <b>전환 신호</b>가 세 가지 있습니다.</p>
+    <ul>
+      <li><b>필인</b><span class="en">(Fill-in)</span> — 구간의 마지막 마디 끝에서 드럼이 평소 패턴 대신 스네어나 탐을 몰아칩니다. 4마디마다 작은 필인을, 에너지가 오르는 구간 직전에는 두 박짜리 큰 필인을 넣습니다.</li>
+      <li><b>라이저</b><span class="en">(Riser)</span> — 대역 통과 잡음의 중심 주파수를 한 마디 동안 위로 쓸어 올립니다. 음높이가 오르면 긴장이 쌓인다는 감각을 이용합니다.</li>
+      <li><b>크래시</b> — 새 구간의 첫 박에 심벌을 칩니다. '여기서부터 새 구간'이라는 표지판입니다.</li>
+    </ul>
+    <figure class="diagram ar-wide">
+      <svg viewBox="0 0 800 220" role="img" aria-label="짧은 곡 형식의 구간과 에너지 곡선, 전환 신호">
+        <g font-size="12">
+          <rect x="40" y="110" width="80" height="60" rx="6" fill="var(--accent)" opacity=".15"/><text x="80" y="190" text-anchor="middle" class="t">인트로</text><text x="80" y="206" text-anchor="middle" class="t-mono">4마디</text>
+          <rect x="122" y="70" width="160" height="100" rx="6" fill="var(--accent)" opacity=".3"/><text x="202" y="190" text-anchor="middle" class="t">A</text><text x="202" y="206" text-anchor="middle" class="t-mono">8마디</text>
+          <rect x="284" y="30" width="160" height="140" rx="6" fill="var(--accent)" opacity=".45"/><text x="364" y="190" text-anchor="middle" class="t">B</text><text x="364" y="206" text-anchor="middle" class="t-mono">8마디</text>
+          <rect x="446" y="64" width="160" height="106" rx="6" fill="var(--accent)" opacity=".32"/><text x="526" y="190" text-anchor="middle" class="t">A′</text><text x="526" y="206" text-anchor="middle" class="t-mono">8마디</text>
+          <rect x="608" y="126" width="80" height="44" rx="6" fill="var(--accent)" opacity=".12"/><text x="648" y="190" text-anchor="middle" class="t">아웃트로</text><text x="648" y="206" text-anchor="middle" class="t-mono">4마디</text>
+          <path d="M40 128 H120 L122 88 H282 L284 46 H444 L446 82 H606 L608 140 H688" fill="none" class="s-acc" stroke-width="2.4"/>
+          <path d="M101 105 l9 -16 l9 16" fill="var(--gn-drum)"/><text x="110" y="100" text-anchor="middle" class="t-dim" style="font-size:10px" transform="translate(0,-14)">필인</text>
+          <path d="M263 66 L280 50" stroke="var(--gn-fx)" stroke-width="3" stroke-linecap="round"/><path d="M243 72 Q262 70 280 48" fill="none" stroke="var(--gn-fx)" stroke-width="1.5" stroke-dasharray="3 3"/><text x="250" y="40" text-anchor="middle" class="t" style="fill:var(--gn-fx);font-size:11px">라이저 + 필인</text>
+          <circle cx="286" cy="24" r="6" fill="var(--gn-comp)"/><text x="300" y="18" class="t" style="fill:var(--gn-comp);font-size:11px">크래시</text>
+          <circle cx="124" cy="62" r="6" fill="var(--gn-comp)"/>
+          <text x="730" y="40" class="t-dim">에너지</text><path d="M716 46 H 726" class="s-acc" stroke-width="2.4"/>
+        </g>
+      </svg>
+      <figcaption><b>그림 8-2.</b> 짧은 곡 형식(32마디). 굵은 선이 구간별 에너지이고, 에너지가 오르는 구간 직전 마디에는 필인과 라이저가, 새 구간의 첫 박에는 크래시가 들어갑니다(에너지 0.55 이상일 때).</figcaption>
+    </figure>
+    <div class="formula">
+      $$T_{\text{구간}} = N_{\text{마디}} \cdot b \cdot \frac{60}{\text{BPM}}$$
+      <div class="where">\(b\)는 마디당 박 수입니다. 80 BPM 4/4박자에서 8마디는 \(8 \cdot 4 \cdot 60/80 = 24\)초, 짧은 곡 32마디는 96초입니다. 같은 형식이라도 템포가 빠른 장르(칩튠 145 BPM)는 절반 남짓한 시간에 끝납니다.</div>
+    </div>
+
+    <div class="sim" id="sim-ar-form">
+      <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>형식 설계도</h3></div>
+      <div class="sim-body">
+        <div class="sim-view">
+          <div class="gn-form" id="ar-fm-form"></div>
+          <div class="ar-sec-e"><label><span>고른 구간 <b id="ar-fm-sel">—</b>의 에너지 <output id="ar-fm-e-out"></output></span><input type="range" id="ar-fm-e" min="0.1" max="1" step="0.05" value="0.6"></label></div>
+          <canvas id="ar-fm-roll"></canvas>
+        </div>
+      </div>
+      <div class="sim-controls" style="padding:12px 16px">
+        <div class="ctrl"><span>형식</span><div class="seg" id="ar-fm-preset"><button data-value="tiny">16마디</button><button data-value="short" class="on">짧은 곡</button><button data-value="long">긴 곡</button></div></div>
+        <div class="ctrl"><span>장르</span><div class="seg" id="ar-fm-genre"><button data-value="lofi" class="on">로파이</button><button data-value="synthwave">신스웨이브</button><button data-value="chiptune">칩튠</button></div></div>
+        <label class="check"><input type="checkbox" id="ar-fm-trans" checked> 전환 신호(필인·라이저·크래시)</label>
+        <div class="btn-row"><button class="btn primary" id="ar-fm-play">▶ 처음부터 재생</button></div>
+      </div>
+      <div class="sim-readout">
+        <div class="stat"><span class="k">곡 길이</span><span class="v" id="ar-fm-len">—</span></div>
+        <div class="stat"><span class="k">지금</span><span class="v" id="ar-fm-now">—</span></div>
+        <div class="stat"><span class="k">에너지가 오르는 전환</span><span class="v" id="ar-fm-rise">—</span></div>
+      </div>
+      <div class="sim-note">구간 블록을 누르면 그 구간이 선택되고, 아래 슬라이더로 에너지를 바꿀 수 있습니다(블록의 색이 진할수록 에너지가 큽니다). 재생 중에 바꾸면 다음 마디부터 반영됩니다. 해 볼 것: 전환 신호를 끄고 B 구간이 시작되는 순간을 다시 들어 보세요. 같은 음악인데 갑자기 '끼어드는' 느낌이 납니다 · 곡이 끝나면 자동으로 멈춥니다.</div>
+    </div>
+  </section>
+
+  <!-- =============================================================== 4 -->
+  <section id="repeat">
+    <h2>반복과 변화의 균형</h2>
+    <p>음악은 다른 어떤 예술보다 반복을 많이 씁니다. 같은 후렴, 같은 리프, 같은 4마디 진행. 반복은 듣는 사람이 다음을 <b>예측</b>하게 해 주고, 예측이 맞을 때의 즐거움이 친숙함을 만듭니다. 심리학에는 자주 접한 것을 더 좋아하게 되는 <b>단순 노출 효과</b><span class="en">(Mere exposure effect)</span>가 알려져 있고, 음악 인지 연구자 마굴리스는 『On Repeat』(2014)에서 반복이 음악을 음악답게 만드는 핵심이라고 주장했습니다. 그러나 반복이 지나치면 귀가 지칩니다. 너무 뻔해도, 너무 낯설어도 덜 좋아하게 된다는 생각은 벌라인의 <b>역U자 가설</b>로 잘 알려져 있습니다.</p>
+    <figure class="diagram">
+      <svg viewBox="0 0 800 250" role="img" aria-label="새로움과 선호의 역U자 곡선">
+        <path d="M80 210 H 760 M80 210 V 24" class="s-axis" fill="none"/>
+        <path d="M90 196 C 230 190 300 40 420 40 S 640 180 750 200" fill="none" class="s-acc" stroke-width="3"/>
+        <rect x="300" y="28" width="230" height="182" fill="var(--accent)" opacity=".08"/>
+        <text x="415" y="70" text-anchor="middle" class="t-acc">반복 속의 변화</text>
+        <text x="150" y="176" text-anchor="middle" class="t-dim">같은 루프만</text><text x="150" y="192" text-anchor="middle" class="t-dim">(지루함)</text>
+        <text x="690" y="160" text-anchor="middle" class="t-dim">매번 새로움</text><text x="690" y="176" text-anchor="middle" class="t-dim">(산만함)</text>
+        <text x="420" y="236" text-anchor="middle" class="t-dim">새로움(앞 구간과 다른 정도) →</text>
+        <text x="46" y="118" text-anchor="middle" class="t-dim" transform="rotate(-90 46 118)">선호 →</text>
+      </svg>
+      <figcaption><b>그림 8-3.</b> 새로움과 선호의 역U자 관계(개념도). 배경음악은 귀 기울여 듣는 음악보다 곡선의 왼쪽, 곧 반복이 많은 쪽에 최적점이 있지만, 오래 틀어 둘수록 오른쪽으로 조금씩 옮겨 가야 합니다.</figcaption>
+    </figure>
+    <p>배경음악은 주의를 끌지 않아야 하므로 반복을 더 견딥니다. 그래도 몇 분을 넘기면 '같은 4마디'가 들리기 시작합니다. 편곡가는 뼈대는 유지한 채 겉을 바꾸는 기술을 씁니다.</p>
+    <ul>
+      <li><b>레이어 더하고 빼기</b> — 8마디마다 층을 하나씩 넣거나 뺍니다. 가장 흔하고 가장 효과가 큽니다.</li>
+      <li><b>선율 변주</b> — 같은 동기를 다른 화음 위에, 다른 높이로, 리듬을 조금 바꿔 부릅니다(<a href="melody.html">5장</a>).</li>
+      <li><b>보이싱 바꾸기</b> — 같은 화음을 밀집 배치에서 열린 배치로 바꾸면 화음은 같은데 색이 달라집니다(<a href="harmony.html">4장</a>).</li>
+      <li><b>브레이크</b> — 드럼과 베이스를 잠깐 빼고 화음만 남깁니다. 다시 들어올 때의 쾌감이 커집니다.</li>
+      <li><b>조옮김</b> — 마지막 구간을 한 음(온음) 올립니다. 대중음악의 마지막 후렴에서 자주 쓰는, 갑자기 밝아지는 효과입니다.</li>
+    </ul>
+    <p>변화의 양은 숫자로 잴 수 있습니다. 이 책은 마디 \(b\)의 사건(음과 드럼) 집합을 \(S_b\)라 할 때, 8마디 전과 비교한 <b>새로움</b>을 이렇게 정의합니다.</p>
+    <div class="formula">
+      $$\text{새로움}(b) = \frac{|\,S_b \setminus S_{b-8}\,|}{|\,S_b\,|}$$
+      <div class="where">\(S_b \setminus S_{b-8}\)은 8마디 전에는 없던 사건(같은 트랙·같은 박·같은 높이가 아닌 것)입니다. 0이면 8마디 전과 똑같은 마디, 1이면 완전히 새로운 마디입니다.</div>
+    </div>
+
+    <div class="sim" id="sim-ar-repeat">
+      <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>반복 · 변화 저울</h3></div>
+      <div class="sim-body side">
+        <div class="sim-view"><canvas id="ar-rp-cv"></canvas></div>
+        <div class="sim-controls">
+          <div class="ar-chk">
+            <label class="check"><input type="checkbox" id="ar-rp-layers"> 8마디마다 레이어 더하기</label>
+            <label class="check"><input type="checkbox" id="ar-rp-mel"> 선율 변주(마디마다 새로 짓기)</label>
+            <label class="check"><input type="checkbox" id="ar-rp-voice"> 구간마다 보이싱 바꾸기</label>
+            <label class="check"><input type="checkbox" id="ar-rp-brk"> 셋째 구간 끝 4마디 브레이크</label>
+            <label class="check"><input type="checkbox" id="ar-rp-key"> 마지막 구간 온음 올리기</label>
+          </div>
+          <div class="ctrl"><span>장르</span><div class="seg" id="ar-rp-genre"><button data-value="lofi" class="on">로파이</button><button data-value="synthwave">신스웨이브</button></div></div>
+          <div class="btn-row"><button class="btn primary" id="ar-rp-play">▶ 재생</button><button class="btn" id="ar-rp-new">🎲 다시 짓기</button></div>
+        </div>
+      </div>
+      <div class="sim-readout">
+        <div class="stat"><span class="k">평균 새로움(9–32마디)</span><span class="v" id="ar-rp-avg">—</span></div>
+        <div class="stat"><span class="k">8마디 전과 똑같은 마디</span><span class="v" id="ar-rp-same">—</span></div>
+        <div class="stat"><span class="k">지금</span><span class="v" id="ar-rp-now">—</span></div>
+      </div>
+      <div class="sim-note">아무것도 켜지 않으면 '그대로 반복'입니다. 같은 8마디가 네 번 돌고, 9마디부터 새로움이 0이 됩니다(그래프의 처음 8마디는 비교할 앞 구간이 없어 흐리게 그렸습니다). 규칙을 하나씩 켜며 그래프와 소리가 어떻게 달라지는지 비교해 보세요 · 32마디(로파이 약 1분 40초)를 되풀이 재생합니다.</div>
+    </div>
+    <div class="callout deep">
+      <p><b>더 알아보기 · 얼마나 새로워야 할까?</b> 정답은 없지만 감각적인 기준은 있습니다. 대중음악은 8마디마다 무언가 하나는 바뀌고, 16–32마디마다 구간이 바뀌는 경우가 많습니다. 위 시뮬레이터에서 레이어 규칙 하나만 켜면 평균 새로움이 0.25 안팎, 규칙을 모두 켜면 0.6–0.75쯤까지 올라갑니다. 그런데 귀로 들으면 규칙을 모두 켠 곡도 여전히 '같은 곡'으로 들립니다. 새로움 지표는 사건이 같으냐 다르냐만 세므로, 보이싱 바꾸기나 조옮김처럼 귀에는 '같은 선율의 다른 모습'으로 들리는 변화도 모두 새롭다고 세기 때문입니다. 사람의 지각에 더 가까운 비교(음정·리듬 패턴 비교)는 <a href="ethics.html">15장</a>의 표절 탐지에서 다룹니다.</p>
+    </div>
+  </section>
+
+  <!-- =============================================================== 5 -->
+  <section id="song">
+    <h2>한 곡 완성하고 내보내기</h2>
+    <p>형식과 레이어가 정해지면 곡이 끝까지 결정됩니다. 시드·장르·형식만 알면 언제든 같은 곡을 다시 만들 수 있으니, 사실 이 책의 곡은 몇 바이트짜리 '설정'입니다. 하지만 영상 편집기나 게임 엔진에 넣으려면 실제 파일이 필요합니다. 두 가지 형식이 있습니다.</p>
+    <ul>
+      <li><b>WAV</b> — 소리 그 자체. 같은 생성 과정을 <b>오프라인 오디오 컨텍스트</b>(<code>OfflineAudioContext</code>)에서 실시간보다 빠르게 계산해 표본을 그대로 적습니다. 어디서나 재생되지만 크기가 큽니다.</li>
+      <li><b>MIDI</b> — 음표의 목록. "몇 박에 몇 번 건반을 얼마나 세게" 같은 사건만 적습니다. 아주 작고, 음악 작업 프로그램(DAW)에서 다른 악기로 바꾸거나 음을 고쳐 이어서 편곡할 수 있습니다. 대신 이 책의 음색과 효과는 담기지 않습니다.</li>
+    </ul>
+    <div class="formula">
+      $$\text{WAV 크기} = T \times 44\,100 \times 2\ (\text{채널}) \times 2\ (\text{바이트}) \approx 10.6\ \text{MB/분}$$
+      <div class="where">\(T\)는 초 단위 길이입니다. 표본율 44.1 kHz, 16비트(2바이트), 스테레오(2채널)는 음악 CD와 같은 형식입니다. MIDI는 음 하나에 대략 8바이트(음 켜기 + 음 끄기)라 같은 곡이 수 킬로바이트입니다.</div>
+    </div>
+
+    <div class="sim" id="sim-ar-song">
+      <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>한 곡 짓고 내보내기</h3></div>
+      <div class="sim-body">
+        <div class="sim-view"><canvas id="ar-sg-roll"></canvas><div class="gn-form" id="ar-sg-form"></div><div class="ar-prog"><i id="ar-sg-bar"></i></div></div>
+      </div>
+      <div class="sim-controls" style="padding:12px 16px">
+        <div class="ctrl" style="grid-column:1/-1"><span>장르</span><div id="ar-sg-genre"></div></div>
+        <div class="ctrl"><span>형식</span><div class="seg" id="ar-sg-fm"><button data-value="tiny">16마디</button><button data-value="short" class="on">짧은 곡</button><button data-value="long">긴 곡</button></div></div>
+        <div class="ctrl"><span>시드</span><div class="gn-seed"><input id="ar-sg-seed" value="2027" aria-label="시드"><button class="btn gn-dice" id="ar-sg-dice" aria-label="새 시드">🎲</button></div></div>
+        <div class="btn-row"><button class="btn primary" id="ar-sg-play">▶ 처음부터 재생</button><button class="btn" id="ar-sg-wav">⬇ WAV</button><button class="btn" id="ar-sg-mid">⬇ MIDI</button></div>
+      </div>
+      <div class="sim-readout">
+        <div class="stat"><span class="k">곡</span><span class="v" id="ar-sg-what">—</span></div>
+        <div class="stat"><span class="k">길이</span><span class="v" id="ar-sg-len">—</span></div>
+        <div class="stat"><span class="k">WAV 크기(예상)</span><span class="v" id="ar-sg-wavsz">—</span></div>
+        <div class="stat"><span class="k">MIDI 크기</span><span class="v" id="ar-sg-midsz">—</span></div>
+      </div>
+      <div class="sim-msg" id="ar-sg-msg">재생하면 진행 막대가 곡의 위치를, 위의 블록이 지금 구간을 보여 줍니다.</div>
+      <div class="sim-note">WAV는 들은 것과 같은 시드·설정으로 렌더링합니다(끝에 잔향이 사라질 몇 초를 더합니다). MIDI에는 스윙을 적용한 박 위치로 음표를 적고, 트랙마다 MIDI 트랙 하나, 드럼은 10번 채널(GM 드럼 번호)에 넣습니다. 음색은 가까운 GM 악기 번호로만 표시되므로 DAW에서 원하는 악기를 고르세요.</div>
+    </div>
+    <div class="callout warn">
+      <p><b>주의 · 내보낸 파일의 음량.</b> 이 책의 WAV는 실시간 재생과 같은 리미터를 거쳐 최댓값이 −3 dBFS 안팎에 머물게 되어 있습니다. 영상 플랫폼이나 스트리밍 서비스는 재생할 때 음량을 일정한 기준(많은 곳이 대략 −14 LUFS 근처)으로 맞추므로, 억지로 키울 필요는 없습니다. 다른 음원과 함께 쓴다면 편집 프로그램에서 귀로 크기를 맞추세요. 상업적으로 쓸 때 확인할 점은 <a href="ethics.html">15장</a>에 정리했습니다.</p>
+    </div>
+  </section>
+
+  <section class="keypoints" id="summary">
+    <h2>핵심 정리</h2>
+    <ol>
+      <li>편곡은 트랙마다 역할을 나누는 일이다. 드럼은 시간, 베이스는 뿌리, 반주는 색, 패드는 접착, 아르페지오는 움직임, 선율은 얼굴, 소리 풍경은 공기를 맡고, 음역과 리듬 밀도의 자리가 겹치지 않게 놓는다.</li>
+      <li><b>에너지</b> 하나가 트랙의 문턱 \(\theta_k\), 드럼 칸 확률의 배수, 셈여림, 선율 밀도를 함께 움직인다. '조금 더 신나게'가 여러 손잡이로 동시에 번역된다.</li>
+      <li>곡은 4마디 프레이즈와 8마디 구간으로 쌓이고, 구간마다 에너지가 다르다. 구간이 바뀌기 직전의 <b>필인·라이저</b>와 새 구간의 <b>크래시</b>가 변화를 예고한다.</li>
+      <li>반복은 예측과 친숙함을, 변화는 신선함을 만든다. 레이어 더하고 빼기·선율 변주·보이싱·브레이크·조옮김으로 뼈대를 지키며 겉을 바꾸고, 8마디 전과 다른 사건의 비율로 <b>새로움</b>을 잴 수 있다.</li>
+      <li>곡 길이는 \(N \cdot b \cdot 60/\text{BPM}\)초, WAV는 분당 약 10.6 MB다. <b>WAV</b>는 소리를, <b>MIDI</b>는 음표를 담아 DAW에서 이어 편곡하게 해 준다.</li>
+    </ol>
+  </section>
+
+  <section class="quiz-sec" id="quiz">
+    <h2>확인 퀴즈</h2>
+    <div class="quiz">
+      <div class="quiz-q"><p>로파이 곡에서 베이스 층만 껐더니 가장 먼저 달라진 것은?</p><div class="opts">
+        <button class="opt">템포가 느려졌다</button>
+        <button class="opt" data-correct>화음의 뿌리가 사라져 화음이 떠 있는 것처럼 들린다</button>
+        <button class="opt">선율이 사라졌다</button>
+        <button class="opt">LP 잡음이 커졌다</button>
+      </div><div class="quiz-exp">맨 아래 음이 화음의 자리를 정한다. 베이스가 빠지면 위의 화음이 같아도 불안하게, 가볍게 들린다. 템포를 느리게 느끼게 하는 것은 드럼이 빠질 때다.</div></div>
+      <div class="quiz-q"><p>트랙의 문턱이 드럼 0.3, 선율 0.5, 아르페지오 0.6일 때 에너지 0.55에서 연주하는 것은?</p><div class="opts">
+        <button class="opt">드럼만</button><button class="opt" data-correct>드럼과 선율</button><button class="opt">세 트랙 모두</button><button class="opt">아무것도 연주하지 않는다</button>
+      </div><div class="quiz-exp">에너지가 문턱 이상인 트랙만 연주한다. 0.55 ≥ 0.3, 0.55 ≥ 0.5이지만 0.55 \(\lt\) 0.6이다.</div></div>
+      <div class="quiz-q"><p>96 BPM, 4/4박자의 32마디 곡은 몇 초인가?</p><div class="opts">
+        <button class="opt">40초</button><button class="opt" data-correct>80초</button><button class="opt">96초</button><button class="opt">128초</button>
+      </div><div class="quiz-exp">\(32 \cdot 4 \cdot 60/96 = 80\)초. 박 하나가 \(60/96 = 0.625\)초다.</div></div>
+      <div class="quiz-q"><p>8마디 루프를 네 번 그대로 반복한 32마디에서, 9마디 이후의 새로움(8마디 전과 다른 사건의 비율)은?</p><div class="opts">
+        <button class="opt" data-correct>0 — 모든 마디가 8마디 전과 똑같다</button>
+        <button class="opt">0.5</button>
+        <button class="opt">1 — 모든 마디가 새롭다</button>
+        <button class="opt">마디마다 무작위로 바뀐다</button>
+      </div><div class="quiz-exp">시드 기반 생성은 결정적이라 같은 마디 번호를 다시 지으면 같은 사건이 나온다. 그대로 반복하면 새로움이 0이 되고, 그래서 레이어·선율·보이싱 변화가 필요하다.</div></div>
+      <div class="quiz-q"><p>생성한 곡을 DAW에서 다른 악기로 바꿔 이어서 편곡하고 싶다. 무엇으로 내보내야 하는가?</p><div class="opts">
+        <button class="opt">WAV — 소리를 그대로 담으니까</button>
+        <button class="opt" data-correct>MIDI — 음표(시작·길이·높이·세기)를 담아 악기를 바꾸고 고칠 수 있으니까</button>
+        <button class="opt">시드 숫자만 적어 두면 DAW가 읽는다</button>
+        <button class="opt">MP3로 압축하면 음표가 남는다</button>
+      </div><div class="quiz-exp">WAV·MP3는 이미 합성된 소리라 음을 하나하나 고치기 어렵다. MIDI는 사건의 목록이라 어떤 음색으로든 다시 연주할 수 있다. 대신 이 책의 음색·효과는 담기지 않는다.</div></div>
+    </div>
+  </section>
+</main>
+<script>
+/* ------------------------------------------------------------ 공통: 한 번에 재생기 하나만 */
+const AR = { cur: null, play(pl) { if (AR.cur && AR.cur !== pl && AR.cur.running) AR.cur.stop(); AR.cur = pl; } };
+const arTime = (s) => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+
+/* ------------------------------------------------------------ 1. 레이어 해부 */
+(function () {
+  let genre = "lofi", seed = 808, B = null, lv = null;
+  const make = () => (B = GN.band(genre, { seed, energy: 0.9 }));
+  make();
+  const roll = GN.roll("#ar-ly-roll", { live: true, bars: 4, aspect: 0.38, minHeight: 200 });
+  const mixer = GN.mixerUI("#ar-ly-mix", { tracks: () => B.tracks, live: () => lv, onChange: audible });
+  function audible() {
+    const any = B.tracks.some((t) => (mixer.state(t.id) || {}).solo);
+    const on = B.tracks.filter((t) => { const s = mixer.state(t.id) || {}; return !s.mute && (!any || s.solo); });
+    MB.stat("ar-ly-aud", on.length === B.tracks.length ? "모두 (" + on.length + ")" : on.map((t) => t.name).join(" · ") || "없음");
+  }
+  GN.pick("#ar-ly-genre", ["lofi", "synthwave", "house"], { sel: genre, onChange: (g) => { genre = g; make(); mixer.render(); audible(); } });
+  GN.seedUI("#ar-ly-seed", "#ar-ly-dice", (v) => { seed = v; make(); });
+  lv = GN.live(() => B, {
+    onGenerate: (bar, evs) => roll.push(bar, evs, B.chordAt(bar).name),
+    onBar: (bar, evs) => { const ids = new Set(evs.map((e) => e.track)); MB.stat("ar-ly-now", B.tracks.filter((t) => ids.has(t.id)).map((t) => t.name).join(" · ") || "—"); },
+    onFrame: (p) => roll.at(p.pos),
+    onStart: () => GN.btn("#ar-ly-play", true), onStop: () => { GN.btn("#ar-ly-play", false); roll.clear(); MB.stat("ar-ly-now", "—"); },
+  });
+  document.getElementById("ar-ly-play").addEventListener("click", () => { MB.ctx(); AR.play(lv); lv.toggle(); });
+  audible();
+})();
+
+/* ------------------------------------------------------------ 2. 에너지 손잡이 */
+(function () {
+  let genre = "lofi", E = 0.4, B = null;
+  const make = () => (B = GN.band(genre, { seed: 31, energy: () => E }));
+  make();
+  const pm = (e) => 0.3 + 1.25 * e, vm = (e) => 0.72 + 0.32 * e, dm = (e) => 0.7 + 0.45 * e;
+  function draw(ctx, w, h) {
+    const P = MB.palette(), T = B.tracks, lw = w < 480 ? 78 : 112, top = 10, chartH = 70;
+    const laneH = Math.min(26, (h - top - chartH - 26) / T.length), X = (e) => lw + e * (w - lw - 14);
+    ctx.font = "12px " + getComputedStyle(document.body).getPropertyValue("--font");
+    T.forEach((t, i) => {
+      const y = top + i * laneH, th = t.on || 0, on = E >= th - 1e-9, col = GN.color(t.role);
+      ctx.fillStyle = on ? P.text : P.faint; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      ctx.fillText(t.name, 6, y + laneH / 2);
+      ctx.fillStyle = P.surface; ctx.fillRect(X(0), y + 4, X(1) - X(0), laneH - 8);
+      ctx.fillStyle = col; ctx.globalAlpha = on ? 0.9 : 0.3; ctx.fillRect(X(th), y + 4, X(1) - X(th), laneH - 8); ctx.globalAlpha = 1;
+      ctx.fillStyle = P.dim; ctx.font = "10px " + getComputedStyle(document.body).getPropertyValue("--mono"); ctx.textAlign = "left";
+      ctx.fillText("θ " + th.toFixed(2), X(th) + 4, y + laneH / 2);
+      ctx.font = "12px " + getComputedStyle(document.body).getPropertyValue("--font");
+    });
+    const y0 = top + T.length * laneH + 14, y1 = y0 + chartH;
+    ctx.strokeStyle = P.grid; ctx.strokeRect(X(0), y0, X(1) - X(0), chartH);
+    const Y = (v) => y1 - ((v - 0.2) / 1.5) * chartH;
+    ctx.strokeStyle = GN.color("drums"); ctx.lineWidth = 2; ctx.beginPath(); for (let i = 0; i <= 50; i++) { const e = i / 50; i ? ctx.lineTo(X(e), Y(pm(e))) : ctx.moveTo(X(e), Y(pm(e))); } ctx.stroke();
+    ctx.setLineDash([4, 3]); ctx.strokeStyle = P.accent2; ctx.beginPath(); for (let i = 0; i <= 50; i++) { const e = i / 50; i ? ctx.lineTo(X(e), Y(vm(e))) : ctx.moveTo(X(e), Y(vm(e))); } ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = P.dim; ctx.font = "10px " + getComputedStyle(document.body).getPropertyValue("--mono"); ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    ctx.fillText("×1", X(0) - 4, Y(1)); ctx.fillText("×1.5", X(0) - 4, Y(1.5)); ctx.textAlign = "center"; ctx.textBaseline = "top";
+    [0, 0.25, 0.5, 0.75, 1].forEach((e) => ctx.fillText(e.toFixed(2), X(e), y1 + 3));
+    ctx.strokeStyle = P.grid; ctx.beginPath(); ctx.moveTo(X(0), Y(1)); ctx.lineTo(X(1), Y(1)); ctx.stroke();
+    ctx.strokeStyle = P.accent; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(X(E), top - 4); ctx.lineTo(X(E), y1); ctx.stroke();
+    ctx.fillStyle = P.accent; [pm(E), vm(E)].forEach((v) => { ctx.beginPath(); ctx.arc(X(E), Y(v), 4, 0, Math.PI * 2); ctx.fill(); });
+  }
+  const view = MB.canvas("#ar-en-cv", draw, { aspect: 0.62, minHeight: 250, maxHeight: 330 });
+  const roll = GN.roll("#ar-en-roll", { live: true, bars: 4, aspect: 0.32, minHeight: 170 });
+  function update() {
+    const on = B.tracks.filter((t) => E >= (t.on || 0) - 1e-9);
+    MB.stat("ar-en-on", on.length + " / " + B.tracks.length + " · " + on.map((t) => t.name).join(", "));
+    MB.stat("ar-en-pm", "×" + pm(E).toFixed(2)); MB.stat("ar-en-vm", "×" + vm(E).toFixed(2)); MB.stat("ar-en-dm", "×" + dm(E).toFixed(2));
+    view.redraw();
+  }
+  MB.range("ar-en-e", (v) => v.toFixed(2), (v) => { E = v; update(); });
+  MB.seg("ar-en-genre", (v) => { genre = v; make(); update(); });
+  const lv = GN.live(() => B, {
+    onGenerate: (bar, evs) => roll.push(bar, evs, "E " + E.toFixed(2)),
+    onFrame: (p) => roll.at(p.pos),
+    onStart: () => GN.btn("#ar-en-play", true), onStop: () => { GN.btn("#ar-en-play", false); roll.clear(); },
+  });
+  document.getElementById("ar-en-play").addEventListener("click", () => { MB.ctx(); AR.play(lv); lv.toggle(); });
+  update();
+})();
+
+/* ------------------------------------------------------------ 3. 형식 설계도 */
+(function () {
+  let genre = "lofi", preset = "short", secs = GN.FORMS.short.sections.map((s) => s.slice()), trans = true, sel = 1, nowSec = -1, B = null;
+  const formEl = document.getElementById("ar-fm-form");
+  const roll = GN.roll("#ar-fm-roll", { live: true, bars: 4, aspect: 0.32, minHeight: 170 });
+  const eR = MB.range("ar-fm-e", (v) => v.toFixed(2), (v) => { secs[sel][2] = v; make(); });
+  function renderForm() {
+    formEl.innerHTML = secs.map(([name, len, e], i) => `<button class="sec${i === nowSec ? " now" : ""}" data-i="${i}" style="--e:${e};flex-grow:${len}" aria-pressed="${i === sel}">${name}<small>${len}마디 · ${e.toFixed(2)}</small></button>`).join("");
+    formEl.querySelectorAll(".sec").forEach((b) => { if (+b.dataset.i === sel) b.style.outline = "2px dashed var(--text-faint)"; });
+    document.getElementById("ar-fm-sel").textContent = secs[sel][0];
+  }
+  function make() {
+    B = GN.band(genre, { seed: 1234, form: secs.map((s) => s.slice()), transitions: trans });
+    const dur = B.length * B.bpb * 60 / B.bpm;
+    MB.stat("ar-fm-len", B.length + "마디 · " + arTime(dur) + " (" + B.bpm + " BPM)");
+    let rise = 0; for (let i = 0; i + 1 < secs.length; i++) if (secs[i + 1][2] > secs[i][2] + 0.08) rise++;
+    MB.stat("ar-fm-rise", trans ? rise + "곳" : rise + "곳(신호 끔)");
+    renderForm();
+  }
+  formEl.addEventListener("click", (e) => { const b = e.target.closest(".sec"); if (!b) return; sel = +b.dataset.i; eR.set(secs[sel][2], false); renderForm(); });
+  MB.seg("ar-fm-preset", (v) => { preset = v; secs = GN.FORMS[v].sections.map((s) => s.slice()); sel = Math.min(1, secs.length - 1); eR.set(secs[sel][2], false); make(); });
+  MB.seg("ar-fm-genre", (v) => { genre = v; make(); });
+  MB.check("ar-fm-trans", (v) => { trans = v; make(); });
+  const lv = GN.live(() => B, {
+    bars: () => B.length,
+    onGenerate: (bar, evs) => { const s = B.sectionAt(bar); roll.push(bar, evs, (bar === s.start ? s.name + " " : "") + B.chordAt(bar).name); },
+    onBar: (bar) => { const s = B.sectionAt(bar); nowSec = s.index; renderForm(); MB.stat("ar-fm-now", `${s.name} · ${bar + 1}/${B.length}마디 · E ${s.energy.toFixed(2)}`); },
+    onFrame: (p) => roll.at(p.pos),
+    onStart: () => GN.btn("#ar-fm-play", true, ["▶ 처음부터 재생", "■ 정지"]),
+    onStop: () => { GN.btn("#ar-fm-play", false, ["▶ 처음부터 재생", "■ 정지"]); nowSec = -1; renderForm(); roll.clear(); MB.stat("ar-fm-now", "—"); },
+  });
+  document.getElementById("ar-fm-play").addEventListener("click", () => { MB.ctx(); AR.play(lv); lv.toggle(0); });
+  eR.set(secs[sel][2], false);
+  make();
+})();
+
+/* ------------------------------------------------------------ 4. 반복 · 변화 저울 */
+(function () {
+  const N = 32, BLK = 8;
+  let genre = "lofi", seed = 64, base = null, openV = null, up2 = null, plan = [], nov = [], W = null, cur = -1;
+  const opt = { layers: false, mel: false, voice: false, brk: false, key: false };
+  // 레이어 더하기 계획: 구간 0 화음·베이스 → 1 + 드럼 → 2 + 선율·아르페지오 → 3 전부
+  const LAYER_PLAN = [["comp", "pad", "bass", "texture"], ["comp", "pad", "bass", "texture", "drums"], ["comp", "pad", "bass", "texture", "drums", "melody", "arp"], null];
+  const keyOf = (e) => e.track + "|" + (e.t || 0).toFixed(3) + "|" + (e.drum || e.m);
+  function planBar(b) {
+    const k = Math.floor(b / BLK), idx = b % BLK;
+    let band = base;
+    if (opt.voice && k % 2 === 1) band = openV;
+    if (opt.key && k === 3) band = up2;
+    let evs = band.bar(idx, { first: false }).filter((e) => !e.fn);
+    if (opt.mel) { const mel = new Set(band.tracks.filter((t) => t.role === "melody").map((t) => t.id)); evs = evs.filter((e) => !mel.has(e.track)).concat(band.bar(b, { first: false }).filter((e) => mel.has(e.track))); }
+    if (opt.layers && LAYER_PLAN[k]) evs = evs.filter((e) => LAYER_PLAN[k].includes(e.role));
+    if (opt.brk && b >= 20 && b < 24) evs = evs.filter((e) => ["comp", "pad", "texture"].includes(e.role));
+    return evs;
+  }
+  function build() {
+    const probe = GN.band(genre, { seed });
+    const P0 = { seed, energy: 0.85, root: probe.root, mode: probe.mode, prog: probe.progKey, bpm: probe.bpm };
+    base = GN.band(genre, P0);
+    const patch = {};
+    // 4화음은 드롭2(열린 배치), 3화음은 넓게 펼친 배치로 바꾼다(3화음에는 드롭2가 의미 없다)
+    const alt = base.chords.some((c) => c.pcs.length >= 4) ? "open" : "spread";
+    base.tracks.filter((t) => ["comp", "pad", "arp"].includes(t.role) && t.voicing !== "spread").forEach((t) => { patch[t.id] = { voicing: t.voicing === "open" ? "close" : alt }; });
+    openV = GN.band(genre, Object.assign({}, P0, { trackPatch: patch }));
+    up2 = GN.band(genre, Object.assign({}, P0, { root: probe.root + 2 }));
+    plan = []; for (let b = 0; b < N; b++) plan.push(planBar(b));
+    const sets = plan.map((evs) => new Set(evs.map(keyOf)));
+    nov = sets.map((s, b) => { if (b < BLK) return null; if (!s.size) return 0; let n = 0; s.forEach((k) => { if (!sets[b - BLK].has(k)) n++; }); return n / s.size; });
+    const v = nov.filter((x) => x != null);
+    MB.stat("ar-rp-avg", (v.reduce((a, x) => a + x, 0) / v.length).toFixed(2));
+    MB.stat("ar-rp-same", v.filter((x) => x === 0).length + " / " + v.length + "마디");
+    W = Object.create(base);
+    W.bar = (bar, info) => { const evs = plan[bar % N].slice(); if (info && info.first) base.bar(0, { first: true }).filter((e) => e.fn).forEach((e) => evs.push(e)); return evs; };
+    view.redraw();
+  }
+  function draw(ctx, w, h) {
+    const P = MB.palette(), top = 18, bot = h - 34, bw = (w - 20) / N, X = (b) => 10 + b * bw;
+    ctx.font = "11px " + getComputedStyle(document.body).getPropertyValue("--mono");
+    for (let k = 0; k < N / BLK; k++) {
+      ctx.fillStyle = k % 2 ? P.surface : "transparent"; ctx.fillRect(X(k * BLK), top, BLK * bw, bot - top);
+      ctx.fillStyle = P.dim; ctx.textAlign = "center"; ctx.textBaseline = "top"; ctx.fillText((k * BLK + 1) + "–" + (k + 1) * BLK + "마디", X(k * BLK) + (BLK * bw) / 2, bot + 6);
+    }
+    ctx.strokeStyle = P.grid; ctx.beginPath(); ctx.moveTo(10, bot); ctx.lineTo(w - 10, bot); ctx.stroke();
+    nov.forEach((v, b) => {
+      const hh = (v == null ? 1 : v) * (bot - top - 6);
+      ctx.fillStyle = v == null ? P.faint : P.accent; ctx.globalAlpha = v == null ? 0.35 : b === cur ? 1 : 0.8;
+      ctx.fillRect(X(b) + 1.5, bot - hh, Math.max(2, bw - 3), hh); ctx.globalAlpha = 1;
+      if (b === cur) { ctx.strokeStyle = P.text; ctx.lineWidth = 1.5; ctx.strokeRect(X(b) + 1, top, bw - 2, bot - top); }
+    });
+    ctx.fillStyle = P.dim; ctx.textAlign = "left"; ctx.textBaseline = "top"; ctx.fillText("새로움(8마디 전과 다른 사건의 비율)", 12, 2);
+    if (opt.brk) { ctx.fillStyle = P.warn; ctx.fillText("브레이크", X(20) + 2, top + 2); }
+    if (opt.key) { ctx.fillStyle = P.accent2; ctx.fillText("+2", X(24) + 2, top + 2); }
+  }
+  const view = MB.canvas("#ar-rp-cv", draw, { aspect: 0.5, minHeight: 210, maxHeight: 300 });
+  [["ar-rp-layers", "layers"], ["ar-rp-mel", "mel"], ["ar-rp-voice", "voice"], ["ar-rp-brk", "brk"], ["ar-rp-key", "key"]].forEach(([id, k]) => MB.check(id, (v) => { opt[k] = v; build(); }));
+  MB.seg("ar-rp-genre", (v) => { genre = v; build(); });
+  document.getElementById("ar-rp-new").addEventListener("click", () => { seed = GN.newSeed(); build(); });
+  const lv = GN.live(() => W, {
+    loopBars: N,
+    onBar: (bar, evs, rec) => { cur = rec.idx; view.redraw(); MB.stat("ar-rp-now", (rec.idx + 1) + "마디 · 새로움 " + (nov[rec.idx] == null ? "—" : nov[rec.idx].toFixed(2))); },
+    onStart: () => GN.btn("#ar-rp-play", true), onStop: () => { GN.btn("#ar-rp-play", false); cur = -1; view.redraw(); MB.stat("ar-rp-now", "—"); },
+  });
+  document.getElementById("ar-rp-play").addEventListener("click", () => { MB.ctx(); AR.play(lv); lv.toggle(); });
+  build();
+})();
+
+/* ------------------------------------------------------------ 5. 한 곡 짓고 내보내기 */
+(function () {
+  let genre = "lofi", form = "short", seed = 2027, B = null, nowSec = -1;
+  const formEl = document.getElementById("ar-sg-form"), barEl = document.getElementById("ar-sg-bar"), msg = document.getElementById("ar-sg-msg");
+  const roll = GN.roll("#ar-sg-roll", { live: true, bars: 4, aspect: 0.34, minHeight: 180 });
+  const renderForm = () => { formEl.innerHTML = B.form.map((s, i) => `<button class="sec${i === nowSec ? " now" : ""}" style="--e:${s.energy};flex-grow:${s.len}" tabindex="-1">${s.name}<small>${s.len}마디</small></button>`).join(""); };
+  function make() {
+    B = GN.band(genre, { seed, form });
+    const dur = B.length * B.bpb * 60 / B.bpm;
+    MB.stat("ar-sg-what", `${B.name} · ${B.key.name} · ${B.bpm} BPM`);
+    MB.stat("ar-sg-len", arTime(dur) + " · " + B.length + "마디");
+    MB.stat("ar-sg-wavsz", "≈ " + (((dur + B.renderOpts().tail) * 44100 * 4) / 1048576).toFixed(1) + " MB");
+    MB.stat("ar-sg-midsz", (GN.midi(B.events(0, B.length), { bpm: B.bpm }).length / 1024).toFixed(1) + " KB");
+    renderForm();
+  }
+  GN.pick("#ar-sg-genre", GN.GENRE_KEYS, { sel: genre, onChange: (g) => { genre = g; make(); } });
+  MB.seg("ar-sg-fm", (v) => { form = v; make(); });
+  GN.seedUI("#ar-sg-seed", "#ar-sg-dice", (v) => { seed = v; make(); });
+  const lv = GN.live(() => B, {
+    bars: () => B.length,
+    onGenerate: (bar, evs) => roll.push(bar, evs, B.chordAt(bar).name),
+    onBar: (bar) => { const s = B.sectionAt(bar); if (s.index !== nowSec) { nowSec = s.index; renderForm(); } barEl.style.width = ((bar + 1) / B.length * 100).toFixed(1) + "%"; msg.textContent = `${s.name} · ${bar + 1}/${B.length}마디 · ${arTime(bar * B.bpb * 60 / B.bpm)} / ${arTime(B.length * B.bpb * 60 / B.bpm)}`; },
+    onFrame: (p) => roll.at(p.pos),
+    onStart: () => GN.btn("#ar-sg-play", true, ["▶ 처음부터 재생", "■ 정지"]),
+    onStop: (ended) => { GN.btn("#ar-sg-play", false, ["▶ 처음부터 재생", "■ 정지"]); nowSec = -1; renderForm(); roll.clear(); barEl.style.width = "0"; if (ended) msg.textContent = "곡이 끝났습니다. 같은 시드로 다시 재생하면 같은 곡이 처음부터 나옵니다."; },
+  });
+  document.getElementById("ar-sg-play").addEventListener("click", () => { MB.ctx(); AR.play(lv); lv.toggle(0); });
+  GN.exportBand("#ar-sg-wav", () => B, { msg: "#ar-sg-msg", bars: () => B.length });
+  document.getElementById("ar-sg-mid").addEventListener("click", () => {
+    const evs = B.events(0, B.length).map((e) => Object.assign({}, e, { t: GN.swingTime(e.t, B.swing, B.swingUnit) }));
+    const blob = GN.midiBlob(evs, { bpm: B.bpm, beatsPerBar: B.bpb, name: `GenBook ${B.name} ${B.seed}` });
+    GN.download(blob, `genbook-${B.genre}-${B.seed}.mid`);
+    msg.textContent = `MIDI ${(blob.size / 1024).toFixed(1)} KB를 내려받았습니다: 음표 ${evs.length}개, 트랙 ${new Set(evs.map((e) => (e.drum ? "drums" : e.track))).size}개, ${B.bpm} BPM.`;
+  });
+  make();
+})();
+</script>
+</body>
+</html>

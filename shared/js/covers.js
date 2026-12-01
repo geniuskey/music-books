@@ -227,6 +227,32 @@
       s += `<g class="cv-bob" style="animation-delay:.4s" fill-opacity=".9">${note(172, 44)}${note(26, 50)}</g>`;
       return svg(s);
     },
+    // 생성 음악: 주사위 하나가 굴러 피아노 롤에 음표가 지어진다. 재생선이 2.4초에 한 번 지나가며 음표를 차례로 밝히고,
+    // 아래로는 그 음을 내는 사인파가 흐른다. 멈춘 첫 프레임도 완성된 그림(모든 음표가 켜진 상태)이다.
+    generative() {
+      const f = (v) => +v.toFixed(2), x0 = 34, x1 = 186, y0 = 26, rowH = 8;
+      let s = `<rect x="${x0 - 4}" y="${y0 - 4}" width="${x1 - x0 + 8}" height="${rowH * 9 + 8}" rx="6" fill="#000" fill-opacity=".14"/>`;
+      range(10).forEach((k) => { s += `<path d="M${x0} ${y0 + k * rowH}H${x1}" stroke="${W}" stroke-opacity="${k % 5 === 0 ? 0.28 : 0.12}" stroke-width=".7"/>`; });
+      range(5).forEach((k) => { const x = x0 + (k * (x1 - x0)) / 4; s += `<path d="M${f(x)} ${y0 - 2}V${y0 + rowH * 9 + 2}" stroke="${W}" stroke-opacity="${k % 4 === 0 ? 0.3 : 0.16}" stroke-width=".8"/>`; });
+      // 선율(분홍)·화음(청록)·베이스(금빛): [시작 칸(16분의 1 마디), 길이 칸, 줄(위 0 … 아래 8)]
+      const W16 = (x1 - x0) / 16;
+      const mel = [[0, 2, 2], [2, 1, 1], [3, 1, 2], [4, 3, 0], [8, 2, 3], [10, 1, 2], [11, 1, 1], [12, 4, 2]];
+      const har = [[0, 4, 5], [4, 4, 4], [8, 4, 5], [12, 4, 6]];
+      const bas = [[0, 3, 8], [4, 2, 8], [6, 2, 7], [8, 3, 8], [12, 4, 7]];
+      const note = (list, col, h) => list.forEach(([a, len, row]) => {
+        const x = x0 + a * W16 + 0.6, w = len * W16 - 1.2, y = y0 + row * rowH + (rowH - h) / 2;
+        s += `<rect class="gnc-note" style="animation-delay:${f((a / 16) * 2.16)}s" x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${h}" rx="1.6" fill="${col}"/>`;
+      });
+      note(har, "#7ee0e8", 5.2); note(bas, "#ffd27a", 5.2); note(mel, "#ff9fd3", 6);
+      s += `<path class="cv-sweep" style="--dx:${x1 - x0}px" d="M${x0} ${y0 - 6}V${y0 + rowH * 9 + 6}" stroke="${W}" stroke-width="1.6" stroke-linecap="round"/>`;
+      // 주사위(눈 셋)와 반짝임
+      s += `<g class="gnc-die"><rect x="8" y="12" width="20" height="20" rx="5" fill="${W}" fill-opacity=".95"/><g fill="#7a1f5a"><circle cx="13" cy="17" r="1.9"/><circle cx="18" cy="22" r="1.9"/><circle cx="23" cy="27" r="1.9"/></g></g>`;
+      s += `<path class="cv-blink" d="M20 46l1.3 3.4 3.4 1.3-3.4 1.3-1.3 3.4-1.3-3.4-3.4-1.3 3.4-1.3z" fill="${W}"/>`;
+      // 아래: 사인파
+      const wave = range(61).map((i) => { const x = 22 + i * 2.7; return `${f(x)} ${f(114 + 6 * Math.sin(i * 0.42))}`; }).join("L");
+      s += `<path class="cv-flow" d="M${wave}" fill="none" stroke="${W}" stroke-opacity=".75" stroke-width="1.4" stroke-dasharray="14 6"/>`;
+      return svg(s);
+    },
     // DRAM 셀 어레이: 워드라인·비트라인 위에서 비트가 깜박인다
     memory() {
       const r = rnd(7); let s = "";

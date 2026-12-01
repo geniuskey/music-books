@@ -1,0 +1,551 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<title>기계음이 악기가 되기까지 · GenBook</title>
+<meta name="description" content="사인파 하나에 배음·엔벨로프·필터·디튠·LFO·잔향을 차례로 더해 기계음을 악기로 만든다. BGM 음색 팔레트, 로파이 처리, 잔향과 딜레이가 만드는 공간, 잡음으로 만드는 빗소리·바람·파도를 직접 들으며 익힌다.">
+<link rel="stylesheet" href="../css/style.css">
+<link rel="stylesheet" href="../css/gen.css">
+<script src="../js/common.js"></script>
+<script src="../js/gen.js"></script>
+<style>
+  .sd-wide { overflow-x: auto; }
+  .sd-wide svg { min-width: 700px; }
+  .sd-stages { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
+  .sd-stages button { width: 100%; text-align: left; font: inherit; font-size: 13.5px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text-faint); cursor: pointer; }
+  .sd-stages button.done { color: var(--text); background: var(--bg-elev); }
+  .sd-stages button.cur { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+  .sd-pal { display: grid; gap: 8px; padding: 10px 12px; background: var(--canvas-bg); border-top: 1px solid var(--border); }
+  .sd-pal .rw { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 8px; align-items: start; }
+  .sd-pal .rw > span { font-size: 12.5px; color: var(--text-dim); padding-top: 6px; }
+  .sd-fx { display: grid; gap: 10px; }
+  .sd-fx .row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .sd-fx .row .check { font-size: 13.5px; }
+</style>
+<!-- Cloudflare Web Analytics -->
+<!-- End Cloudflare Web Analytics -->
+<link rel="stylesheet" href="../../shared/css/book-shell.css">
+<script defer src="../../shared/js/book-shell.js" data-book="generative"></script>
+</head>
+<body data-chapter="sound">
+<main class="chapter">
+  <header class="chapter-hero">
+    <div class="eyebrow">Chapter 07</div>
+    <h1>기계음이 악기가 되기까지</h1>
+    <p class="lead">"기계음만으로도 배경음악을 만들 수 있을까?" 이 책의 모든 소리가 그 답입니다. 피아노도, 패드도, 빗소리도 녹음된 것은 하나도 없고, 모두 사인파·톱니파·잡음을 브라우저가 그 자리에서 섞어 만든 것입니다. 다만 사인파 하나는 아직 '삐' 소리일 뿐 악기가 아닙니다. 악기에는 <b>풍부한 배음</b>이 있고, 시간에 따라 변하는 <b>모양</b>이 있고, 살아 있는 <b>움직임</b>이 있고, 울리는 <b>공간</b>이 있습니다. 이 장에서는 사인파에서 출발해 한 단계씩 더하며 패드를 만들고, BGM에 쓰는 음색 팔레트를 둘러본 뒤, 로파이 처리와 잔향·딜레이로 분위기를 입히고, 잡음에서 빗소리와 바람을 길어 올립니다. 합성의 이론은 MusicBook의 <a href="../../fundamentals/chapters/synthesis.html">「신시사이저」</a>에서, 여기서는 배경음악을 위한 소리 설계에 집중합니다.</p>
+    <ul class="objectives">
+      <li>사인파에 <b>배음·엔벨로프·필터·디튠·LFO·잔향</b>을 차례로 더하며 기계음이 악기로 들리게 되는 단계를 귀와 스펙트럼으로 확인한다.</li>
+      <li>BGM 음색 팔레트가 각각 어떤 합성 방식(감산·가산·FM·모드·카플러스–스트롱·칩)으로 만들어지고 어떤 역할에 어울리는지 안다.</li>
+      <li>로파이 소리의 재료(고역 깎기·테이프 흔들림·포화·비트 깎기·LP 잡음)를 하나씩 켜고 끄며, 각각이 스펙트럼과 느낌을 어떻게 바꾸는지 설명한다.</li>
+      <li>잔향 시간(RT60)·초기 지연·고역 흡수와 템포에 맞춘 딜레이가 배경음악에 <b>공간</b>을 만드는 원리를 안다.</li>
+      <li>흰 잡음을 걸러 <b>빗소리·바람·파도·LP 잡음</b>을 만들고, 음악 아래에 소리 풍경을 까는 법을 익힌다.</li>
+    </ul>
+  </header>
+
+  <!-- =============================================================== 1 -->
+  <section id="build">
+    <h2>사인파에서 패드까지</h2>
+    <p>사인파가 '기계음'으로 들리는 이유는 세 가지입니다. 배음이 하나뿐이라 색이 없고, 켜지고 꺼질 때 크기가 순간적으로 바뀌어 모양이 없고, 울리는 동안 아무것도 변하지 않아 생기가 없습니다. 자연의 악기는 정반대입니다. 현이나 관은 기본음의 정수배 주파수(배음)를 함께 내고, 천천히 커졌다 잦아들며, 연주자의 손과 숨 때문에 늘 미세하게 흔들립니다. 신시사이저의 패드는 이 세 가지를 하나씩 흉내 냅니다.</p>
+    <div class="formula">
+      $$\text{톱니파: } x(t) = \frac{2}{\pi}\sum_{k=1}^{\infty} \frac{(-1)^{k+1}}{k}\,\sin(2\pi k f t)$$
+      <div class="where">톱니파는 모든 정수배 배음을 \(1/k\)의 세기로 품고 있습니다. 배음이 너무 많아 날카롭게 들리므로, <b>감산 합성</b>은 이것을 저역 통과 필터로 깎아 원하는 밝기를 남깁니다. 필터의 차단 주파수를 음이 시작할 때 높게 열었다가 닫으면(필터 엔벨로프) 처음에만 반짝이는 자연스러운 어택이 생깁니다.</div>
+    </div>
+    <figure class="diagram sd-wide">
+      <svg viewBox="0 0 1000 170" role="img" aria-label="사인파에서 패드까지 여섯 단계">
+        <defs><marker id="sd-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/></marker></defs>
+        <g font-size="12">
+          <g transform="translate(10,30)"><rect width="120" height="86" rx="10" class="f-surface"/><path d="M14 44 C 30 14, 44 14, 60 44 S 90 74, 106 44" fill="none" stroke="var(--text-dim)" stroke-width="2"/><text x="60" y="80" text-anchor="middle" class="t">① 사인파</text></g>
+          <path d="M132 73 H 152" class="s-acc" marker-end="url(#sd-arr)"/>
+          <g transform="translate(156,30)"><rect width="120" height="86" rx="10" class="f-surface"/><path d="M14 64 L44 20 L44 64 L74 20 L74 64 L104 20 L104 64" fill="none" stroke="var(--gn-pad)" stroke-width="2"/><text x="60" y="80" text-anchor="middle" class="t">② 배음(톱니파)</text></g>
+          <path d="M278 73 H 298" class="s-acc" marker-end="url(#sd-arr)"/>
+          <g transform="translate(302,30)"><rect width="120" height="86" rx="10" class="f-surface"/><path d="M14 64 L40 22 L60 32 L94 34 L106 64" fill="none" stroke="var(--gn-pad)" stroke-width="2"/><text x="60" y="80" text-anchor="middle" class="t">③ 엔벨로프</text></g>
+          <path d="M424 73 H 444" class="s-acc" marker-end="url(#sd-arr)"/>
+          <g transform="translate(448,30)"><rect width="120" height="86" rx="10" class="f-surface"/><path d="M14 26 H 60 C 76 26, 84 60, 106 62" fill="none" stroke="var(--gn-pad)" stroke-width="2"/><text x="60" y="80" text-anchor="middle" class="t">④ 필터</text></g>
+          <path d="M570 73 H 590" class="s-acc" marker-end="url(#sd-arr)"/>
+          <g transform="translate(594,30)"><rect width="120" height="86" rx="10" class="f-surface"/><g fill="none" stroke-width="1.6"><path d="M14 40 L104 40" stroke="var(--gn-pad)"/><path d="M14 34 L104 34" stroke="var(--gn-mel)" opacity=".7"/><path d="M14 46 L104 46" stroke="var(--gn-arp)" opacity=".7"/></g><text x="60" y="80" text-anchor="middle" class="t">⑤ 디튠·LFO</text></g>
+          <path d="M716 73 H 736" class="s-acc" marker-end="url(#sd-arr)"/>
+          <g transform="translate(740,30)"><rect width="120" height="86" rx="10" class="f-surface"/><path d="M14 40 L24 22 L34 40 L50 30 L66 38 L82 34 L100 39" fill="none" stroke="var(--gn-pad)" stroke-width="2"/><text x="60" y="80" text-anchor="middle" class="t">⑥ 잔향</text></g>
+          <text x="900" y="66" text-anchor="middle" class="t-acc">= 패드</text>
+          <text x="500" y="152" text-anchor="middle" class="t-dim">색(배음) → 모양(엔벨로프) → 밝기(필터) → 두께와 생기(디튠·LFO) → 자리(잔향)</text>
+        </g>
+      </svg>
+      <figcaption><b>그림 7-1.</b> 기계음이 악기가 되는 여섯 단계. 아래 시뮬레이터는 같은 화음을 단계마다 다시 들려줍니다.</figcaption>
+    </figure>
+
+    <div class="sim" id="sim-sd-build">
+      <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>사인파에서 패드까지</h3></div>
+      <div class="sim-body side">
+        <div class="sim-view"><canvas id="sd-bd-view"></canvas></div>
+        <div class="sim-controls">
+          <ol class="sd-stages" id="sd-bd-list"></ol>
+          <div class="btn-row"><button class="btn" id="sd-bd-prev">◀ 이전</button><button class="btn" id="sd-bd-next">다음 단계 ▶</button><button class="btn" id="sd-bd-ab">처음 ↔ 지금</button></div>
+          <div class="btn-row"><button class="btn primary" id="sd-bd-play">▶ 재생</button></div>
+        </div>
+      </div>
+      <div class="sim-readout">
+        <div class="stat"><span class="k">지금 단계</span><span class="v" id="sd-bd-st">—</span></div>
+        <div class="stat"><span class="k">음원</span><span class="v" id="sd-bd-src">—</span></div>
+        <div class="stat"><span class="k">더한 것</span><span class="v" id="sd-bd-rec">—</span></div>
+      </div>
+      <div class="sim-note">위는 파형, 아래는 스펙트럼(마스터 출력)입니다. 단계를 바꾸면 다음 화음(한 마디마다)부터 새 소리로 연주합니다. ②에서 스펙트럼에 배음의 빗살이 촘촘히 서고, ④에서 높은 배음이 깎이고, ⑤에서 빗살이 넓게 번지는 것을 보세요 · 모델: 이 페이지에서 직접 만든 음성(발진기 1–3개 → 저역 통과 → 진폭 엔벨로프). C–Am–F–G의 펼친 4화음, 60 BPM.</div>
+    </div>
+  </section>
+
+  <!-- =============================================================== 2 -->
+  <section id="palette">
+    <h2>BGM 사운드 팔레트</h2>
+    <p>배경음악에 쓰는 음색은 몇 가지 합성 방식에서 나옵니다. 방식마다 잘 만드는 소리가 다릅니다.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>합성 방식</th><th>원리</th><th>이 책의 음색</th><th>잘 맞는 역할</th></tr></thead>
+      <tbody>
+        <tr><td>감산</td><td>배음이 많은 파형(톱니·사각)을 필터로 깎는다</td><td>따뜻한 패드, 신스 베이스·리드, 플럭, 스탭</td><td>패드·베이스·아르페지오</td></tr>
+        <tr><td>가산</td><td>사인파 여러 개를 정한 비율로 더한다</td><td>유리 패드, 서브 베이스, 피아노, 오르간</td><td>패드·저음</td></tr>
+        <tr><td>FM</td><td>한 발진기로 다른 발진기의 주파수를 흔든다</td><td>일렉트릭 피아노, 벨</td><td>반주·반짝임</td></tr>
+        <tr><td>모드</td><td>부분음마다 다른 속도로 감쇠하는 사인파</td><td>말렛, 칼림바, 오르골</td><td>선율·아르페지오</td></tr>
+        <tr><td>카플러스–스트롱</td><td>잡음을 지연선에 돌리며 평균으로 깎는다</td><td>뜯은 현(기타)</td><td>반주·워킹 베이스</td></tr>
+        <tr><td>칩</td><td>펄스파·계단 삼각파·1비트 잡음</td><td>펄스 12.5·25·50%, 칩 삼각파</td><td>게임풍 선율·베이스</td></tr>
+        <tr><td>포먼트</td><td>목소리의 공명 대역을 대역 통과로 흉내</td><td>보이스 패드</td><td>패드</td></tr>
+      </tbody>
+    </table></div>
+    <p>음색을 고를 때는 '좋은 소리'보다 <b>역할에 맞는 소리</b>가 중요합니다. 패드는 어택이 느리고 배음이 고르게 퍼져 다른 소리 뒤로 물러나야 하고, 선율 음색은 어택이 또렷해야 묻히지 않으며, 베이스는 작은 스피커에서도 들리도록 기본음 위에 약한 2배음을 얹는 편이 좋습니다. 아래에서 음색을 하나씩 눌러 그 역할에 맞는 짧은 악구를 들어 보세요.</p>
+
+    <div class="sim" id="sim-sd-palette">
+      <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>사운드 팔레트</h3></div>
+      <div class="sim-body">
+        <div class="sim-view"><canvas id="sd-pl-view"></canvas><div class="sd-pal" id="sd-pl-chips"></div><div class="gn-card" id="sd-pl-card"></div></div>
+      </div>
+      <div class="sim-controls" style="padding:12px 16px">
+        <div class="btn-row"><button class="btn primary" id="sd-pl-play">▶ 재생</button></div>
+      </div>
+      <div class="sim-note">재생 중에 다른 음색을 누르면 다음 마디부터 바뀝니다. 같은 역할 안에서 음색만 바꿔 비교해 보세요(예: 선율 — 칼림바 ↔ 부드러운 리드 ↔ 펄스 25%) · 악구: 패드·반주는 Cmaj7–Am7–Fmaj7–G7, 아르페지오는 16분음 상행, 선율은 이 책의 곡 「아침 산책」 앞 네 마디, 베이스는 로파이 베이스 패턴(칩 삼각파는 옥타브 튀기기).</div>
+    </div>
+  </section>
+
+  <!-- =============================================================== 3 -->
+  <section id="lofi">
+    <h2>로파이 처리</h2>
+    <p>'로파이'<span class="en">(Lo-fi, low fidelity)</span>는 원래 녹음 품질이 낮다는 뜻이었습니다. 그런데 낡은 카세트와 LP의 결함이 '따뜻하고 그리운' 느낌을 주면서, 지금은 일부러 그 결함을 만들어 넣습니다. 재료는 다섯 가지입니다.</p>
+    <ul>
+      <li><b>고역 깎기</b> — 작은 스피커나 낡은 테이프처럼 4–6 kHz 위를 줄입니다. 소리가 먹먹하고 부드러워져 오래 들어도 귀가 덜 피곤합니다.</li>
+      <li><b>테이프 흔들림(와우·플러터)</b> — 테이프 속도가 일정하지 않아 음높이가 천천히(와우, 1 Hz 이하) 또 빠르게(플러터, 수 Hz) 흔들립니다. 여기서는 짧은 지연 시간을 사인파로 흔들어 만듭니다.</li>
+      <li><b>포화</b> — 테이프나 진공관이 큰 신호를 부드럽게 눌러 찌그러뜨립니다. 대칭인 곡선 \(\tanh\)는 홀수 배음을 더해 소리를 '두껍게' 합니다.</li>
+      <li><b>비트 깎기</b> — 진폭을 적은 단계로 양자화해 옛 샘플러·게임기의 거친 결을 냅니다.</li>
+      <li><b>LP 잡음</b> — 드문드문 터지는 딸깍 소리와 옅은 쉬익 소리. 음악이 멈춘 순간에도 '공기'가 남습니다.</li>
+    </ul>
+    <div class="formula">
+      $$d(t) = d_0 + A\sin(2\pi f_m t) \;\Rightarrow\; \frac{\Delta f}{f} \approx 2\pi f_m A, \qquad \mathrm{SNR} \approx 6.02\,b + 1.76\ \text{dB}$$
+      <div class="where">지연 시간 \(d(t)\)가 변하면 소리가 늘었다 줄었다 하며 음높이가 바뀝니다. 와우 \(f_m = 0.55\) Hz, \(A = 1.6\) ms이면 \(\Delta f/f \approx 0.55\%\), 약 9.5센트입니다. 오른쪽은 \(b\)비트로 양자화한 사인파의 신호 대 잡음비입니다. 16비트면 98 dB로 거의 들리지 않지만, 6비트면 38 dB라 잡음이 분명히 들립니다.</div>
+    </div>
+    <figure class="diagram sd-wide">
+      <svg viewBox="0 0 960 150" role="img" aria-label="로파이 처리 사슬">
+        <defs><marker id="sd-arr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/></marker></defs>
+        <g font-size="12">
+          <rect x="10" y="40" width="110" height="50" rx="10" class="f-acc-soft"/><text x="65" y="70" text-anchor="middle" class="t">악기들의 합</text>
+          <path d="M122 65 H 146" class="s-acc" marker-end="url(#sd-arr2)"/>
+          <rect x="150" y="40" width="140" height="50" rx="10" class="f-surface"/><text x="220" y="62" text-anchor="middle" class="t">테이프 흔들림</text><text x="220" y="80" text-anchor="middle" class="t-mono">변조 지연</text>
+          <path d="M292 65 H 316" class="s-acc" marker-end="url(#sd-arr2)"/>
+          <rect x="320" y="40" width="110" height="50" rx="10" class="f-surface"/><text x="375" y="62" text-anchor="middle" class="t">포화</text><text x="375" y="80" text-anchor="middle" class="t-mono">tanh</text>
+          <path d="M432 65 H 456" class="s-acc" marker-end="url(#sd-arr2)"/>
+          <rect x="460" y="40" width="120" height="50" rx="10" class="f-surface"/><text x="520" y="62" text-anchor="middle" class="t">비트 깎기</text><text x="520" y="80" text-anchor="middle" class="t-mono">2^b 단계</text>
+          <path d="M582 65 H 606" class="s-acc" marker-end="url(#sd-arr2)"/>
+          <rect x="610" y="40" width="160" height="50" rx="10" class="f-surface"/><text x="690" y="62" text-anchor="middle" class="t">저역·고역 자르기</text><text x="690" y="80" text-anchor="middle" class="t-mono">HPF 70 · LPF 5 k</text>
+          <path d="M772 65 H 796" class="s-acc" marker-end="url(#sd-arr2)"/>
+          <rect x="800" y="40" width="140" height="50" rx="10" class="f-acc2-soft"/><text x="870" y="62" text-anchor="middle" class="t">+ LP 잡음</text><text x="870" y="80" text-anchor="middle" class="t-mono">포아송 딸깍</text>
+          <text x="480" y="128" text-anchor="middle" class="t-dim">이 책의 버스(GN.bus)는 모든 트랙을 합친 뒤 이 순서로 처리한다. 잔향·딜레이도 사슬 앞에서 더해져 함께 낡는다.</text>
+        </g>
+      </svg>
+      <figcaption><b>그림 7-2.</b> 로파이 사슬. 각 단계는 따로 켜고 끌 수 있습니다.</figcaption>
+    </figure>
+
+    <div class="sim" id="sim-sd-lofi">
+      <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>로파이 만들기</h3></div>
+      <div class="sim-body side">
+        <div class="sim-view"><canvas id="sd-lf-view"></canvas></div>
+        <div class="sim-controls">
+          <div class="sd-fx">
+            <div class="row"><label class="check"><input type="checkbox" id="sd-lf-lp-on" checked> 고역 깎기 <output id="sd-lf-lp-out"></output></label><input type="range" id="sd-lf-lp" min="1500" max="12000" step="100" value="5200" aria-label="저역 통과 차단 주파수"></div>
+            <div class="row"><label class="check"><input type="checkbox" id="sd-lf-wob-on" checked> 테이프 흔들림 <output id="sd-lf-wob-out"></output></label><input type="range" id="sd-lf-wob" min="0" max="1.5" step="0.05" value="0.8" aria-label="흔들림 양"></div>
+            <div class="row"><label class="check"><input type="checkbox" id="sd-lf-drv-on" checked> 포화 <output id="sd-lf-drv-out"></output></label><input type="range" id="sd-lf-drv" min="0" max="1" step="0.05" value="0.3" aria-label="포화 양"></div>
+            <div class="row"><label class="check"><input type="checkbox" id="sd-lf-bit-on"> 비트 깎기 <output id="sd-lf-bit-out"></output></label><input type="range" id="sd-lf-bit" min="3" max="12" step="1" value="8" aria-label="비트 수"></div>
+            <div class="row"><label class="check"><input type="checkbox" id="sd-lf-hp-on" checked> 저역 자르기 <output id="sd-lf-hp-out"></output></label><input type="range" id="sd-lf-hp" min="20" max="300" step="5" value="70" aria-label="고역 통과 차단 주파수"></div>
+            <div class="row"><label class="check"><input type="checkbox" id="sd-lf-vin-on" checked> LP 잡음 <output id="sd-lf-vin-out"></output></label><input type="range" id="sd-lf-vin" min="0" max="1" step="0.05" value="0.45" aria-label="LP 잡음 크기"></div>
+          </div>
+          <div class="btn-row"><button class="btn primary" id="sd-lf-play">▶ 재생</button><button class="btn" id="sd-lf-ab">깨끗하게 ↔ 로파이</button></div>
+        </div>
+      </div>
+      <div class="sim-readout">
+        <div class="stat"><span class="k">지금 소리</span><span class="v" id="sd-lf-mode">—</span></div>
+        <div class="stat"><span class="k">와우 깊이</span><span class="v" id="sd-lf-c">—</span></div>
+        <div class="stat"><span class="k">양자화 SNR</span><span class="v" id="sd-lf-snr">—</span></div>
+      </div>
+      <div class="sim-note">해 볼 것: '깨끗하게 ↔ 로파이'로 전체를 비교한 뒤, 하나씩 끄며 어느 재료가 '로파이답다'는 느낌을 가장 크게 만드는지 찾아보세요. 비트 깎기를 4비트까지 내리면 잡음이 화음과 함께 움직이는 거친 결이 됩니다 · 모델: 로파이 밴드(GN.band "lofi", 시드 12)를 이 페이지의 버스로 연주. 와우 0.55 Hz + 플러터 6.3 Hz 변조 지연, tanh 포화, WaveShaper 양자화.</div>
+    </div>
+  </section>
+
+  <!-- =============================================================== 4 -->
+  <section id="space">
+    <h2>공간이 BGM을 만든다</h2>
+    <p>같은 칼림바 선율도 마른 방에서는 장난감처럼, 큰 성당에서는 꿈처럼 들립니다. 소리가 벽에 부딪혀 돌아오는 반사음이 겹친 것이 <b>잔향</b>입니다. 잔향의 길이는 <b>잔향 시간</b> RT60, 곧 소리가 멈춘 뒤 60 dB(백만 분의 일의 세기) 줄어드는 데 걸리는 시간으로 잽니다. 이 책의 잔향은 실제 방을 녹음하지 않고, 지수적으로 잦아드는 잡음을 임펄스 응답으로 합성해 컨볼루션합니다.</p>
+    <div class="formula">
+      $$h(t) = n(t)\, e^{-t/\tau}, \qquad \tau = \frac{\mathrm{RT60}}{\ln 1000} \approx \frac{\mathrm{RT60}}{6.91}$$
+      <div class="where">\(n(t)\)는 잡음입니다. 진폭이 \(e^{-6.91} = 1/1000\)(−60 dB)로 줄어드는 시각이 RT60입니다. 실제 방에서는 높은 주파수가 공기와 벽에 더 빨리 흡수되므로, 고역 성분은 더 짧은 시간 상수로 줄입니다(고역 흡수). 직접음과 첫 반사 사이의 짧은 틈이 <b>초기 지연</b>으로, 길수록 방이 커 보이고 원래 소리가 또렷이 남습니다.</div>
+    </div>
+    <p><b>딜레이</b>는 잔향보다 단순합니다. 소리를 정해진 시간 뒤에 되풀이할 뿐입니다. 배경음악에서는 지연 시간을 템포에 맞춰 메아리가 박 위에 떨어지게 합니다. 점8분음표(¾박) 딜레이는 8분음표 선율 사이사이에 메아리가 끼어들어 리듬이 저절로 촘촘해지는 효과가 있어 특히 많이 쓰입니다. 되먹임 \(g\)로 메아리가 매번 \(g\)배로 줄면, −60 dB까지 \(n_{60} = 3/(-\log_{10} g)\)번 들립니다.</p>
+    <div class="formula">
+      $$t_d = k \cdot \frac{60}{\mathrm{BPM}}\ \text{초}, \qquad n_{60} = \frac{60}{-20\log_{10} g}$$
+      <div class="where">\(k\)는 박 단위의 길이(8분음표 0.5, 점8분음표 0.75, 4분음표 1)입니다. 96 BPM에서 점8분음표 딜레이는 0.469초, 되먹임 0.35면 메아리가 약 7번(−60 dB까지) 들립니다. 이 책의 딜레이는 메아리가 왼쪽과 오른쪽을 오가는 핑퐁 방식이고, 메아리마다 고역이 조금씩 깎입니다.</div>
+    </div>
+
+    <div class="sim" id="sim-sd-space">
+      <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>잔향과 딜레이</h3></div>
+      <div class="sim-body side">
+        <div class="sim-view"><canvas id="sd-sp-ir"></canvas></div>
+        <div class="sim-controls">
+          <div class="ctrl"><span>악기</span><div class="seg" id="sd-sp-inst"><button data-value="kalimba" class="on">칼림바</button><button data-value="pluck">뜯은 현</button><button data-value="musicbox">오르골</button></div></div>
+          <label class="ctrl"><span>잔향 시간 RT60 <output id="sd-sp-rt-out"></output></span><input type="range" id="sd-sp-rt" min="0.3" max="8" step="0.1" value="2.4"></label>
+          <label class="ctrl"><span>잔향 양 <output id="sd-sp-mix-out"></output></span><input type="range" id="sd-sp-mix" min="0" max="0.8" step="0.02" value="0.3"></label>
+          <label class="ctrl"><span>초기 지연 <output id="sd-sp-pre-out"></output></span><input type="range" id="sd-sp-pre" min="0" max="0.08" step="0.002" value="0.016"></label>
+          <label class="ctrl"><span>고역 흡수 <output id="sd-sp-damp-out"></output></span><input type="range" id="sd-sp-damp" min="0" max="1" step="0.05" value="0.5"></label>
+          <div class="ctrl"><span>딜레이</span><div class="seg" id="sd-sp-div"><button data-value="0">끔</button><button data-value="0.5">8분</button><button data-value="0.75" class="on">점8분</button><button data-value="1">4분</button><button data-value="2">2분</button></div></div>
+          <label class="ctrl"><span>되먹임 <output id="sd-sp-fb-out"></output></span><input type="range" id="sd-sp-fb" min="0" max="0.8" step="0.01" value="0.35"></label>
+          <label class="ctrl"><span>딜레이 양 <output id="sd-sp-dmix-out"></output></span><input type="range" id="sd-sp-dmix" min="0" max="0.6" step="0.02" value="0.2"></label>
+          <div class="btn-row"><button class="btn primary" id="sd-sp-play">▶ 재생</button><button class="btn" id="sd-sp-ab">드라이 ↔ 웻</button></div>
+        </div>
+      </div>
+      <div class="sim-readout">
+        <div class="stat"><span class="k">시간 상수 τ</span><span class="v" id="sd-sp-tau">—</span></div>
+        <div class="stat"><span class="k">딜레이 시간</span><span class="v" id="sd-sp-dt">—</span></div>
+        <div class="stat"><span class="k">메아리(−60 dB까지)</span><span class="v" id="sd-sp-n60">—</span></div>
+      </div>
+      <div class="sim-note">그래프는 지금 설정으로 합성한 임펄스 응답의 세기(dB)입니다. 분홍 선이 전체, 점선이 −60 dB와 RT60입니다. 고역 흡수를 올리면 같은 RT60에서도 소리가 더 빨리 어두워집니다 · 모델: GN.impulse(지수 감쇠 잡음 + 저역·고역을 다른 시간 상수로, 에너지 1로 정규화), 핑퐁 딜레이(되먹임 안에 저역 통과), 96 BPM. 재생 중에 바꾸면 두 잔향 사이를 짧게 크로스페이드합니다.</div>
+    </div>
+    <div class="callout tip">
+      <p><b>들어 보기 · 잔향은 장르의 일부.</b> RT60 0.5초·양 0.1은 좁은 방의 로파이, 2.4초·0.3은 보통의 팝 발라드, 6초·0.5는 앰비언트입니다. 선율이 빠를수록 긴 잔향은 음을 뭉개므로, 칩튠처럼 빠른 장르는 잔향을 거의 쓰지 않습니다. 장르마다 잔향과 딜레이를 어떻게 정해 두었는지는 <a href="genres.html">9장</a>의 레시피 카드에서 볼 수 있습니다.</p>
+    </div>
+  </section>
+
+  <!-- =============================================================== 5 -->
+  <section id="scape">
+    <h2>잡음으로 만드는 소리 풍경</h2>
+    <p>공부용·수면용 배경음악에는 빗소리나 파도 소리가 자주 깔립니다. 이 소리들도 녹음할 필요가 없습니다. 모두 <b>잡음</b>에서 출발합니다. 흰 잡음은 모든 주파수를 같은 세기로 품은 '쉬이' 소리이고, 이것을 걸러 빛깔을 바꾸면 자연의 소리에 가까워집니다.</p>
+    <div class="formula">
+      $$S(f) \propto \frac{1}{f^{\beta}}: \quad \beta = 0\ (\text{흰}),\ \ \beta = 1\ (\text{분홍}),\ \ \beta = 2\ (\text{갈색}), \qquad P(k) = \frac{\lambda^k e^{-\lambda}}{k!}$$
+      <div class="where">\(S(f)\)는 주파수별 세기입니다. 분홍 잡음은 옥타브마다 세기가 같아(옥타브당 −3 dB) 귀에 고르게 들리고, 갈색 잡음은 저음이 훨씬 강해 먼 파도나 바람처럼 들립니다. 오른쪽은 포아송 분포로, 1초에 평균 \(\lambda\)번 일어나는 사건이 \(k\)번 일어날 확률입니다. LP 잡음의 딸깍과 빗방울은 이렇게 시각을 무작위로 뽑아 흩뿌립니다.</div>
+    </div>
+    <figure class="diagram">
+      <svg viewBox="0 0 800 210" role="img" aria-label="잡음의 색과 소리 풍경을 만드는 필터">
+        <g font-size="12">
+          <rect x="20" y="16" width="360" height="150" rx="10" class="f-surface"/>
+          <line x1="50" y1="140" x2="360" y2="140" stroke="var(--axis)"/><line x1="50" y1="30" x2="50" y2="140" stroke="var(--axis)"/>
+          <path d="M50 70 H 360" stroke="var(--text-dim)" stroke-width="2" fill="none"/>
+          <path d="M50 46 L 360 112" stroke="var(--gn-mel)" stroke-width="2" fill="none"/>
+          <path d="M50 36 L 360 168" stroke="var(--gn-bass)" stroke-width="2" fill="none"/>
+          <text x="364" y="66" class="t-dim">흰</text><text x="300" y="96" class="t" fill="var(--gn-mel)" style="fill:var(--gn-mel)">분홍</text><text x="240" y="126" class="t" style="fill:var(--gn-bass)">갈색</text>
+          <text x="200" y="158" text-anchor="middle" class="t-dim">주파수(로그) →</text><text x="40" y="30" text-anchor="end" class="t-dim">dB</text>
+          <g transform="translate(410,16)">
+            <text x="0" y="18" class="t">빗소리 = 고역·저역을 깎은 잡음 + 짧게 울리는 물방울</text>
+            <text x="0" y="50" class="t">바람 = 중심이 천천히 오르내리는 대역 통과 잡음</text>
+            <text x="0" y="82" class="t">파도 = 저역 통과 잡음 × 10초 남짓 주기의 크기 변화</text>
+            <text x="0" y="114" class="t">LP 잡음 = 포아송 딸깍 + 옅은 쉬익</text>
+            <text x="0" y="146" class="t-dim">모두 같은 흰 잡음 버퍼에서 출발한다</text>
+          </g>
+        </g>
+      </svg>
+      <figcaption><b>그림 7-3.</b> 잡음의 색(왼쪽)과 소리 풍경의 조리법(오른쪽).</figcaption>
+    </figure>
+
+    <div class="sim" id="sim-sd-scape">
+      <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>소리 풍경 믹서</h3></div>
+      <div class="sim-body side">
+        <div class="sim-view"><canvas id="sd-sc-view"></canvas></div>
+        <div class="sim-controls">
+          <label class="ctrl"><span>비 <output id="sd-sc-rain-out"></output></span><input type="range" id="sd-sc-rain" min="0" max="1" step="0.05" value="0.55"></label>
+          <label class="ctrl"><span>바람 <output id="sd-sc-wind-out"></output></span><input type="range" id="sd-sc-wind" min="0" max="1" step="0.05" value="0"></label>
+          <label class="ctrl"><span>파도 <output id="sd-sc-waves-out"></output></span><input type="range" id="sd-sc-waves" min="0" max="1" step="0.05" value="0"></label>
+          <label class="ctrl"><span>LP 잡음 <output id="sd-sc-vinyl-out"></output></span><input type="range" id="sd-sc-vinyl" min="0" max="1" step="0.05" value="0"></label>
+          <label class="check"><input type="checkbox" id="sd-sc-music"> 잔잔한 음악 함께(앰비언트)</label>
+          <div class="ctrl"><span>잡음의 색 듣기(2초)</span><div class="btn-row"><button class="btn" id="sd-sc-white">흰</button><button class="btn" id="sd-sc-pink">분홍</button><button class="btn" id="sd-sc-brown">갈색</button></div></div>
+          <div class="btn-row"><button class="btn primary" id="sd-sc-play">▶ 재생</button></div>
+        </div>
+      </div>
+      <div class="sim-readout">
+        <div class="stat"><span class="k">켜진 소리 풍경</span><span class="v" id="sd-sc-on">—</span></div>
+        <div class="stat"><span class="k">음악</span><span class="v" id="sd-sc-mus">—</span></div>
+      </div>
+      <div class="sim-note">스펙트럼으로 각 소리의 빛깔을 비교해 보세요. 비는 고역에, 파도는 저역에 에너지가 몰려 있습니다. 음악과 함께 켤 때는 소리 풍경을 0.3 안팎으로 낮추면 음악을 가리지 않습니다 · 모델: GN.texture(잡음 + 필터 + 느린 LFO, 딸깍·물방울은 포아송 과정으로 계산한 7초 버퍼를 되풀이). 음악은 앰비언트 밴드(에너지 0.35).</div>
+    </div>
+    <div class="callout warn">
+      <p><b>주의 · 소리 풍경의 효과를 과장하지 않기.</b> 빗소리나 분홍 잡음이 집중이나 잠에 도움이 된다는 연구도 있지만 결과는 사람과 상황에 따라 엇갈립니다. 이 책의 생성기는 '편안하게 들리는 소리'를 만드는 도구이지 치료 도구가 아닙니다. 집중·휴식용 음악의 설계는 <a href="endless.html">10장</a>에서 다룹니다.</p>
+    </div>
+  </section>
+
+  <section class="keypoints" id="summary">
+    <h2>핵심 정리</h2>
+    <ol>
+      <li>사인파가 기계음으로 들리는 것은 배음·모양·움직임이 없기 때문이다. 톱니파(배음) → 엔벨로프(모양) → 필터(밝기) → 디튠·LFO(두께와 생기) → 잔향(자리)을 더하면 패드가 된다.</li>
+      <li>BGM 음색은 감산·가산·FM·모드·카플러스–스트롱·칩·포먼트 합성으로 만든다. 좋은 소리보다 <b>역할에 맞는 소리</b>(느린 패드, 또렷한 선율, 작은 스피커에서도 들리는 베이스)가 중요하다.</li>
+      <li>로파이의 재료는 고역 깎기, 와우·플러터(변조 지연, \(\Delta f/f \approx 2\pi f_m A\)), tanh 포화(홀수 배음), 비트 깎기(SNR ≈ 6.02b + 1.76 dB), LP 잡음이다.</li>
+      <li>잔향은 지수 감쇠 잡음의 임펄스 응답으로 합성한다(\(\tau = \mathrm{RT60}/6.91\)). 딜레이는 템포에 맞춰(\(t_d = k\cdot 60/\mathrm{BPM}\)) 박 위에 메아리를 떨어뜨린다.</li>
+      <li>빗소리·바람·파도·LP 잡음은 모두 잡음을 걸러 만든다. 흰·분홍·갈색 잡음은 \(1/f^\beta\)의 기울기로 구분되고, 딸깍과 물방울은 포아송 과정으로 흩뿌린다.</li>
+    </ol>
+  </section>
+
+  <section class="quiz-sec" id="quiz">
+    <h2>확인 퀴즈</h2>
+    <div class="quiz">
+      <div class="quiz-q"><p>감산 합성에서 톱니파를 쓰는 가장 큰 이유는?</p><div class="opts">
+        <button class="opt">사인파보다 조용해서</button>
+        <button class="opt" data-correct>모든 정수배 배음을 품고 있어 필터로 깎아 원하는 밝기를 만들 수 있어서</button>
+        <button class="opt">홀수 배음만 있어서</button>
+        <button class="opt">주파수가 자동으로 흔들려서</button>
+      </div><div class="quiz-exp">톱니파는 1/k 세기의 모든 배음을 가진다. 감산 합성은 재료가 많은 파형에서 필터로 덜어 내는 방식이다. 홀수 배음만 있는 것은 사각파다.</div></div>
+      <div class="quiz-q"><p>와우를 만드는 변조 지연에서 변조 주파수 0.5 Hz, 진폭 2 ms이면 음높이 흔들림 Δf/f는 대략?</p><div class="opts">
+        <button class="opt">0.01%</button><button class="opt" data-correct>0.6%</button><button class="opt">6%</button><button class="opt">60%</button>
+      </div><div class="quiz-exp">\(2\pi \times 0.5 \times 0.002 \approx 0.0063\), 약 0.6%(10센트 남짓)다. 이 정도면 '흔들린다'고 느끼지만 음이 틀렸다고 느끼지는 않는다.</div></div>
+      <div class="quiz-q"><p>8비트로 양자화한 사인파의 신호 대 잡음비는 대략?</p><div class="opts">
+        <button class="opt">8 dB</button><button class="opt" data-correct>50 dB</button><button class="opt">98 dB</button><button class="opt">144 dB</button>
+      </div><div class="quiz-exp">\(6.02 \times 8 + 1.76 \approx 49.9\) dB. 16비트면 약 98 dB다. 비트를 하나 줄일 때마다 잡음이 약 6 dB 커진다.</div></div>
+      <div class="quiz-q"><p>RT60이 3초인 잔향의 진폭 시간 상수 τ는?</p><div class="opts">
+        <button class="opt">0.3초</button><button class="opt" data-correct>약 0.43초</button><button class="opt">3초</button><button class="opt">20초</button>
+      </div><div class="quiz-exp">\(\tau = 3 / 6.91 \approx 0.43\)초. τ마다 진폭이 \(1/e\)로 줄고, 6.91τ 뒤에 1/1000(−60 dB)이 된다.</div></div>
+      <div class="quiz-q"><p>파도 소리를 잡음으로 만들 때 가장 알맞은 조합은?</p><div class="opts">
+        <button class="opt">고역 통과 잡음 + 빠른 딸깍</button>
+        <button class="opt" data-correct>저역 통과 잡음 + 10초 남짓 주기로 커졌다 작아지는 크기</button>
+        <button class="opt">사인파 하나 + 비브라토</button>
+        <button class="opt">흰 잡음을 그대로 크게</button>
+      </div><div class="quiz-exp">파도는 낮은 대역의 넓은 잡음이 밀려왔다 빠지는 소리다. 고역 위주의 잡음과 짧은 딸깍은 빗소리·LP 잡음에 가깝다.</div></div>
+    </div>
+  </section>
+</main>
+<script>
+/* ------------------------------------------------------------ 공통 */
+const SD = { cur: null, play(pl) { if (SD.cur && SD.cur !== pl && SD.cur.running) SD.cur.stop(); SD.cur = pl; } };
+function sdBus(opts, tracks) {
+  let b = null;
+  const get = () => { if (!b) { b = GN.bus(Object.assign({ reverb: { time: 2, mix: 0.2 }, gain: 0.9 }, opts || {})); Object.entries(tracks || {}).forEach(([id, s]) => b.track(id, s)); } return b; };
+  get.peek = () => b;
+  return get;
+}
+const sdChords = GN.progChords(["Imaj7", "vi7", "IVmaj7", "V7"], GN.key(0, "major"));
+
+/* ------------------------------------------------------------ 1. 사인파에서 패드까지 */
+(function () {
+  const STAGES = [
+    ["사인파", "배음 하나, 켜고 끄기만"], ["배음", "톱니파(1/k의 모든 배음)"], ["엔벨로프", "0.7초 동안 커지고 1.3초 동안 잦아들기"],
+    ["필터", "저역 통과 + 필터 엔벨로프"], ["디튠", "톱니파 셋을 ±12센트 어긋나게"], ["LFO", "필터를 0.18 Hz로 천천히 흔들기"], ["잔향", "RT60 3.5초의 넓은 방"],
+  ];
+  const VO = [[48, 55, 64, 71], [45, 52, 60, 67], [41, 53, 57, 64], [43, 50, 59, 65]];
+  let stage = 0, saved = null;
+  const list = document.getElementById("sd-bd-list");
+  const bus = sdBus({ reverb: { time: 3.5, mix: 0.5, damp: 0.5 }, gain: 0.9 }, { pad: { gain: 1, rev: 0 } });
+  function voice(ctx, f, t0, dur, dest, st) {
+    const sum = ctx.createGain(), amp = ctx.createGain(), out = ctx.createGain(), nodes = [], n = st >= 4 ? 3 : 1;
+    amp.gain.value = 0;
+    for (let i = 0; i < n; i++) {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = st >= 1 ? "sawtooth" : "sine"; o.frequency.value = f; o.detune.value = n > 1 ? (i - 1) * 12 : 0;
+      g.gain.value = 1 / Math.sqrt(n); o.connect(g); g.connect(sum); o.start(t0); nodes.push(o);
+    }
+    let last = sum;
+    if (st >= 3) {
+      const lp = ctx.createBiquadFilter(), base = Math.min(3200, 350 + f * 2.2);
+      lp.type = "lowpass"; lp.Q.value = 2;
+      lp.frequency.setValueAtTime(base * 3.5, t0); lp.frequency.setTargetAtTime(base, t0, 0.35);
+      if (st >= 5) { const l = ctx.createOscillator(), lg = ctx.createGain(); l.frequency.value = 0.18; lg.gain.value = base * 0.45; l.connect(lg); lg.connect(lp.frequency); l.start(t0); nodes.push(l); }
+      last.connect(lp); last = lp;
+    }
+    last.connect(amp); amp.connect(out); out.gain.value = st >= 1 ? 0.05 : 0.1; out.connect(dest);
+    const env = MB.adsr(amp.gain, t0, st >= 2 ? { a: 0.7, d: 1, s: 0.8, r: 1.3 } : { a: 0.004, d: 0.05, s: 1, r: 0.012 });
+    const stop = (e) => nodes.forEach((x) => { try { x.stop(e + 0.08); } catch (er) {} });
+    stop(env.release(t0 + dur));
+    return { release(t, rr) { stop(env.release(t, rr)); } };
+  }
+  function render() {
+    list.innerHTML = STAGES.map((s, i) => `<li><button data-i="${i}" class="${i < stage ? "done" : i === stage ? "cur" : ""}">${i + 1}. ${s[0]} <small>— ${s[1]}</small></button></li>`).join("");
+    MB.stat("sd-bd-st", (stage + 1) + ". " + STAGES[stage][0]);
+    MB.stat("sd-bd-src", stage === 0 ? "사인파 1개" : stage >= 4 ? "톱니파 3개(디튠)" : "톱니파 1개");
+    MB.stat("sd-bd-rec", stage ? STAGES.slice(1, stage + 1).map((s) => s[0]).join(" + ") : "없음");
+    const b = bus.peek(); if (b) b.track("pad").set({ rev: stage >= 6 ? 0.6 : 0 });
+  }
+  const go = (s) => { stage = MB.clamp(s, 0, STAGES.length - 1); saved = null; render(); };
+  list.addEventListener("click", (e) => { const b = e.target.closest("button[data-i]"); if (b) go(+b.dataset.i); });
+  document.getElementById("sd-bd-prev").addEventListener("click", () => go(stage - 1));
+  document.getElementById("sd-bd-next").addEventListener("click", () => go(stage + 1));
+  document.getElementById("sd-bd-ab").addEventListener("click", () => { if (saved != null) { stage = saved; saved = null; } else { saved = stage; stage = 0; } render(); if (saved != null) MB.stat("sd-bd-st", "1. 사인파 (비교 중)"); });
+  MB.liveView("#sd-bd-view", { mode: "both", fmax: 8000, aspect: 0.5 });
+  const pl = GN.player({
+    bpm: 60, beatsPerBar: 4,
+    generate: (bar) => [{ t: 0, track: "pad", fn: (when, ctx, dest, spb) => { const st = stage, vs = VO[bar % 4].map((m) => voice(ctx, MB.mtof(m), when, spb * 4 * 0.97, dest, st)); return { release(t, rr) { vs.forEach((v) => v.release(t, rr)); } }; } }],
+    bus: () => { const b = bus(); b.track("pad").set({ rev: stage >= 6 ? 0.6 : 0 }); return b; },
+    onStart: () => GN.btn("#sd-bd-play", true), onStop: () => GN.btn("#sd-bd-play", false),
+  });
+  document.getElementById("sd-bd-play").addEventListener("click", () => { MB.ctx(); SD.play(pl); pl.toggle(); });
+  render();
+})();
+
+/* ------------------------------------------------------------ 2. 사운드 팔레트 */
+(function () {
+  const ROLES = [["pad", "패드"], ["comp", "반주"], ["arp", "아르페지오"], ["melody", "선율"], ["bass", "베이스"]];
+  const KIND = { warmPad: "감산", glassPad: "가산", choir: "포먼트(감산)", ep: "FM", synthPluck: "감산", mallet: "모드", kalimba: "모드", musicbox: "모드", sub: "가산", synthBass: "감산", softLead: "가산 + 감산", sawLead: "감산", stab: "감산", pulse12: "칩(펄스)", pulse25: "칩(펄스)", pulse50: "칩(펄스)", chipTri: "칩(계단 삼각파)", piano: "가산", pluck: "카플러스–스트롱", bell: "FM", strings: "감산", organ: "가산" };
+  const ROLE_NAME = Object.fromEntries(ROLES);
+  let cur = "kalimba";
+  const chips = document.getElementById("sd-pl-chips"), card = document.getElementById("sd-pl-card");
+  chips.innerHTML = ROLES.map(([r, n]) => `<div class="rw"><span>${n}</span><div class="gn-pick">${Object.entries(GN.PATCHES).filter(([, p]) => p.role === r).map(([k, p]) => `<button type="button" data-k="${k}">${GN.esc(p.name)}</button>`).join("")}</div></div>`).join("");
+  function show() {
+    chips.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.k === cur));
+    const p = GN.PATCHES[cur];
+    card.innerHTML = `<div><span>음색</span><b>${GN.esc(p.name)} · ${GN.esc(p.en)}</b></div><div><span>합성 방식</span><b>${KIND[cur] || "—"}</b></div><div><span>주로 맡는 역할</span><b>${ROLE_NAME[p.role] || p.role}</b></div><div style="grid-column:1/-1"><span>만드는 법</span><b>${GN.esc(p.how)}</b></div>`;
+  }
+  chips.addEventListener("click", (e) => { const b = e.target.closest("button[data-k]"); if (!b) return; cur = b.dataset.k; show(); MB.ctx(); if (!pl.running) { SD.play(pl); pl.start(); } });
+  const V = []; let prev = null; sdChords.forEach((c) => V.push((prev = GN.voice(c, { range: [55, 72], prev }))));
+  const MEL = GN.tune("morning").notes.filter((n) => n.t < 16);
+  function phrase(bar) {
+    const b = bar % 4, ch = sdChords[b], role = GN.PATCHES[cur].role, chip = /^(pulse|chipTri)/.test(cur), r = GN.rng(1).fork("pal:" + b);
+    let evs;
+    if (role === "pad") evs = GN.compBar("pad", ch, V[b], r, { bpb: 4 });
+    else if (role === "comp") evs = GN.compBar(chip ? "chipArp" : cur === "stab" ? "stabs" : "lofi", ch, chip ? GN.voice(ch, { range: [60, 76], style: "triad" }) : V[b], r, { bpb: 4, energy: 0.7 });
+    else if (role === "arp") evs = GN.compBar("arpUp", ch, V[b], r, { bpb: 4, energy: 0.8, rate: 0.25, range: [55, 72] });
+    else if (role === "bass") evs = GN.bassBar(cur === "chipTri" ? "bounce" : "lofi", ch, sdChords[(b + 1) % 4], r, { bpb: 4, oct: cur === "chipTri" ? 3 : 2, energy: 0.7 });
+    else evs = MEL.filter((n) => n.t >= b * 4 && n.t < b * 4 + 4).map((n) => Object.assign({}, n, { t: n.t - b * 4, m: n.m + (chip ? 12 : 0) }));
+    return evs.map((e) => Object.assign({}, e, { inst: cur, track: "p" }));
+  }
+  MB.liveView("#sd-pl-view", { mode: "both", fmax: 10000, aspect: 0.36 });
+  const pl = GN.player({ bpm: 90, beatsPerBar: 4, generate: phrase, bus: sdBus({ reverb: { time: 1.8, mix: 0.2 } }, { p: { gain: 0.9, rev: 0.22 } }),
+    onStart: () => GN.btn("#sd-pl-play", true), onStop: () => GN.btn("#sd-pl-play", false) });
+  document.getElementById("sd-pl-play").addEventListener("click", () => { MB.ctx(); SD.play(pl); pl.toggle(); });
+  show();
+})();
+
+/* ------------------------------------------------------------ 3. 로파이 만들기 */
+(function () {
+  const B = GN.band("lofi", { seed: 12, energy: 0.75, layers: { tex: false } });
+  const ids = ["lp", "wob", "drv", "bit", "hp", "vin"];
+  const on = {}, val = {};
+  let clean = false, vinyl = null;
+  const fmt = { lp: (v) => (v / 1000).toFixed(1) + " kHz", wob: (v) => v.toFixed(2), drv: (v) => v.toFixed(2), bit: (v) => v + "비트", hp: (v) => v + " Hz", vin: (v) => v.toFixed(2) };
+  const bus = sdBus({ reverb: { time: 1.6, mix: 0.18, damp: 0.6 }, delay: { time: (0.75 * 60) / B.bpm, fb: 0.28, mix: 0.1, lp: 2600 }, gain: 0.7 }, Object.assign(B.trackOpts(), { tex: { gain: 1, rev: 0 } }));
+  function apply() {
+    const L = clean ? { wobble: 0, drive: 0, crush: 0, lp: 20000, hp: 20 } : { wobble: on.wob ? val.wob : 0, drive: on.drv ? val.drv : 0, crush: on.bit ? val.bit : 0, lp: on.lp ? val.lp : 20000, hp: on.hp ? val.hp : 20 };
+    const b = bus.peek(); if (b) b.setLofi(L);
+    if (vinyl) vinyl.set(!clean && on.vin ? val.vin : 0);
+    MB.stat("sd-lf-mode", clean ? "깨끗하게" : "로파이");
+    const w = clean || !on.wob ? 0 : val.wob;
+    MB.stat("sd-lf-c", (1200 * Math.log2(1 + 2 * Math.PI * 0.55 * 0.0016 * w)).toFixed(1) + "센트");
+    MB.stat("sd-lf-snr", !clean && on.bit ? (6.02 * val.bit + 1.76).toFixed(0) + " dB(" + val.bit + "비트)" : "끔(그대로)");
+  }
+  ids.forEach((k) => {
+    const cb = document.getElementById("sd-lf-" + k + "-on"); on[k] = cb.checked; cb.addEventListener("change", () => { on[k] = cb.checked; apply(); });
+    val[k] = MB.range("sd-lf-" + k, fmt[k], (v) => { val[k] = v; apply(); })();
+  });
+  document.getElementById("sd-lf-ab").addEventListener("click", () => { clean = !clean; apply(); });
+  MB.liveView("#sd-lf-view", { mode: "spectrum", fmax: 16000, aspect: 0.55 });
+  const pl = GN.player({
+    bpm: B.bpm, beatsPerBar: 4, swing: B.swing, swingUnit: B.swingUnit, generate: (bar, info) => B.bar(bar, info), bus,
+    onStart: () => { const b = bus(); vinyl = GN.texture("vinyl", { dest: b.track("tex").input, level: !clean && on.vin ? val.vin : 0 }); apply(); GN.btn("#sd-lf-play", true); },
+    onStop: () => { if (vinyl) vinyl.release(MB.now(), 0.3); vinyl = null; GN.btn("#sd-lf-play", false); },
+  });
+  document.getElementById("sd-lf-play").addEventListener("click", () => { MB.ctx(); SD.play(pl); pl.toggle(); });
+  apply();
+})();
+
+/* ------------------------------------------------------------ 4. 잔향과 딜레이 */
+(function () {
+  const K = GN.key(0, "major"), chords = GN.progChords("canon", K), BPM = 96;
+  const MEL = GN.melody({ key: K, chords, bars: 8, r: GN.rng(2024).fork("space"), density: 0.38, chordTone: 0.75, leap: 0.3, range: [67, 88] });
+  let inst = "kalimba", rt = 2.4, mix = 0.3, pre = 0.016, damp = 0.5, div = 0.75, fb = 0.35, dmix = 0.2, dry = false, timer = 0;
+  const bus = sdBus({ reverb: { time: rt, mix, pre, damp }, delay: { time: (div * 60) / BPM, fb, mix: dmix }, gain: 0.9 }, { mel: { gain: 0.85, rev: 1, dly: 1 }, pad: { gain: 0.35, rev: 0.6, dly: 0 } });
+  const plotCtx = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, 1, 8000);
+  function applyNow() {
+    const b = bus.peek(); if (!b) return;
+    b.setReverb({ time: rt, mix: dry ? 0 : mix, pre, damp });
+    b.setDelay({ time: div ? (div * 60) / BPM : 0.375, fb, mix: dry || !div ? 0 : dmix });
+  }
+  function apply(reverbChanged) {
+    MB.stat("sd-sp-tau", (rt / 6.91).toFixed(2) + "초");
+    MB.stat("sd-sp-dt", div ? Math.round((div * 60000) / BPM) + " ms" : "끔");
+    MB.stat("sd-sp-n60", div && fb > 0 ? Math.ceil(60 / (-20 * Math.log10(fb))) + "번" : "—");
+    if (reverbChanged) { clearTimeout(timer); timer = setTimeout(() => { applyNow(); ir.redraw(); }, 180); } else applyNow();
+  }
+  const ir = MB.canvas("#sd-sp-ir", (ctx, w, h) => {
+    const P = MB.palette(), H = GN.impulse(plotCtx, { time: rt, pre, damp }), sr = plotCtx.sampleRate, d = H.getChannelData(0), Tmax = Math.min(9, rt * 1.3 + 0.2);
+    const box = { x: 40, y: 12, w: w - 52, h: h - 38 }, X = (t) => box.x + (t / Tmax) * box.w, Y = (db) => box.y + (-db / 80) * box.h;
+    ctx.font = "10px " + getComputedStyle(document.body).getPropertyValue("--mono"); ctx.fillStyle = P.faint; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    [0, -20, -40, -60, -80].forEach((db) => { ctx.strokeStyle = P.grid; ctx.beginPath(); ctx.moveTo(box.x, Y(db)); ctx.lineTo(box.x + box.w, Y(db)); ctx.stroke(); ctx.fillText(db + "", box.x - 4, Y(db)); });
+    ctx.textAlign = "center"; ctx.textBaseline = "top";
+    for (let t = 0; t <= Tmax + 1e-6; t += Tmax > 4 ? 1 : 0.5) ctx.fillText(t + "s", X(t), box.y + box.h + 4);
+    const win = Math.round(sr * 0.01); let pk = 1e-9; const env = [];
+    for (let i = 0; i + win < d.length; i += win) { let s = 0; for (let j = 0; j < win; j++) s += d[i + j] * d[i + j]; const v = Math.sqrt(s / win); env.push([i / sr, v]); if (v > pk) pk = v; }
+    ctx.beginPath(); env.forEach(([t, v], k) => { const y = Y(Math.max(-80, MB.db(v / pk))); k ? ctx.lineTo(X(t), y) : ctx.moveTo(X(t), y); });
+    ctx.strokeStyle = P.accent; ctx.lineWidth = 2; ctx.stroke();
+    ctx.setLineDash([4, 4]); ctx.strokeStyle = P.dim; ctx.beginPath(); ctx.moveTo(box.x, Y(-60)); ctx.lineTo(box.x + box.w, Y(-60)); ctx.moveTo(X(rt + pre), box.y); ctx.lineTo(X(rt + pre), box.y + box.h); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = P.dim; ctx.textAlign = "left"; ctx.fillText("RT60 " + rt.toFixed(1) + "s", X(rt + pre) + 4, box.y + 2);
+  }, { aspect: 0.5, minHeight: 200, maxHeight: 300 });
+  MB.seg("sd-sp-inst", (v) => { inst = v; });
+  MB.range("sd-sp-rt", (v) => v.toFixed(1) + "초", (v) => { rt = v; apply(true); });
+  MB.range("sd-sp-mix", (v) => v.toFixed(2), (v) => { mix = v; apply(); });
+  MB.range("sd-sp-pre", (v) => Math.round(v * 1000) + " ms", (v) => { pre = v; apply(true); });
+  MB.range("sd-sp-damp", (v) => v.toFixed(2), (v) => { damp = v; apply(true); });
+  MB.seg("sd-sp-div", (v) => { div = +v; apply(); });
+  MB.range("sd-sp-fb", (v) => v.toFixed(2), (v) => { fb = v; apply(); });
+  MB.range("sd-sp-dmix", (v) => v.toFixed(2), (v) => { dmix = v; apply(); });
+  document.getElementById("sd-sp-ab").addEventListener("click", () => { dry = !dry; applyNow(); });
+  const pl = GN.player({
+    bpm: BPM, beatsPerBar: 4,
+    generate: (bar) => { const b = bar % 8, evs = MEL.filter((n) => n.t >= b * 4 && n.t < b * 4 + 4).map((n) => Object.assign({}, n, { t: n.t - b * 4, inst, track: "mel", opts: inst === "pluck" ? { ks: { bright: 0.6 } } : undefined })); GN.voice(chords[b], { range: [50, 65] }).forEach((m) => evs.push({ t: 0, d: 3.9, m, vel: 0.4, inst: "warmPad", track: "pad" })); return evs; },
+    bus: () => { const b = bus(); applyNow(); return b; },
+    onStart: () => GN.btn("#sd-sp-play", true), onStop: () => GN.btn("#sd-sp-play", false),
+  });
+  document.getElementById("sd-sp-play").addEventListener("click", () => { MB.ctx(); SD.play(pl); pl.toggle(); });
+  apply();
+})();
+
+/* ------------------------------------------------------------ 5. 소리 풍경 믹서 */
+(function () {
+  const KINDS = { rain: "비", wind: "바람", waves: "파도", vinyl: "LP 잡음" };
+  const lv = {}, handles = {};
+  let running = false, music = false, band = GN.band("ambient", { seed: 3, energy: 0.35, layers: { tex: false } });
+  const bus = sdBus({ reverb: { time: 2.5, mix: 0.12 }, gain: 0.9 }, { tex: { gain: 2.2, rev: 0.15 } });
+  const amb = GN.live(() => band, { busOpts: { gain: 0.8 } });
+  function sync() {
+    if (running) {
+      const b = bus();
+      Object.keys(KINDS).forEach((k) => {
+        if (lv[k] > 0.001 && !handles[k]) handles[k] = GN.texture(k, { dest: b.track("tex").input, level: lv[k] });
+        else if (handles[k]) handles[k].set(lv[k]);
+      });
+      if (music && !amb.running) amb.start(); else if (!music && amb.running) amb.stop();
+    }
+    const onK = Object.keys(KINDS).filter((k) => lv[k] > 0.001);
+    MB.stat("sd-sc-on", onK.length ? onK.map((k) => KINDS[k]).join(" · ") : "없음");
+    MB.stat("sd-sc-mus", music ? "앰비언트(에너지 0.35)" : "끔");
+  }
+  Object.keys(KINDS).forEach((k) => { lv[k] = MB.range("sd-sc-" + k, (v) => v.toFixed(2), (v) => { lv[k] = v; sync(); })(); });
+  MB.check("sd-sc-music", (v) => { music = v; sync(); });
+  const ctl = {
+    get running() { return running; },
+    start() { running = true; GN.btn("#sd-sc-play", true); sync(); },
+    stop() { running = false; Object.keys(handles).forEach((k) => { handles[k].release(MB.now(), 0.6); delete handles[k]; }); if (amb.running) amb.stop(); GN.btn("#sd-sc-play", false); },
+  };
+  document.getElementById("sd-sc-play").addEventListener("click", () => { MB.ctx(); SD.play(ctl); running ? ctl.stop() : ctl.start(); });
+  function noise(kind) {
+    const sr = 44100, n = sr * 2, x = new Float32Array(n);
+    let b0 = 0, b1 = 0, b2 = 0, br = 0, pk = 1e-9;
+    for (let i = 0; i < n; i++) {
+      const w = Math.random() * 2 - 1;
+      if (kind === "white") x[i] = w;
+      else if (kind === "pink") { b0 = 0.99765 * b0 + w * 0.099046; b1 = 0.963 * b1 + w * 0.2965164; b2 = 0.57 * b2 + w * 1.0526913; x[i] = b0 + b1 + b2 + w * 0.1848; }
+      else { br = (br + 0.02 * w) * 0.996; x[i] = br; }
+      pk = Math.max(pk, Math.abs(x[i]));
+    }
+    for (let i = 0; i < n; i++) { const f = Math.min(1, i / 2000, (n - i) / 2000); x[i] = (x[i] / pk) * 0.25 * f; }
+    return x;
+  }
+  ["white", "pink", "brown"].forEach((k) => document.getElementById("sd-sc-" + k).addEventListener("click", () => { MB.ctx(); MB.playBuffer(noise(k), 44100, { gain: 0.5 }); }));
+  MB.liveView("#sd-sc-view", { mode: "spectrum", fmax: 16000, aspect: 0.6 });
+  sync();
+})();
+</script>
+</body>
+</html>

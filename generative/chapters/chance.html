@@ -1,0 +1,693 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<title>우연을 음악으로 · GenBook</title>
+<meta name="description" content="반음 열두 개를 같은 확률로 뽑으면 왜 소음처럼 들릴까. 음계·조성 위계·화음음·걸음 선호로 확률 분포를 다듬고, 엔트로피와 놀람으로 재고, 온도로 분포의 모양을 바꾸고, 칸마다 확률을 주는 시퀀서와 사람처럼 흔들리는 박자를 직접 만든다.">
+<link rel="stylesheet" href="../css/style.css">
+<link rel="stylesheet" href="../css/gen.css">
+<script src="../js/common.js"></script>
+<script src="../js/gen.js"></script>
+<style>
+  .ch-wide { overflow-x: auto; }
+  .ch-wide svg { min-width: 680px; }
+  #ch-ds-cv { touch-action: none; cursor: ns-resize; }
+  .ch-stage { font-size: 13px; color: var(--text-dim); line-height: 1.55; }
+  .ch-stage b { color: var(--text); }
+  #ch-ps-grid .lab { cursor: default; }
+  #ch-ps-grid .cell.p::after { font-size: 10px; }
+  .ch-cond { font-size: 12.5px; color: var(--text-dim); }
+</style>
+<!-- Cloudflare Web Analytics -->
+<!-- End Cloudflare Web Analytics -->
+<link rel="stylesheet" href="../../shared/css/book-shell.css">
+<script defer src="../../shared/js/book-shell.js" data-book="generative"></script>
+</head>
+<body data-chapter="chance">
+<main class="chapter">
+  <header class="chapter-hero">
+    <div class="eyebrow">Chapter 02</div>
+    <h1>우연을 음악으로</h1>
+    <p class="lead">주사위를 굴려 음을 고르면 음악이 될까요? 해 보면 금방 알 수 있습니다. 반음 열두 개를 같은 확률로 뽑으면 신비로운 음악이 아니라 <b>고양이가 건반 위를 걷는 소리</b>가 납니다. 그런데 같은 주사위라도 면마다 무게를 다르게 주면 이야기가 달라집니다. 어떤 음은 자주, 어떤 음은 가끔, 어떤 음은 절대 나오지 않게 하면 같은 우연이 노래가 됩니다. 이 장의 주제는 우연을 없애는 것이 아니라 <b>우연의 모양을 설계하는 것</b>입니다. 그 모양을 재는 자(엔트로피와 놀람), 한 손잡이로 모양을 바꾸는 방법(온도), 박자 칸마다 확률을 주는 시퀀서, 그리고 사람처럼 흔들리는 박자까지 차례로 만들어 봅니다.</p>
+    <ul class="objectives">
+      <li>반음 열두 개를 같은 확률로 고르면 왜 소음처럼 들리는지 <b>엔트로피</b>로 설명한다.</li>
+      <li>음계·조성 위계·화음음·걸음 선호라는 규칙이 확률 분포를 어떻게 다듬는지 단계별로 듣고 비교한다.</li>
+      <li>가중치를 정규화해 분포를 만들고, 엔트로피와 <b>놀람</b>(−log₂p)을 계산한다.</li>
+      <li><b>온도</b> \(T\)가 분포를 뾰족하게·평평하게 만드는 원리를 알고, AI 언어 모델의 온도와 같은 식임을 안다.</li>
+      <li>칸마다 확률을 주는 <b>확률 시퀀서</b>와, 상관이 있는 흔들림으로 사람처럼 연주하는 <b>휴머나이즈</b>를 만든다.</li>
+    </ul>
+  </header>
+
+  <!-- =============================================================== 1 -->
+  <section id="uniform">
+    <h2>균등 무작위가 소음처럼 들리는 이유</h2>
+    <p>가장 단순한 생성기는 "반음 열두 개 중 아무거나"입니다. 모든 음의 확률이 \(1/12\)로 같으니 공평해 보이지만, 듣는 사람에게는 가장 불친절한 분포입니다. 사람의 귀는 음악을 들으며 끊임없이 <b>다음 음을 예상</b>합니다. 자주 들은 음, 돌아갈 곳(으뜸음), 다음에 올 법한 방향을 통계로 배워 두고, 예상이 맞으면 안정감을, 살짝 빗나가면 재미를 느낍니다(데이비드 휴런의 『Sweet Anticipation』이 이 '기대의 심리학'을 정리했습니다). 그런데 모든 음이 똑같이 나오면 예상할 거리가 없습니다. 중심이 없고, 쉬어 갈 곳도, 긴장했다 풀릴 곳도 없습니다.</p>
+    <p>이 막막함은 숫자로 잴 수 있습니다. 정보 이론의 <b>엔트로피</b><span class="en">(Entropy)</span>는 결과를 미리 알 수 없는 정도, 곧 '평균적으로 몇 번의 예/아니요 질문을 해야 답을 맞히는가'입니다.</p>
+    <div class="formula">
+      $$H(p) = -\sum_{i} p_i \log_2 p_i, \qquad H_{\text{균등 12음}} = \log_2 12 \approx 3.58\ \text{비트}$$
+      <div class="where">\(p_i\)는 \(i\)번째 음이 나올 확률입니다. 확률이 고를수록 \(H\)가 크고, 한 음만 나오면 \(H = 0\)입니다. 반음 12개 균등은 피치 클래스(옥타브를 무시한 음 이름)가 가질 수 있는 가장 큰 엔트로피입니다.</div>
+    </div>
+    <p>그렇다면 실제 음악의 음은 어떻게 분포할까요? 크럼핸슬과 케슬러는 1982년, 조성을 들려준 뒤 한 음을 들려주고 "얼마나 잘 어울리는가"를 매기게 하는 실험(프로브 톤)으로 <b>조성 위계</b><span class="en">(Tonal hierarchy)</span>를 쟀습니다. 으뜸음이 가장 높고, 딸림음(솔)·가온음(미)이 그다음, 음계 밖의 반음들이 가장 낮습니다. 실제 곡에서 음이 나오는 빈도도 이 모양과 비슷합니다.</p>
+    <figure class="diagram">
+      <svg viewBox="0 0 800 230" role="img" aria-label="균등 분포와 크럼핸슬–케슬러 장조 프로필 비교">
+        <text x="200" y="22" text-anchor="middle" class="t">반음 12개 균등</text>
+        <text x="600" y="22" text-anchor="middle" class="t">조성 위계(C장조, 크럼핸슬–케슬러)</text>
+        <g fill="var(--text-faint)">
+          <rect x="40" y="110" width="22" height="60" rx="3"/><rect x="67" y="110" width="22" height="60" rx="3"/><rect x="94" y="110" width="22" height="60" rx="3"/><rect x="121" y="110" width="22" height="60" rx="3"/>
+          <rect x="148" y="110" width="22" height="60" rx="3"/><rect x="175" y="110" width="22" height="60" rx="3"/><rect x="202" y="110" width="22" height="60" rx="3"/><rect x="229" y="110" width="22" height="60" rx="3"/>
+          <rect x="256" y="110" width="22" height="60" rx="3"/><rect x="283" y="110" width="22" height="60" rx="3"/><rect x="310" y="110" width="22" height="60" rx="3"/><rect x="337" y="110" width="22" height="60" rx="3"/>
+        </g>
+        <g>
+          <rect x="440" y="60" width="22" height="110" rx="3" fill="var(--gn-mel)"/><rect x="467" y="131.4" width="22" height="38.6" rx="3" fill="var(--text-faint)"/>
+          <rect x="494" y="109.7" width="22" height="60.3" rx="3" fill="var(--gn-mel)"/><rect x="521" y="129.6" width="22" height="40.4" rx="3" fill="var(--text-faint)"/>
+          <rect x="548" y="94.1" width="22" height="75.9" rx="3" fill="var(--gn-mel)"/><rect x="575" y="99.2" width="22" height="70.8" rx="3" fill="var(--gn-mel)"/>
+          <rect x="602" y="126.4" width="22" height="43.6" rx="3" fill="var(--text-faint)"/><rect x="629" y="80.1" width="22" height="89.9" rx="3" fill="var(--gn-mel)"/>
+          <rect x="656" y="128.6" width="22" height="41.4" rx="3" fill="var(--text-faint)"/><rect x="683" y="106.6" width="22" height="63.4" rx="3" fill="var(--gn-mel)"/>
+          <rect x="710" y="130.3" width="22" height="39.7" rx="3" fill="var(--text-faint)"/><rect x="737" y="120.1" width="22" height="49.9" rx="3" fill="var(--gn-mel)"/>
+        </g>
+        <line x1="34" y1="170" x2="366" y2="170" class="s-axis"/><line x1="434" y1="170" x2="766" y2="170" class="s-axis"/>
+        <g class="t-mono" font-size="11" text-anchor="middle">
+          <text x="51" y="186">C</text><text x="105" y="186">D</text><text x="159" y="186">E</text><text x="186" y="186">F</text><text x="240" y="186">G</text><text x="294" y="186">A</text><text x="348" y="186">B</text>
+          <text x="451" y="186">C</text><text x="505" y="186">D</text><text x="559" y="186">E</text><text x="586" y="186">F</text><text x="640" y="186">G</text><text x="694" y="186">A</text><text x="748" y="186">B</text>
+        </g>
+        <text x="200" y="212" text-anchor="middle" class="t-dim">H = 3.58비트 · 중심 없음</text>
+        <text x="600" y="212" text-anchor="middle" class="t-dim">H ≈ 3.50비트 · 도 &gt; 솔 &gt; 미 &gt; … &gt; 음계 밖</text>
+      </svg>
+      <figcaption><b>그림 2-1.</b> 같은 열두 음, 다른 분포. 오른쪽은 크럼핸슬–케슬러(1982)의 장조 프로필로, 진한 막대가 C장조 음계 음입니다. 엔트로피 차이는 0.1비트도 되지 않지만, 귀에는 '집이 있는 음악'과 '집이 없는 소음'만큼 다르게 들립니다.</figcaption>
+    </figure>
+    <p>엔트로피가 조금 줄었을 뿐인데 왜 그렇게 다르게 들릴까요? 엔트로피는 <b>얼마나 불확실한가</b>만 재고, <b>어느 음이 특별한가</b>는 재지 않기 때문입니다. 아래 생성기로 직접 들어 봅시다. 같은 시드, 같은 리듬으로, 규칙을 하나씩 더하면서 음을 고릅니다. 단계를 올릴 때 바뀌는 것은 음을 고르는 확률뿐입니다.</p>
+
+    <div class="sim" id="sim-ch-filter">
+      <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>무작위에서 음악으로, 다섯 단계</h3></div>
+      <div class="sim-body side">
+        <div class="sim-view"><canvas id="ch-fl-roll"></canvas><canvas id="ch-fl-hist"></canvas></div>
+        <div class="sim-controls">
+          <div class="ctrl"><span>거르개 단계(앞 단계를 모두 포함)</span><div class="seg" id="ch-fl-stage"><button data-value="1" class="on">① 균등</button><button data-value="2">② 음계</button><button data-value="3">③ 위계</button><button data-value="4">④ 화음음</button><button data-value="5">⑤ 걸음</button></div></div>
+          <div class="ch-stage" id="ch-fl-msg"></div>
+          <div class="ctrl"><span>시드</span><div class="gn-seed"><input id="ch-fl-seed" value="12" aria-label="시드"><button class="btn gn-dice" id="ch-fl-dice" aria-label="새 시드">🎲</button></div></div>
+          <label class="check"><input type="checkbox" id="ch-fl-pad" checked> 화음 반주 깔기(C–Am–F–G)</label>
+          <div class="btn-row"><button class="btn primary" id="ch-fl-play">▶ 재생</button></div>
+        </div>
+      </div>
+      <div class="sim-readout">
+        <div class="stat"><span class="k">고를 때의 평균 엔트로피</span><span class="v" id="ch-fl-h">—</span></div>
+        <div class="stat"><span class="k">나온 음의 엔트로피</span><span class="v" id="ch-fl-he">—</span></div>
+        <div class="stat"><span class="k">음계 밖 음</span><span class="v" id="ch-fl-out">—</span></div>
+        <div class="stat"><span class="k">평균 음정</span><span class="v" id="ch-fl-iv">—</span></div>
+      </div>
+      <div class="sim-note">위는 8마디 선율(C4–B5의 반음 24개 중에서 고름), 아래는 피치 클래스별로 실제로 나온 음의 비율(막대)과 그 단계에서 음을 고를 때 쓴 평균 확률(가로선)입니다. 재생 중에 단계를 바꾸면 다음 마디부터 들립니다 · 모델: ③은 크럼핸슬–케슬러 장조 프로필, ④는 1·3박에 화음 구성음 ×6·나머지 ×0.3, ⑤는 앞 음과의 거리 0·1–2·3–4·5–7·8+반음에 무게 0.35·1·0.55·0.22·0.06. 같은 시드에서는 음마다 같은 난수를 쓰므로 바뀐 것은 규칙뿐입니다.</div>
+    </div>
+    <div class="callout tip">
+      <p><b>들어 보기 · 단계마다 두 번씩.</b> ①과 ②의 차이는 '틀린 음'이 사라지는 것, ②와 ③의 차이는 '중심'이 생기는 것, ③과 ④의 차이는 반주와 '맞물리는' 것, ④와 ⑤의 차이는 '이어지는' 것입니다. 수치 칸도 함께 보세요. 고를 때의 엔트로피는 ①에서 3.58비트로 가장 크고 단계마다 줄지만, ②에서 ③으로 갈 때처럼 숫자는 거의 그대로인데 소리는 크게 달라지는 단계도 있습니다.</p>
+    </div>
+  </section>
+
+  <!-- =============================================================== 2 -->
+  <section id="distribution">
+    <h2>확률 분포를 설계하기</h2>
+    <p>생성기를 만드는 사람이 실제로 정하는 것은 '확률' 자체보다 <b>무게</b><span class="en">(Weight)</span>입니다. 도는 6, 솔은 5, 미는 4… 하고 상대적인 크기만 적으면, 합으로 나눠 확률로 바꿉니다(정규화). 그리고 0과 1 사이의 난수 \(u\) 하나를 뽑아, 확률만큼의 길이로 나눈 선분 위 어디에 떨어지는지 봅니다.</p>
+    <div class="formula">
+      $$p_i = \frac{w_i}{\sum_j w_j}, \qquad s(x) = -\log_2 p(x)\ \ \text{(놀람, 비트)}, \qquad H = \mathbb{E}[s] = \sum_i p_i\, s(i)$$
+      <div class="where">확률 1/2인 음이 나오면 놀람은 1비트, 1/8이면 3비트, 1/64이면 6비트입니다. 엔트로피는 놀람의 평균입니다. 자주 나오는 음만 나오면 덜 놀라고(지루함), 드문 음이 자주 나오면 많이 놀랍니다(산만함).</div>
+    </div>
+    <figure class="diagram">
+      <svg viewBox="0 0 800 190" role="img" aria-label="가중치를 정규화해 선분을 나누고 난수로 고르는 그림">
+        <text x="60" y="30" class="t">무게 w: 도 4 · 레 1 · 미 2 · 솔 3 → 합 10으로 나누면 p = 0.4 · 0.1 · 0.2 · 0.3</text>
+        <rect x="60" y="62" width="272" height="44" rx="6" fill="var(--gn-mel)" opacity=".85"/>
+        <rect x="332" y="62" width="68" height="44" rx="0" fill="var(--gn-mel)" opacity=".35"/>
+        <rect x="400" y="62" width="136" height="44" rx="0" fill="var(--gn-mel)" opacity=".6"/>
+        <rect x="536" y="62" width="204" height="44" rx="6" fill="var(--gn-mel)" opacity=".75"/>
+        <g class="t" text-anchor="middle" style="fill:var(--on-accent)"><text x="196" y="90" style="fill:var(--on-accent)">도 0.4</text><text x="468" y="90" style="fill:var(--on-accent)">미 0.2</text><text x="638" y="90" style="fill:var(--on-accent)">솔 0.3</text></g>
+        <text x="366" y="90" text-anchor="middle" class="t-mono" font-size="11">레</text>
+        <g class="t-mono" font-size="11" text-anchor="middle"><text x="60" y="126">0</text><text x="332" y="126">0.4</text><text x="400" y="126">0.5</text><text x="536" y="126">0.7</text><text x="740" y="126">1</text></g>
+        <path d="M488 160 V 112" class="s-acc" fill="none"/><path d="M482 120 L488 110 L494 120" class="s-acc" fill="none"/>
+        <text x="488" y="178" text-anchor="middle" class="t-acc">난수 u = 0.63 → '미' (놀람 = −log₂0.2 ≈ 2.32비트)</text>
+      </svg>
+      <figcaption><b>그림 2-2.</b> 가중치에서 음 하나를 뽑는 법. 0–1 구간을 확률만큼의 길이로 나눠 두고 균등 난수가 떨어진 칸을 고릅니다(엔진의 <code>GN.sample</code>). 난수는 한 번만 씁니다.</figcaption>
+    </figure>
+    <p>아래 분포 조각가에서 일곱 막대를 위아래로 끌어 C장조 음계 각 도수의 무게를 직접 정해 보세요. 16개의 8분음표 선율을 뽑고, 음마다 놀람을 함께 보여 줍니다.</p>
+
+    <div class="sim" id="sim-ch-dist">
+      <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>분포 조각가</h3></div>
+      <div class="sim-body side">
+        <div class="sim-view"><canvas id="ch-ds-cv"></canvas><canvas id="ch-ds-seq"></canvas></div>
+        <div class="sim-controls">
+          <div class="ctrl"><span>미리 만든 분포</span><div class="seg" id="ch-ds-pre"><button data-value="flat">평평</button><button data-value="tonic" class="on">으뜸음 중심</button><button data-value="pent">5음</button><button data-value="one">한 음</button></div></div>
+          <div class="btn-row"><button class="btn primary" id="ch-ds-play">▶ 재생</button><button class="btn" id="ch-ds-new">🎲 다시 뽑기</button></div>
+        </div>
+      </div>
+      <div class="sim-readout">
+        <div class="stat"><span class="k">분포의 엔트로피</span><span class="v" id="ch-ds-h">—</span></div>
+        <div class="stat"><span class="k">16음의 평균 놀람</span><span class="v" id="ch-ds-s">—</span></div>
+        <div class="stat"><span class="k">가장 놀라운 음</span><span class="v" id="ch-ds-max">—</span></div>
+      </div>
+      <div class="sim-note">위: 도수별 무게(막대)와 정규화한 확률(위의 %). 아래: 뽑힌 16음과 각 음의 놀람(비트, 막대가 높을수록 놀라운 음). 막대를 놓는 순간 같은 시드로 다시 뽑습니다 · 해 볼 것: '평평' → 엔트로피 log₂7 ≈ 2.81비트, '한 음' → 0비트. '파'와 '시'만 아주 작게 남기면 그 음이 나올 때마다 놀람이 크게 튑니다. 반주는 C·G 지속음이고, 음은 앞 음에 가까운 옥타브로 놓습니다.</div>
+    </div>
+  </section>
+
+  <!-- =============================================================== 3 -->
+  <section id="temperature">
+    <h2>온도: 분포의 모양을 한 손잡이로</h2>
+    <p>분포를 막대 일곱 개로 일일이 다듬는 대신, 손잡이 하나로 "더 뻔하게"와 "더 엉뚱하게" 사이를 오가고 싶을 때가 많습니다. 그 손잡이가 <b>온도</b><span class="en">(Temperature)</span>입니다. 확률마다 \(1/T\) 제곱을 한 뒤 다시 정규화합니다.</p>
+    <div class="formula">
+      $$p_i(T) = \frac{p_i^{1/T}}{\sum_j p_j^{1/T}} = \operatorname{softmax}\!\left(\frac{\log p}{T}\right)_i$$
+      <div class="where">\(T = 1\)이면 원래 분포 그대로, \(T \to 0\)이면 가장 큰 확률의 후보만 남아(1, 나머지 0) 매번 같은 것을 고르고, \(T \to \infty\)이면 모든 후보가 같아져 균등 분포가 됩니다. 순서는 그대로 두고 '뾰족함'만 바꾸는 셈입니다.</div>
+    </div>
+    <figure class="diagram">
+      <svg viewBox="0 0 800 220" role="img" aria-label="같은 분포를 온도 0.3, 1, 3으로 바꾼 모습">
+        <g transform="translate(30,0)">
+          <text x="110" y="24" text-anchor="middle" class="t">T = 0.3 · 뾰족하게</text>
+          <g fill="var(--gn-mel)"><rect x="20" y="70" width="22" height="100" rx="3"/><rect x="50" y="156.6" width="22" height="13.4" rx="3"/><rect x="80" y="141" width="22" height="29" rx="3"/><rect x="110" y="147" width="22" height="23" rx="3"/><rect x="140" y="119" width="22" height="51" rx="3"/><rect x="170" y="154.1" width="22" height="15.9" rx="3"/><rect x="200" y="162.9" width="22" height="7.1" rx="3"/></g>
+          <text x="110" y="196" text-anchor="middle" class="t-mono" font-size="11">H = 2.34비트</text>
+        </g>
+        <g transform="translate(280,0)">
+          <text x="110" y="24" text-anchor="middle" class="t">T = 1 · 그대로</text>
+          <g fill="var(--gn-mel)" opacity=".85"><rect x="20" y="119.3" width="22" height="50.7" rx="3"/><rect x="50" y="142.2" width="22" height="27.8" rx="3"/><rect x="80" y="135.1" width="22" height="34.9" rx="3"/><rect x="110" y="137.4" width="22" height="32.6" rx="3"/><rect x="140" y="128.6" width="22" height="41.4" rx="3"/><rect x="170" y="140.8" width="22" height="29.2" rx="3"/><rect x="200" y="147" width="22" height="23" rx="3"/></g>
+          <text x="110" y="196" text-anchor="middle" class="t-mono" font-size="11">H = 2.76비트</text>
+        </g>
+        <g transform="translate(530,0)">
+          <text x="110" y="24" text-anchor="middle" class="t">T = 3 · 평평하게</text>
+          <g fill="var(--gn-mel)" opacity=".65"><rect x="20" y="130.7" width="22" height="39.3" rx="3"/><rect x="50" y="137.9" width="22" height="32.1" rx="3"/><rect x="80" y="135.3" width="22" height="34.7" rx="3"/><rect x="110" y="136.1" width="22" height="33.9" rx="3"/><rect x="140" y="133.3" width="22" height="36.7" rx="3"/><rect x="170" y="137.3" width="22" height="32.7" rx="3"/><rect x="200" y="139.8" width="22" height="30.2" rx="3"/></g>
+          <text x="110" y="196" text-anchor="middle" class="t-mono" font-size="11">H = 2.80비트</text>
+        </g>
+        <g class="t-mono" font-size="10" text-anchor="middle" fill="var(--text-dim)">
+          <text x="61" y="184">도</text><text x="311" y="184">도</text><text x="561" y="184">도</text><text x="231" y="184">시</text><text x="481" y="184">시</text><text x="731" y="184">시</text>
+        </g>
+      </svg>
+      <figcaption><b>그림 2-3.</b> 장조 음계 도수의 조성 위계(<code>GN.TONAL.major</code>)를 세 온도로 바꾼 모습. 막대의 순서는 그대로이고 높낮이 차이만 커지거나 작아집니다.</figcaption>
+    </figure>
+    <p>아래 손잡이는 열두 피치 클래스의 크럼핸슬–케슬러 프로필(원래 엔트로피 약 3.50비트)에 온도를 겁니다. 재생하면 마디마다 그때의 온도로 8분음표 여덟 개를 뽑습니다. 온도를 0.1 근처로 내리면 '도'만 되풀이하고, 4로 올리면 음계 밖의 반음이 거리낌 없이 튀어나옵니다.</p>
+
+    <div class="sim" id="sim-ch-temp">
+      <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>온도 손잡이</h3></div>
+      <div class="sim-body side">
+        <div class="sim-view"><canvas id="ch-tp-bars"></canvas><canvas id="ch-tp-curve"></canvas></div>
+        <div class="sim-controls">
+          <label class="ctrl"><span>온도 <output id="ch-tp-t-out"></output></span><input type="range" id="ch-tp-t" min="0" max="100" step="1" value="68"></label>
+          <div class="ctrl"><span>바로 가기</span><div class="seg" id="ch-tp-pre"><button data-value="0.1">0.1</button><button data-value="0.5">0.5</button><button data-value="1" class="on">1</button><button data-value="2">2</button><button data-value="4">4</button></div></div>
+          <div class="ctrl"><span>시드</span><div class="gn-seed"><input id="ch-tp-seed" value="9" aria-label="시드"><button class="btn gn-dice" id="ch-tp-dice" aria-label="새 시드">🎲</button></div></div>
+          <div class="btn-row"><button class="btn primary" id="ch-tp-play">▶ 재생</button></div>
+        </div>
+      </div>
+      <div class="sim-readout">
+        <div class="stat"><span class="k">엔트로피 H(T)</span><span class="v" id="ch-tp-h">—</span></div>
+        <div class="stat"><span class="k">가장 큰 확률</span><span class="v" id="ch-tp-max">—</span></div>
+        <div class="stat"><span class="k">음계 밖 음의 확률</span><span class="v" id="ch-tp-out">—</span></div>
+        <div class="stat"><span class="k">이번 마디</span><span class="v" id="ch-tp-bar">—</span></div>
+      </div>
+      <div class="sim-note">위: 온도를 건 확률(막대)과 T = 1의 원래 확률(가로선). 흐린 막대는 C장조 음계 밖의 음입니다. 아래: 온도에 따른 엔트로피 곡선(로그 눈금)과 지금 위치. 반주는 C장조 으뜸화음 지속음입니다 · 슬라이더는 로그 눈금(0.05–4). 재생 중에 바꾸면 다음 마디부터 들립니다.</div>
+    </div>
+    <div class="callout deep">
+      <p><b>더 알아보기 · AI의 온도도 같은 식이다.</b> 언어 모델은 다음 토큰마다 점수(로짓) \(z_i\)를 내고 \(\operatorname{softmax}(z/T)\)로 확률을 만듭니다. \(\log p_i\)가 곧 로짓이므로 위 식과 정확히 같습니다. 그래서 "온도를 높이면 창의적"이라는 말은 반만 맞습니다. 온도는 분포를 평평하게 할 뿐 새 후보를 만들지 않고, 너무 높으면 그냥 균등 무작위에 가까워집니다. 음악 생성 모델의 온도·top-k·top-p는 <a href="tokens.html">12장</a>에서 다시 다룹니다.</p>
+    </div>
+  </section>
+
+  <!-- =============================================================== 4 -->
+  <section id="probseq">
+    <h2>확률 시퀀서: 칸마다 주사위</h2>
+    <p>지금까지는 '어떤 음을' 고르는 확률이었다면, 이번에는 '칠까 말까'의 확률입니다. 스텝 시퀀서(<a href="../../fundamentals/chapters/sequencer.html">MusicBook 시퀀서 장</a>)의 칸마다 켜짐·꺼짐 대신 <b>확률</b>을 적어 두면, 마디가 돌 때마다 칸마다 주사위를 굴려 칠지 정합니다. 많은 하드웨어·소프트웨어 시퀀서가 이 기능을 '확률'이나 '조건'이라는 이름으로 넣어 두었습니다. 같은 틀을 지키면서도 마디마다 조금씩 달라지는, 살아 있는 반복을 만드는 가장 값싼 방법입니다.</p>
+    <p>칸 \(i\)를 칠 확률을 \(p_i\)라 하면, 한 마디의 타격 수 \(N\)은 베르누이 시행 16개의 합입니다.</p>
+    <div class="formula">
+      $$\mathbb{E}[N] = \sum_{i=1}^{16} p_i, \qquad H_{\text{마디}} = \sum_{i=1}^{16} h(p_i), \qquad h(p) = -p\log_2 p - (1-p)\log_2 (1-p)$$
+      <div class="where">\(h(p)\)는 칸 하나의 엔트로피로, \(p = 0.5\)에서 최대 1비트, \(p = 0\)이나 \(1\)이면 0입니다. 그래서 확률 1인 칸(늘 치는 킥·스네어)은 '틀'을, 0.25–0.75인 칸은 '변화'를 맡습니다. 16칸이 모두 0.5면 마디마다 평균 8번 치고, 한 마디가 16비트(\(2^{16} = 65{,}536\)가지)의 정보를 담습니다.</div>
+    </div>
+    <figure class="diagram">
+      <svg viewBox="0 0 800 220" role="img" aria-label="확률 칸 한 줄과 그것이 만든 세 마디">
+        <text x="20" y="34" class="t-dim">확률</text>
+        <g>
+          <rect x="90" y="16" width="38" height="28" rx="5" fill="var(--accent)"/><rect x="132" y="16" width="38" height="28" rx="5" class="f-surface"/><rect x="174" y="16" width="38" height="28" rx="5" fill="var(--accent)" opacity=".3"/><rect x="216" y="16" width="38" height="28" rx="5" class="f-surface"/>
+          <rect x="258" y="16" width="38" height="28" rx="5" fill="var(--accent)" opacity=".55"/><rect x="300" y="16" width="38" height="28" rx="5" class="f-surface"/><rect x="342" y="16" width="38" height="28" rx="5" fill="var(--accent)" opacity=".78"/><rect x="384" y="16" width="38" height="28" rx="5" class="f-surface"/>
+          <rect x="426" y="16" width="38" height="28" rx="5" fill="var(--accent)"/><rect x="468" y="16" width="38" height="28" rx="5" class="f-surface"/><rect x="510" y="16" width="38" height="28" rx="5" fill="var(--accent)" opacity=".3"/><rect x="552" y="16" width="38" height="28" rx="5" class="f-surface"/>
+          <rect x="594" y="16" width="38" height="28" rx="5" fill="var(--accent)" opacity=".55"/><rect x="636" y="16" width="38" height="28" rx="5" class="f-surface"/><rect x="678" y="16" width="38" height="28" rx="5" fill="var(--accent)" opacity=".78"/><rect x="720" y="16" width="38" height="28" rx="5" fill="var(--accent)" opacity=".3"/>
+        </g>
+        <g class="t-mono" font-size="10" text-anchor="middle"><text x="109" y="58">1</text><text x="193" y="58">¼</text><text x="277" y="58">½</text><text x="361" y="58">¾</text><text x="445" y="58">1</text><text x="529" y="58">¼</text><text x="613" y="58">½</text><text x="697" y="58">¾</text><text x="739" y="58">¼</text></g>
+        <g class="t-dim" font-size="12"><text x="20" y="99">1마디</text><text x="20" y="144">2마디</text><text x="20" y="189">3마디</text></g>
+        <g fill="var(--gn-drum)">
+          <circle cx="109" cy="94" r="9"/><circle cx="277" cy="94" r="9"/><circle cx="361" cy="94" r="9"/><circle cx="445" cy="94" r="9"/><circle cx="697" cy="94" r="9"/>
+          <circle cx="109" cy="139" r="9"/><circle cx="193" cy="139" r="9"/><circle cx="361" cy="139" r="9"/><circle cx="445" cy="139" r="9"/><circle cx="613" cy="139" r="9"/><circle cx="697" cy="139" r="9"/><circle cx="739" cy="139" r="9"/>
+          <circle cx="109" cy="184" r="9"/><circle cx="277" cy="184" r="9"/><circle cx="445" cy="184" r="9"/><circle cx="613" cy="184" r="9"/><circle cx="697" cy="184" r="9"/>
+        </g>
+        <text x="780" y="99" text-anchor="end" class="t-mono" font-size="11">5</text><text x="780" y="144" text-anchor="end" class="t-mono" font-size="11">7</text><text x="780" y="189" text-anchor="end" class="t-mono" font-size="11">5</text>
+      </svg>
+      <figcaption><b>그림 2-4.</b> 확률이 적힌 칸 한 줄(위)과 그 줄이 만든 세 마디. 확률 1인 칸(1·9번째)은 늘 치고, 나머지는 마디마다 달라집니다. 이 줄의 기대 타격 수는 1 + ¼ + ½ + ¾ + 1 + ¼ + ½ + ¾ + ¼ = 5.25번입니다.</figcaption>
+    </figure>
+    <p>확률 말고 <b>조건</b>도 자주 씁니다. "짝수 마디에서만", "네 마디의 첫 마디에서만", "마디마다 반반" 같은 규칙은 확률보다 더 분명한 구조를 만듭니다. 아래 시퀀서의 벨 줄에 조건을 걸어 보세요.</p>
+
+    <div class="sim" id="sim-ch-probseq">
+      <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>확률 스텝 시퀀서</h3></div>
+      <div class="sim-body">
+        <div class="sim-view"><div class="steps-grid gn-steps" id="ch-ps-grid"></div></div>
+      </div>
+      <div class="sim-controls" style="padding:12px 16px">
+        <div class="ctrl"><span>틀</span><div class="seg" id="ch-ps-pre"><button data-value="lofi" class="on">로파이</button><button data-value="house">하우스</button><button data-value="random">무작위</button><button data-value="empty">빈 판</button></div></div>
+        <div class="ctrl"><span>벨 줄의 조건</span><div class="seg" id="ch-ps-cond"><button data-value="all" class="on">매 마디</button><button data-value="even">짝수 마디</button><button data-value="first">4마디의 첫 마디</button><button data-value="half">마디마다 반반</button></div></div>
+        <label class="ctrl"><span>밀도 배율 <output id="ch-ps-d-out"></output></span><input type="range" id="ch-ps-d" min="0.25" max="1.5" step="0.05" value="1"></label>
+        <div class="btn-row"><button class="btn primary" id="ch-ps-play">▶ 재생</button><button class="btn" id="ch-ps-dice">🎲 시드 바꾸기</button></div>
+      </div>
+      <div class="sim-readout">
+        <div class="stat"><span class="k">기대 타격 수 / 마디</span><span class="v" id="ch-ps-e">—</span></div>
+        <div class="stat"><span class="k">이번 마디 실제</span><span class="v" id="ch-ps-n">—</span></div>
+        <div class="stat"><span class="k">마디의 엔트로피</span><span class="v" id="ch-ps-hb">—</span></div>
+        <div class="stat"><span class="k">마디</span><span class="v" id="ch-ps-bar">—</span></div>
+      </div>
+      <div class="sim-note">칸을 누를 때마다 0 → ¼ → ½ → ¾ → 1(가득) → 0으로 바뀝니다. 재생하면 그 마디에 실제로 친 칸에 테두리가 생기고, 지금 칸이 노랗게 표시됩니다 · 밀도 배율은 모든 칸의 확률에 곱합니다(1을 넘으면 0.75 칸도 확실해집니다). 벨은 칠 때마다 C장조 5음(도·레·미·솔·라) 중 하나를 고릅니다. 같은 시드면 마디 번호마다 같은 결과가 나옵니다.</div>
+    </div>
+  </section>
+
+  <!-- =============================================================== 5 -->
+  <section id="human">
+    <h2>기계 박자와 사람 박자</h2>
+    <p>확률은 '어떤 음을'과 '칠까 말까'뿐 아니라 '<b>정확히 언제</b>'에도 쓸 수 있습니다. 시퀀서는 박자 격자 위에 음을 1밀리초도 틀리지 않고 놓지만, 사람은 그렇게 연주하지 못하고, 그럴 필요도 없습니다. 격자에서 조금씩 어긋나는 것이 오히려 '사람 냄새'를 만듭니다. 그래서 대부분의 음악 소프트웨어에 <b>휴머나이즈</b><span class="en">(Humanize)</span> 기능이 있습니다. 가장 쉬운 방법은 음마다 정규분포 난수만큼 시각과 세기를 흔드는 것입니다.</p>
+    <div class="formula">
+      $$t_n = n\,\Delta + \varepsilon_n, \qquad r_1 = \frac{\sum_n (\varepsilon_n - \bar\varepsilon)(\varepsilon_{n+1} - \bar\varepsilon)}{\sum_n (\varepsilon_n - \bar\varepsilon)^2}$$
+      <div class="where">\(\Delta\)는 격자 간격(16분음표), \(\varepsilon_n\)은 \(n\)번째 음의 어긋남입니다. \(r_1\)은 이웃한 두 어긋남의 상관으로, 음마다 따로 흔들면 0 근처, 앞 음의 어긋남이 다음 음으로 이어지면 1에 가깝습니다.</div>
+    </div>
+    <p>그런데 사람의 어긋남은 음마다 따로 노는 '흰 잡음'이 아닙니다. 조금 앞서기 시작하면 한동안 앞서고, 천천히 뒤로 돌아옵니다. 2011년 헤니히 등의 연구는 드럼 연주의 박자 어긋남에서 이런 <b>오래 이어지는 상관</b>(1/f 잡음에 가까운 성질)을 찾았고, 같은 크기로 흔들어도 사람들은 서로 상관없는 흔들림보다 이런 흔들림을 더 자연스럽게 느꼈다고 보고했습니다. 아래 그림처럼, 흰 잡음은 매번 제멋대로 튀고 1/f 잡음은 물결처럼 떠돕니다. 엔진의 <code>GN.pink</code>가 후자를 만듭니다(<a href="grammar.html">6장</a>·<a href="endless.html">10장</a>에서 파라미터를 천천히 떠돌게 할 때도 씁니다).</p>
+    <figure class="diagram">
+      <svg viewBox="0 0 800 200" role="img" aria-label="흰 잡음 어긋남과 1/f 잡음 어긋남 비교">
+        <text x="20" y="22" class="t">음마다 따로(흰 잡음)</text><text x="420" y="22" class="t">이어지는 흔들림(1/f)</text>
+        <line x1="20" y1="100" x2="380" y2="100" class="s-axis"/><line x1="420" y1="100" x2="780" y2="100" class="s-axis"/>
+        <polyline fill="none" stroke="var(--gn-drum)" stroke-width="2" points="20,92 32,118 44,84 56,105 68,70 80,112 92,96 104,128 116,88 128,101 140,76 152,121 164,93 176,109 188,79 200,115 212,98 224,131 236,86 248,104 260,72 272,114 284,95 296,123 308,82 320,106 332,90 344,118 356,77 368,108 380,97"/>
+        <polyline fill="none" stroke="var(--gn-mel)" stroke-width="2" points="420,98 432,94 444,88 456,86 468,80 480,82 492,76 504,79 516,86 528,92 540,98 552,104 564,101 576,108 588,116 600,120 612,124 624,119 636,122 648,114 660,108 672,103 684,96 696,99 708,92 720,86 732,90 744,95 756,102 768,98 780,104"/>
+        <text x="200" y="160" text-anchor="middle" class="t-mono" font-size="12">r₁ ≈ 0 · 튐</text><text x="600" y="160" text-anchor="middle" class="t-mono" font-size="12">r₁ ≈ 0.6–0.9 · 떠돎</text>
+        <text x="400" y="190" text-anchor="middle" class="t-dim">가로 = 음 번호, 세로 = 격자에서 어긋난 시간(ms). 두 줄의 표준편차는 같다.</text>
+      </svg>
+      <figcaption><b>그림 2-5.</b> 크기가 같은 두 종류의 어긋남. 귀는 '얼마나 어긋나는가'뿐 아니라 '어떻게 어긋나는가'도 듣습니다.</figcaption>
+    </figure>
+    <p>아래 시뮬레이터에서 세 방식을 비교해 보세요. 표준편차 15 ms 정도면 '조금 사람 같은' 느낌이, 30 ms를 넘으면 '서툰 연주'가 됩니다. 사람의 박자와 그루브 자체는 <a href="../../fundamentals/chapters/rhythm.html">MusicBook 리듬 장</a>과 <a href="rhythm.html">3장</a>에서 더 자세히 다룹니다.</p>
+
+    <div class="sim" id="sim-ch-human">
+      <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>기계 ↔ 사람</h3></div>
+      <div class="sim-body side">
+        <div class="sim-view"><canvas id="ch-hm-cv"></canvas></div>
+        <div class="sim-controls">
+          <div class="ctrl"><span>어긋남의 종류</span><div class="seg" id="ch-hm-mode"><button data-value="none">없음(기계)</button><button data-value="gauss">음마다 따로</button><button data-value="pink" class="on">이어지는(1/f)</button></div></div>
+          <label class="ctrl"><span>시각 흔들림 σ <output id="ch-hm-s-out"></output></span><input type="range" id="ch-hm-s" min="0" max="40" step="1" value="15"></label>
+          <label class="ctrl"><span>세기 흔들림 <output id="ch-hm-v-out"></output></span><input type="range" id="ch-hm-v" min="0" max="0.4" step="0.02" value="0.14"></label>
+          <label class="check"><input type="checkbox" id="ch-hm-ab"> 2마디씩 기계 ↔ 사람 번갈아</label>
+          <div class="btn-row"><button class="btn primary" id="ch-hm-play">▶ 재생</button><button class="btn" id="ch-hm-new">🎲 다시 흔들기</button></div>
+        </div>
+      </div>
+      <div class="sim-readout">
+        <div class="stat"><span class="k">실제 표준편차</span><span class="v" id="ch-hm-sd">—</span></div>
+        <div class="stat"><span class="k">이웃 음의 상관 r₁</span><span class="v" id="ch-hm-r1">—</span></div>
+        <div class="stat"><span class="k">가장 큰 어긋남</span><span class="v" id="ch-hm-mx">—</span></div>
+        <div class="stat"><span class="k">지금</span><span class="v" id="ch-hm-now">—</span></div>
+      </div>
+      <div class="sim-note">그림은 지금 4마디의 16분음표 아르페지오 64음이 격자에서 어긋난 시간(ms)이고, 띠는 ±σ입니다. 하이햇·킥·스네어도 같은 방식으로 따로 흔듭니다 · 모델: '음마다 따로'는 독립 정규분포, '이어지는'은 보스–매카트니 1/f 잡음(GN.pink)을 같은 표준편차로 맞춘 것. 16마디 동안 이어지는 흔들림을 만든 뒤 되풀이합니다. 템포 84 BPM에서 16분음표 간격은 약 179 ms입니다.</div>
+    </div>
+    <div class="callout warn">
+      <p><b>주의 · 휴머나이즈는 양념이다.</b> 흔들림이 크면 '사람 같음'을 지나 '틀림'이 됩니다. 특히 킥과 베이스처럼 함께 맞물려야 하는 파트를 따로 흔들면 둘이 어긋나 저음이 뭉개집니다. 실제로는 파트끼리 같은 흔들림을 나눠 쓰거나(같이 밀리고 같이 당겨짐), 스네어만 살짝 늦게 치는 식으로 '의도된' 어긋남을 줍니다. 이런 그루브 설계는 <a href="rhythm.html">3장</a>의 몫입니다.</p>
+    </div>
+  </section>
+
+  <section class="keypoints" id="summary">
+    <h2>핵심 정리</h2>
+    <ol>
+      <li>반음 12개 균등 분포는 엔트로피가 가장 큰(log₂12 ≈ 3.58비트) 분포다. 예상할 거리가 없어 중심도 긴장도 없는 소음처럼 들린다.</li>
+      <li>음계 제한 → 조성 위계 → 센 박의 화음음 → 작은 음정 선호처럼 <b>규칙을 무게로 쌓으면</b> 같은 우연이 노래가 된다. 엔트로피가 조금만 줄어도 '어느 음이 특별한가'가 생기면 크게 달라진다.</li>
+      <li>무게를 합으로 나누면 확률이 되고, 균등 난수 하나로 뽑는다. 놀람은 −log₂p, 엔트로피는 놀람의 평균이다.</li>
+      <li>온도 \(T\)는 \(p^{1/T}\)를 다시 정규화해 분포를 뾰족하게(\(T\lt 1\))·평평하게(\(T\gt 1\)) 만든다. 순서는 그대로다. AI 언어 모델의 온도와 같은 식이다.</li>
+      <li>확률 시퀀서는 칸마다 칠 확률을 준다. 기대 타격 수는 Σp, 마디의 정보량은 Σh(p). 박자의 어긋남은 음마다 따로보다 <b>이어지는(1/f)</b> 흔들림이 더 자연스럽게 들린다.</li>
+    </ol>
+  </section>
+
+  <section class="quiz-sec" id="quiz">
+    <h2>확인 퀴즈</h2>
+    <div class="quiz">
+      <div class="quiz-q"><p>C장조 음계 일곱 음만 같은 확률로 고를 때 한 음의 엔트로피는?</p><div class="opts">
+        <button class="opt">3.58비트</button><button class="opt" data-correct>약 2.81비트</button><button class="opt">7비트</button><button class="opt">1비트</button>
+      </div><div class="quiz-exp">균등 분포의 엔트로피는 \(\log_2 N\)이다. \(\log_2 7 \approx 2.81\)비트. 반음 12개 균등(3.58비트)보다 작다.</div></div>
+      <div class="quiz-q"><p>확률이 1/8인 음이 나왔다. 이 음의 놀람은?</p><div class="opts">
+        <button class="opt">1/8비트</button><button class="opt">8비트</button><button class="opt" data-correct>3비트</button><button class="opt">0.125비트</button>
+      </div><div class="quiz-exp">놀람은 \(-\log_2 p = -\log_2 (1/8) = 3\)비트. 동전을 세 번 던져 정해진 결과가 모두 나올 만큼 드문 일이다.</div></div>
+      <div class="quiz-q"><p>분포에 온도 \(T\)를 걸었다. 옳은 설명은?</p><div class="opts">
+        <button class="opt">T를 높이면 새로운 음이 후보에 추가된다</button>
+        <button class="opt" data-correct>T를 낮추면 큰 확률이 더 커지고, T→0이면 가장 큰 후보만 남는다</button>
+        <button class="opt">T를 바꾸면 확률의 순서가 뒤바뀐다</button>
+        <button class="opt">T = 1이면 균등 분포가 된다</button>
+      </div><div class="quiz-exp">\(p^{1/T}\)는 단조 함수라 순서를 바꾸지 않는다. T가 작으면 차이가 벌어져 뾰족해지고, T가 크면 차이가 줄어 균등에 가까워진다. 0인 후보는 어떤 T에서도 0이다.</div></div>
+      <div class="quiz-q"><p>확률 시퀀서의 16칸이 모두 0.5다. 한 마디의 기대 타격 수와 엔트로피는?</p><div class="opts">
+        <button class="opt">16번, 8비트</button><button class="opt" data-correct>8번, 16비트</button><button class="opt">8번, 8비트</button><button class="opt">4번, 16비트</button>
+      </div><div class="quiz-exp">기대 타격 수는 \(\sum p_i = 16 \times 0.5 = 8\). 칸마다 \(h(0.5) = 1\)비트이므로 마디 전체는 16비트(\(2^{16}\)가지 마디가 모두 같은 확률).</div></div>
+      <div class="quiz-q"><p>같은 표준편차로 박자를 흔들 때, 이웃한 음의 어긋남 상관 \(r_1\)이 0.8쯤인 흔들림의 특징은?</p><div class="opts">
+        <button class="opt">음마다 제멋대로 튄다</button>
+        <button class="opt">어긋남이 전혀 없다</button>
+        <button class="opt" data-correct>한번 앞서면 한동안 앞서는 식으로 천천히 떠돈다</button>
+        <button class="opt">짝수 음만 늦는다</button>
+      </div><div class="quiz-exp">상관이 크면 앞 음의 어긋남이 다음 음으로 이어진다. 사람 연주의 박자 어긋남에는 이런 오래 이어지는 상관이 있고, 음마다 따로 흔든 것보다 자연스럽게 들린다는 연구가 있다.</div></div>
+    </div>
+  </section>
+</main>
+<script>
+/* ------------------------------------------------------------ 공통: 한 번에 재생기 하나만 */
+const CH = { cur: null, play(pl) { if (CH.cur && CH.cur !== pl && CH.cur.running) CH.cur.stop(); CH.cur = pl; } };
+const PCN = ["C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B"];
+const chMono = () => getComputedStyle(document.body).getPropertyValue("--mono");
+
+/* ------------------------------------------------------------ 1. 무작위에서 음악으로 */
+(function () {
+  const K = GN.key(0, "major"), chords = GN.progChords(["I", "vi", "IV", "V"], K), bpb = 4, BARS = 8, LO = 60, HI = 83, KK = GN.KK.major;
+  const MSG = {
+    1: "<b>① 균등</b> · 반음 24개(C4–B5)가 모두 같은 확률입니다. 으뜸음도, 돌아갈 곳도 없습니다.",
+    2: "<b>② 음계</b> · C장조 음계 밖의 다섯 반음을 지웠습니다. '틀린 음'은 사라졌지만 중심은 아직 흐릿합니다.",
+    3: "<b>③ 조성 위계</b> · 크럼핸슬–케슬러 프로필로 무게를 줍니다. 도·솔·미가 자주 나와 'C가 집'이 됩니다.",
+    4: "<b>④ 센 박의 화음음</b> · 1·3박에는 그 마디 화음의 구성음에 큰 무게를 줍니다. 반주와 맞물립니다.",
+    5: "<b>⑤ 작은 음정</b> · 앞 음에서 가까운 음을 좋아하게 했습니다. 큰 도약이 줄어 노래처럼 이어집니다.",
+  };
+  let stage = 1, seed = 12, notes = [], marg = Array(12).fill(0), meanH = 0;
+  const pad = MB.check("ch-fl-pad", () => {});
+  const roll = GN.roll("#ch-fl-roll", { bpb, lo: 58, hi: 86, aspect: 0.42, minHeight: 190 });
+  const hist = MB.canvas("#ch-fl-hist", drawHist, { aspect: 0.24, minHeight: 120, maxHeight: 160 });
+  function weight(m, prev, strong, ch) {
+    const pc = MB.mod(m, 12); let w = 1;
+    if (stage >= 2 && !K.has(m)) return 0;
+    if (stage >= 3) w *= KK[pc];
+    if (stage >= 4 && strong) w *= ch.pcs.includes(pc) ? 6 : 0.3;
+    if (stage >= 5) { const d = Math.abs(m - prev); w *= d === 0 ? 0.35 : d <= 2 ? 1 : d <= 4 ? 0.55 : d <= 7 ? 0.22 : 0.06; }
+    return w;
+  }
+  function build() {
+    const R = GN.rng(seed), cand = [];
+    for (let m = LO; m <= HI; m++) cand.push(m);
+    notes = []; marg = Array(12).fill(0);
+    let prev = 72, hs = 0, n = 0;
+    for (let b = 0; b < BARS; b++) {
+      const ch = chords[b % 4], M = GN.motif.make(R.fork("rh:" + b), { bpb, density: 0.6, grid: 0.5 }), pr = R.fork("p:" + b);
+      M.rhythm.forEach((r) => {
+        const strong = GN.metric(r.t, bpb) >= 0.6, p = GN.normalize(cand.map((m) => weight(m, prev, strong, ch)));
+        const pcp = Array(12).fill(0); p.forEach((x, i) => { pcp[cand[i] % 12] += x; });
+        pcp.forEach((x, i) => { marg[i] += x; }); hs += GN.entropy(pcp); n++;
+        const m = cand[GN.sample(p, pr)];
+        notes.push({ t: b * bpb + r.t, d: r.d, m, vel: strong ? 0.74 : 0.6, role: "melody", track: "mel", inst: "kalimba" });
+        prev = m;
+      });
+    }
+    marg = marg.map((x) => x / Math.max(1, n)); meanH = hs / Math.max(1, n);
+    for (let b = 0; b < BARS; b++) roll.label(b, chords[b % 4].name);
+    roll.set(notes, BARS * bpb);
+    const out = notes.filter((x) => !K.has(x.m)).length;
+    let iv = 0; for (let i = 1; i < notes.length; i++) iv += Math.abs(notes[i].m - notes[i - 1].m);
+    MB.stat("ch-fl-h", meanH.toFixed(2) + " 비트");
+    MB.stat("ch-fl-he", GN.pcEntropy(notes).toFixed(2) + " 비트");
+    MB.stat("ch-fl-out", out + " / " + notes.length + "개");
+    MB.stat("ch-fl-iv", (iv / Math.max(1, notes.length - 1)).toFixed(1) + " 반음");
+    document.getElementById("ch-fl-msg").innerHTML = MSG[stage];
+    hist.redraw();
+  }
+  function drawHist(ctx, w, h) {
+    const P = MB.palette(), emp = GN.normalize(GN.pcHist(notes)), box = { x: 6, y: 18, w: w - 12, h: h - 20 };
+    const mx = Math.max(0.2, ...emp, ...marg);
+    GN.drawProbs(ctx, box, emp.map((p, i) => ({ label: PCN[i], p, color: K.has(60 + i) ? GN.color("melody") : P.faint })), { max: mx, fmt: () => "" });
+    const bw = box.w / 12, base = box.y + box.h - 18, H = box.h - 34;
+    ctx.strokeStyle = P.text; ctx.lineWidth = 2;
+    marg.forEach((p, i) => { const x = box.x + i * bw + bw * 0.14, ww = bw * 0.72, y = base - (p / mx) * H; ctx.beginPath(); ctx.moveTo(x - 2, y); ctx.lineTo(x + ww + 2, y); ctx.stroke(); });
+    ctx.fillStyle = P.dim; ctx.font = "11px " + chMono(); ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("막대: 실제로 나온 음 · 가로선: 고를 때의 평균 확률", 8, 2);
+  }
+  MB.seg("ch-fl-stage", (v) => { stage = +v; build(); });
+  GN.seedUI("#ch-fl-seed", "#ch-fl-dice", (v) => { seed = v; build(); });
+  const gen = (bar) => {
+    const b = bar % BARS, ch = chords[b % 4];
+    const evs = notes.filter((x) => x.t >= b * bpb - 1e-9 && x.t < (b + 1) * bpb - 1e-9).map((x) => Object.assign({}, x, { t: x.t - b * bpb }));
+    if (pad()) GN.voice(ch, { range: [48, 67] }).forEach((m) => evs.push({ t: 0, d: 3.9, m, vel: 0.5, inst: "warmPad", track: "pad" }));
+    evs.push({ t: 0, d: 3.6, m: 36 + ch.root, vel: 0.55, inst: "sub", track: "bass" });
+    return evs;
+  };
+  const pl = GN.player({ bpm: 88, beatsPerBar: bpb, loopBars: BARS, generate: gen,
+    bus: () => { const b = GN.bus({ reverb: { time: 2, mix: 0.22 }, delay: { time: 0.511, fb: 0.25, mix: 0.08 }, gain: 0.9 }); b.track("pad", { gain: 0.5, rev: 0.4 }); b.track("mel", { gain: 0.75, rev: 0.3, dly: 0.2 }); b.track("bass", { gain: 0.55, rev: 0 }); return b; },
+    onFrame: (p) => roll.at(p.idx * bpb + p.beat), onStart: () => GN.btn("#ch-fl-play", true), onStop: () => { GN.btn("#ch-fl-play", false); roll.at(-1); } });
+  document.getElementById("ch-fl-play").addEventListener("click", () => { MB.ctx(); CH.play(pl); pl.toggle(); });
+  build();
+})();
+
+/* ------------------------------------------------------------ 2. 분포 조각가 */
+(function () {
+  const K = GN.key(0, "major"), NAMES = ["도", "레", "미", "파", "솔", "라", "시"];
+  const PRESETS = { flat: [1, 1, 1, 1, 1, 1, 1], tonic: GN.TONAL.major.map((x) => x / 6.35), pent: [1, 1, 1, 0, 1, 1, 0], one: [1, 0, 0, 0, 0, 0, 0] };
+  let w = PRESETS.tonic.slice(), seed = 5, seq = [], drag = -1, playing = -1;
+  const cv = document.getElementById("ch-ds-cv");
+  const probs = () => GN.normalize(w);
+  const layout = (W, H) => { const box = { x: 12, y: 40, w: W - 24, h: H - 68 }; return { box, bw: box.w / 7 }; };
+  const view = MB.canvas(cv, (ctx, W, H) => {
+    const P = MB.palette(), { box, bw } = layout(W, H), p = probs();
+    ctx.font = "11px " + chMono(); ctx.textAlign = "left"; ctx.textBaseline = "top"; ctx.fillStyle = P.dim;
+    ctx.fillText("막대를 위아래로 끌어 무게를 정하세요", 10, 6);
+    for (let i = 0; i < 7; i++) {
+      const x = box.x + i * bw + bw * 0.14, ww = bw * 0.72, hh = w[i] * box.h;
+      ctx.fillStyle = P.surface; ctx.fillRect(x, box.y, ww, box.h);
+      ctx.fillStyle = GN.color("melody"); ctx.globalAlpha = drag === i ? 1 : 0.85; ctx.fillRect(x, box.y + box.h - hh, ww, hh); ctx.globalAlpha = 1;
+      ctx.fillStyle = P.text; ctx.fillRect(x - 2, box.y + box.h - hh - 1.5, ww + 4, 3);
+      ctx.textAlign = "center"; ctx.textBaseline = "bottom"; ctx.fillStyle = P.dim; ctx.font = "11px " + chMono();
+      ctx.fillText((p[i] * 100).toFixed(0) + "%", x + ww / 2, box.y - 2);
+      ctx.textBaseline = "top"; ctx.fillStyle = P.text; ctx.font = "12px " + getComputedStyle(document.body).getPropertyValue("--font");
+      ctx.fillText((i + 1) + " " + NAMES[i], x + ww / 2, box.y + box.h + 6);
+    }
+  }, { aspect: 0.46, minHeight: 210, maxHeight: 280 });
+  const sv = MB.canvas("#ch-ds-seq", (ctx, W, H) => {
+    const P = MB.palette(), n = 16, bw = (W - 16) / n, base = H - 22, top = 18, smax = 6;
+    ctx.font = "11px " + chMono(); ctx.textAlign = "left"; ctx.textBaseline = "top"; ctx.fillStyle = P.dim;
+    ctx.fillText("뽑힌 16음과 놀람(비트)", 8, 2);
+    seq.forEach((x, i) => {
+      const xx = 8 + i * bw, hh = (Math.min(smax, x.s) / smax) * (base - top);
+      ctx.fillStyle = GN.color("melody"); ctx.globalAlpha = 0.25 + 0.75 * Math.min(1, x.s / smax);
+      ctx.fillRect(xx + 1, base - hh, bw - 2, hh); ctx.globalAlpha = 1;
+      if (i === playing) { ctx.strokeStyle = P.accent; ctx.lineWidth = 2; ctx.strokeRect(xx + 1, top, bw - 2, base - top); }
+      ctx.fillStyle = P.text; ctx.textAlign = "center"; ctx.textBaseline = "top"; ctx.font = (bw < 22 ? "10px " : "11px ") + chMono();
+      ctx.fillText(String(x.d + 1), xx + bw / 2, base + 4);
+      if (bw >= 26) { ctx.fillStyle = P.dim; ctx.textBaseline = "bottom"; ctx.fillText(x.s.toFixed(1), xx + bw / 2, base - hh - 1); }
+    });
+  }, { aspect: 0.2, minHeight: 104, maxHeight: 140 });
+  function setFrom(e) {
+    const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, { box, bw } = layout(view.w, view.h);
+    if (drag < 0) drag = MB.clamp(Math.floor((x - box.x) / bw), 0, 6);
+    w[drag] = MB.clamp(1 - (y - box.y) / box.h, 0, 1);
+    view.redraw(); readH();
+  }
+  cv.addEventListener("pointerdown", (e) => { try { cv.setPointerCapture(e.pointerId); } catch (er) {} drag = -1; setFrom(e); });
+  cv.addEventListener("pointermove", (e) => { if (drag >= 0) setFrom(e); });
+  const end = () => { if (drag >= 0) { drag = -1; view.redraw(); build(); } };
+  cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end);
+  function readH() { MB.stat("ch-ds-h", GN.entropy(probs()).toFixed(2) + " / 2.81 비트"); }
+  function build() {
+    const p = probs(), r = GN.rng(seed).fork("seq");
+    seq = []; let prev = 67;
+    for (let i = 0; i < 16; i++) {
+      const d = GN.sample(p, r), cands = [K.deg(d, 3), K.deg(d, 4), K.deg(d, 5)].filter((m) => m >= 57 && m <= 84);
+      const m = cands.reduce((a, c) => (Math.abs(c - prev) < Math.abs(a - prev) ? c : a));
+      seq.push({ d, m, s: GN.surprise(p[d]) }); prev = m;
+    }
+    readH();
+    const ms = seq.reduce((a, x) => a + x.s, 0) / seq.length, mx = seq.reduce((a, x) => (x.s > a.s ? x : a), seq[0]);
+    MB.stat("ch-ds-s", ms.toFixed(2) + " 비트");
+    MB.stat("ch-ds-max", mx.s < 1e-9 ? "없음(모두 같은 음)" : (mx.d + 1) + " " + NAMES[mx.d] + " · " + mx.s.toFixed(2) + " 비트");
+    sv.redraw();
+  }
+  MB.seg("ch-ds-pre", (v) => { w = PRESETS[v].slice(); view.redraw(); build(); });
+  document.getElementById("ch-ds-new").addEventListener("click", () => { seed = GN.newSeed(); build(); });
+  const gen = (bar) => {
+    const half = bar % 2, evs = [];
+    for (let j = 0; j < 8; j++) { const x = seq[half * 8 + j]; if (x) evs.push({ t: j * 0.5, d: 0.5, m: x.m, vel: j % 2 ? 0.6 : 0.72, inst: "kalimba", track: "mel" }); }
+    [48, 55, 60].forEach((m) => evs.push({ t: 0, d: 3.9, m, vel: 0.45, inst: "warmPad", track: "pad" }));
+    return evs;
+  };
+  const pl = GN.player({ bpm: 96, beatsPerBar: 4, generate: gen,
+    bus: () => { const b = GN.bus({ reverb: { time: 1.8, mix: 0.2 }, gain: 0.9 }); b.track("pad", { gain: 0.45, rev: 0.4 }); b.track("mel", { gain: 0.8, rev: 0.25 }); return b; },
+    onFrame: (p) => { const i = (p.bar % 2) * 8 + Math.floor(p.beat * 2); if (i !== playing) { playing = i; sv.redraw(); } },
+    onStart: () => GN.btn("#ch-ds-play", true), onStop: () => { GN.btn("#ch-ds-play", false); playing = -1; sv.redraw(); } });
+  document.getElementById("ch-ds-play").addEventListener("click", () => { MB.ctx(); CH.play(pl); pl.toggle(); });
+  build();
+})();
+
+/* ------------------------------------------------------------ 3. 온도 손잡이 */
+(function () {
+  const base = GN.normalize(GN.KK.major), K = GN.key(0, "major"), Tof = (x) => 0.05 * Math.pow(80, x / 100), xOf = (T) => (100 * Math.log(T / 0.05)) / Math.log(80);
+  let T = Tof(68), seed = 9, last = 72;
+  const curve = [];
+  for (let i = 0; i <= 90; i++) { const t = 0.05 * Math.pow(80, i / 90); curve.push([t, GN.entropy(GN.temper(base, t))]); }
+  const bars = MB.canvas("#ch-tp-bars", (ctx, w, h) => {
+    const P = MB.palette(), p = GN.temper(base, T), mx = Math.max(...p, ...base), box = { x: 6, y: 6, w: w - 12, h: h - 8 };
+    GN.drawProbs(ctx, box, p.map((x, i) => ({ label: PCN[i], p: x, color: K.has(60 + i) ? GN.color("melody") : P.faint })), { max: mx, fmt: (v) => Math.round(v * 100) + "%" });
+    const bw = box.w / 12, b0 = box.y + box.h - 18, H = box.h - 34;
+    ctx.strokeStyle = P.text; ctx.lineWidth = 1.6;
+    base.forEach((x, i) => { const xx = box.x + i * bw + bw * 0.14, y = b0 - (x / mx) * H; ctx.beginPath(); ctx.moveTo(xx - 2, y); ctx.lineTo(xx + bw * 0.72 + 2, y); ctx.stroke(); });
+  }, { aspect: 0.34, minHeight: 160, maxHeight: 230 });
+  const cv = MB.canvas("#ch-tp-curve", (ctx, w, h) => {
+    const P = MB.palette(), H = GN.entropy(GN.temper(base, T));
+    MB.chart(ctx, null, { x: [0.05, 4], y: [0, 4.4], logX: true, xLabel: "온도 T", yLabel: "H(비트)", xTicks: [0.05, 0.1, 0.2, 0.5, 1, 2, 4], xFmt: (v) => String(v), yTicks: [0, 1, 2, 3, 4],
+      series: [{ data: curve, color: P.accent, width: 2.2 }], hlines: [{ y: Math.log2(12), label: "균등 3.58", color: P.faint }], vlines: [{ x: 1, color: P.faint }],
+      points: [{ x: T, y: H, color: P.accent2, r: 5 }] });
+  }, { aspect: 0.36, minHeight: 170, maxHeight: 230 });
+  const tR = MB.range("ch-tp-t", (v) => Tof(v).toFixed(2), (v) => { T = Tof(v); update(); });
+  const pre = MB.seg("ch-tp-pre", (v) => { T = +v; tR.set(Math.round(xOf(T)), false); update(); });
+  function update() {
+    const p = GN.temper(base, T), H = GN.entropy(p);
+    let mi = 0; p.forEach((x, i) => { if (x > p[mi]) mi = i; });
+    MB.stat("ch-tp-h", H.toFixed(2) + " 비트");
+    MB.stat("ch-tp-max", PCN[mi] + " " + Math.round(p[mi] * 100) + "%");
+    MB.stat("ch-tp-out", (p.reduce((s, x, i) => s + (K.has(60 + i) ? 0 : x), 0) * 100).toFixed(1) + "%");
+    bars.redraw(); cv.redraw();
+  }
+  GN.seedUI("#ch-tp-seed", "#ch-tp-dice", (v) => { seed = v; });
+  const gen = (bar) => {
+    const r = GN.rng(seed).fork("bar:" + bar), p = GN.temper(base, T), evs = [], names = [];
+    for (let j = 0; j < 8; j++) {
+      const pc = GN.sample(p, r);
+      let m = 60 + pc; [48, 60, 72].forEach((o) => { const c = o + pc; if (c >= 57 && c <= 84 && Math.abs(c - last) < Math.abs(m - last)) m = c; });
+      last = m; names.push(PCN[pc]);
+      evs.push({ t: j * 0.5, d: 0.5, m, vel: j % 2 ? 0.58 : 0.7, inst: "softLead", track: "mel" });
+    }
+    [48, 55, 64].forEach((m) => evs.push({ t: 0, d: 3.9, m, vel: 0.42, inst: "warmPad", track: "pad" }));
+    evs.push({ t: 0, d: 3.6, m: 36, vel: 0.5, inst: "sub", track: "bass" });
+    evs.names = names.join(" ");
+    return evs;
+  };
+  const pl = GN.player({ bpm: 92, beatsPerBar: 4, generate: gen,
+    bus: () => { const b = GN.bus({ reverb: { time: 1.8, mix: 0.2 }, gain: 1 }); b.track("pad", { gain: 0.5, rev: 0.4 }); b.track("mel", { gain: 0.9, rev: 0.25 }); b.track("bass", { gain: 0.55, rev: 0 }); return b; },
+    onBar: (bar, evs) => MB.stat("ch-tp-bar", (evs.names || "—") + " · T " + T.toFixed(2)),
+    onStart: () => GN.btn("#ch-tp-play", true), onStop: () => { GN.btn("#ch-tp-play", false); MB.stat("ch-tp-bar", "—"); } });
+  document.getElementById("ch-tp-play").addEventListener("click", () => { MB.ctx(); CH.play(pl); pl.toggle(); });
+  update();
+})();
+
+/* ------------------------------------------------------------ 4. 확률 스텝 시퀀서 */
+(function () {
+  const ROWS = [{ k: "kick", name: "킥" }, { k: "snare", name: "스네어" }, { k: "hat", name: "하이햇" }, { k: "bell", name: "벨(5음)" }];
+  const Q = (row) => row.map((p) => Math.round(p * 4) / 4);
+  const PENT = [72, 74, 76, 79, 81], SYM = { 0.25: "¼", 0.5: "½", 0.75: "¾" };
+  const PRE = {
+    lofi: () => [Q(GN.DRUMS.lofi.rows.kick), Q(GN.DRUMS.lofi.rows.snare), Q(GN.DRUMS.lofi.rows.hat), [0, 0, 0, 0.25, 0, 0, 0.5, 0, 0, 0, 0, 0.25, 0, 0.5, 0, 0]],
+    house: () => [Q(GN.DRUMS.house.rows.kick), Q(GN.DRUMS.house.rows.clap), Q(GN.DRUMS.house.rows.hat), [0, 0, 0.5, 0, 0, 0, 0.25, 0, 0, 0, 0.5, 0, 0, 0.25, 0, 0.25]],
+    empty: () => ROWS.map(() => Array(16).fill(0)),
+    random: () => { const r = GN.rng("ps:" + seed); return ROWS.map((row, ri) => [...Array(16)].map(() => (r.chance([0.3, 0.2, 0.55, 0.25][ri]) ? r.pick([0.25, 0.5, 0.75, 1]) : 0))); },
+  };
+  let seed = 31, grid = PRE.lofi(), cond = "all", dens = 1, nowStep = -1;
+  const el = document.getElementById("ch-ps-grid");
+  function cellHTML(ri, i) {
+    const v = grid[ri][i];
+    return `<button class="cell p${i % 4 === 0 ? " beat" : ""}" data-r="${ri}" data-i="${i}" style="--p:${v}" data-p="${SYM[v] || ""}" aria-label="${ROWS[ri].name} ${i + 1}번째 칸 ${Math.round(v * 100)}%"></button>`;
+  }
+  function render() {
+    el.innerHTML = ROWS.map((row, ri) => `<div class="row"><span class="lab">${row.name}</span><div class="cells" style="--n:16">${grid[ri].map((_, i) => cellHTML(ri, i)).join("")}</div></div>`).join("");
+    stats();
+  }
+  el.addEventListener("click", (e) => {
+    const c = e.target.closest("button.cell"); if (!c) return;
+    const ri = +c.dataset.r, i = +c.dataset.i, v = grid[ri][i];
+    grid[ri][i] = v >= 1 ? 0 : v + 0.25;
+    c.outerHTML = cellHTML(ri, i); stats();
+  });
+  const condP = () => ({ all: 1, even: 0.5, first: 0.25, half: 0.5 })[cond];
+  const eff = (ri, v) => MB.clamp(v * dens, 0, 1);
+  function stats() {
+    let E = 0, Hb = 0;
+    const h = (p) => (p <= 0 || p >= 1 ? 0 : -p * Math.log2(p) - (1 - p) * Math.log2(1 - p));
+    grid.forEach((row, ri) => row.forEach((v) => { const p = eff(ri, v) * (ri === 3 ? condP() : 1); E += p; Hb += h(p); }));
+    MB.stat("ch-ps-e", E.toFixed(2) + "번");
+    MB.stat("ch-ps-hb", Hb.toFixed(1) + " 비트");
+  }
+  function bellOn(bar, r) { if (cond === "all") return true; if (cond === "even") return bar % 2 === 1; if (cond === "first") return bar % 4 === 0; return r.chance(0.5); }
+  const gen = (bar) => {
+    const evs = [], R = GN.rng(seed);
+    grid.forEach((row, ri) => {
+      const r = R.fork(ROWS[ri].k + ":" + bar);
+      if (ri === 3 && !bellOn(bar, r.fork("cond"))) return;
+      row.forEach((v, i) => {
+        if (!v || !r.chance(eff(ri, v))) return;
+        const acc = i % 4 === 0 ? 0.8 : i % 2 === 0 ? 0.66 : 0.5;
+        if (ri === 3) evs.push({ t: i * 0.25, d: 0.5, m: r.pick(PENT), vel: 0.55, inst: "kalimba", track: "bell", row: ri, step: i });
+        else evs.push({ t: i * 0.25, drum: ROWS[ri].k, vel: acc, kit: "std", track: "drums", row: ri, step: i });
+      });
+    });
+    return evs;
+  };
+  function mark(evs) {
+    el.querySelectorAll(".cell.hit").forEach((c) => c.classList.remove("hit"));
+    evs.forEach((e) => { const c = el.querySelector(`.cell[data-r="${e.row}"][data-i="${e.step}"]`); if (c) c.classList.add("hit"); });
+  }
+  function now(step) {
+    if (step === nowStep) return;
+    el.querySelectorAll(".cell.now").forEach((c) => c.classList.remove("now"));
+    if (step >= 0) el.querySelectorAll(`.cell[data-i="${step}"]`).forEach((c) => c.classList.add("now"));
+    nowStep = step;
+  }
+  MB.seg("ch-ps-pre", (v) => { grid = PRE[v](); render(); });
+  MB.seg("ch-ps-cond", (v) => { cond = v; stats(); });
+  MB.range("ch-ps-d", (v) => "× " + v.toFixed(2), (v) => { dens = v; stats(); });
+  document.getElementById("ch-ps-dice").addEventListener("click", () => { seed = GN.newSeed(); });
+  const pl = GN.player({ bpm: 92, beatsPerBar: 4, swing: 0.54, swingUnit: 0.25, generate: gen,
+    bus: () => { const b = GN.bus({ reverb: { time: 1.4, mix: 0.14 }, delay: { time: 0.489, fb: 0.25, mix: 0.1 }, gain: 0.9 }); b.track("drums", { gain: 0.55, rev: 0.06 }); b.track("bell", { gain: 0.7, rev: 0.3, dly: 0.25 }); return b; },
+    onBar: (bar, evs) => { mark(evs); MB.stat("ch-ps-n", evs.length + "번"); MB.stat("ch-ps-bar", (bar + 1) + "마디"); },
+    onFrame: (p) => now(Math.floor(p.beat * 4)),
+    onStart: () => GN.btn("#ch-ps-play", true), onStop: () => { GN.btn("#ch-ps-play", false); now(-1); mark([]); } });
+  document.getElementById("ch-ps-play").addEventListener("click", () => { MB.ctx(); CH.play(pl); pl.toggle(); });
+  render();
+})();
+
+/* ------------------------------------------------------------ 5. 기계 ↔ 사람 */
+(function () {
+  const K = GN.key(0, "major"), chords = GN.progChords(["I", "vi", "IV", "V"], K), bpb = 4, SPAN = 16, BPM = 84, spb = 60 / BPM;
+  let mode = "pink", sigma = 15, vv = 0.14, ab = false, seed = 3, dev = null, cursor = -1;
+  function series(r, n) {
+    if (mode === "none" || sigma === 0) return Array(n).fill(0);
+    const x = mode === "gauss" ? [...Array(n)].map(() => r.gauss()) : GN.pink(r, n, 7);
+    const mu = x.reduce((a, b) => a + b, 0) / n, sd = Math.sqrt(x.reduce((a, b) => a + (b - mu) * (b - mu), 0) / n) || 1;
+    return x.map((v) => ((v - mu) / sd) * sigma);
+  }
+  function make() {
+    const R = GN.rng(seed), vr = R.fork("vel");
+    dev = { arp: series(R.fork("arp"), SPAN * 16), hat: series(R.fork("hat"), SPAN * 8), kick: series(R.fork("kick"), SPAN * 2), snare: series(R.fork("snare"), SPAN * 2), vel: [...Array(SPAN * 32)].map(() => vr.range(-1, 1) * vv) };
+    const a = dev.arp, n = a.length, mu = a.reduce((s, x) => s + x, 0) / n;
+    const sd = Math.sqrt(a.reduce((s, x) => s + (x - mu) * (x - mu), 0) / n);
+    let num = 0, den = 0; for (let i = 0; i < n; i++) { den += (a[i] - mu) * (a[i] - mu); if (i + 1 < n) num += (a[i] - mu) * (a[i + 1] - mu); }
+    MB.stat("ch-hm-sd", sd.toFixed(1) + " ms");
+    MB.stat("ch-hm-r1", den > 0 ? (num / den).toFixed(2) : "—");
+    MB.stat("ch-hm-mx", Math.max(0, ...a.map(Math.abs)).toFixed(1) + " ms");
+    view.redraw();
+  }
+  const view = MB.canvas("#ch-hm-cv", (ctx, w, h) => {
+    const P = MB.palette(); if (!dev) return;
+    const win = cursor >= 0 ? Math.floor(cursor / 64) * 64 : 0, data = dev.arp.slice(win, win + 64), lim = Math.max(20, sigma * 2.6);
+    const box = { x: 46, y: 14, w: w - 58, h: h - 44 }, X = (i) => box.x + (i / 63) * box.w, Y = (v) => box.y + box.h / 2 - (v / lim) * (box.h / 2);
+    ctx.fillStyle = P.accent2; ctx.globalAlpha = 0.12; ctx.fillRect(box.x, Y(sigma), box.w, Y(-sigma) - Y(sigma)); ctx.globalAlpha = 1;
+    ctx.strokeStyle = P.grid; ctx.lineWidth = 1;
+    for (let b = 0; b <= 4; b++) { const x = box.x + (b / 4) * box.w; ctx.beginPath(); ctx.moveTo(x, box.y); ctx.lineTo(x, box.y + box.h); ctx.stroke(); }
+    ctx.strokeStyle = P.axis; ctx.beginPath(); ctx.moveTo(box.x, Y(0)); ctx.lineTo(box.x + box.w, Y(0)); ctx.stroke();
+    ctx.fillStyle = P.dim; ctx.font = "11px " + chMono(); ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    [lim, 0, -lim].forEach((v) => ctx.fillText((v > 0 ? "+" : "") + Math.round(v) + "ms", box.x - 4, Y(v)));
+    ctx.textAlign = "left"; ctx.textBaseline = "top"; ctx.fillText("16분음 64개의 어긋남 · 띠 = ±σ · " + (win / 64 + 1) * 4 + "마디까지", box.x, box.y + box.h + 8);
+    ctx.strokeStyle = GN.color(mode === "pink" ? "melody" : "drums"); ctx.lineWidth = 1.6; ctx.beginPath();
+    data.forEach((v, i) => { i ? ctx.lineTo(X(i), Y(v)) : ctx.moveTo(X(i), Y(v)); }); ctx.stroke();
+    ctx.fillStyle = ctx.strokeStyle; data.forEach((v, i) => { ctx.beginPath(); ctx.arc(X(i), Y(v), 2.4, 0, Math.PI * 2); ctx.fill(); });
+    if (cursor >= 0) { const i = cursor % 64; ctx.strokeStyle = P.accent; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(X(i), box.y); ctx.lineTo(X(i), box.y + box.h); ctx.stroke(); }
+  }, { aspect: 0.46, minHeight: 200, maxHeight: 300 });
+  MB.seg("ch-hm-mode", (v) => { mode = v; make(); });
+  MB.range("ch-hm-s", (v) => v + " ms", (v) => { sigma = v; make(); });
+  MB.range("ch-hm-v", (v) => "±" + v.toFixed(2), (v) => { vv = v; make(); });
+  MB.check("ch-hm-ab", (v) => { ab = v; });
+  document.getElementById("ch-hm-new").addEventListener("click", () => { seed = GN.newSeed(); make(); });
+  const human = (bar) => !(ab && Math.floor(bar / 2) % 2 === 0);
+  const gen = (bar) => {
+    const b = bar % SPAN, ch = chords[b % 4], hu = human(bar), evs = [];
+    const off = (ms) => (hu ? ms / 1000 / spb : 0), vj = (k) => (hu ? dev.vel[(b * 32 + k) % dev.vel.length] : 0);
+    const R = 48 + ch.root, th = ch.third || 4, seq = [R, R + 7, R + 12, R + 12 + th, R + 19, R + 12 + th, R + 12, R + 7];
+    for (let j = 0; j < 16; j++) evs.push({ t: j * 0.25 + off(dev.arp[b * 16 + j]), d: 0.5, m: seq[j % 8], vel: MB.clamp((j % 4 === 0 ? 0.6 : 0.46) + vj(j), 0.1, 0.95), inst: "piano", track: "keys", legato: 1 });
+    for (let j = 0; j < 8; j++) evs.push({ t: j * 0.5 + off(dev.hat[b * 8 + j]), drum: "hat", vel: MB.clamp((j % 2 ? 0.42 : 0.55) + vj(16 + j), 0.1, 0.9), kit: "std", track: "drums" });
+    [0, 2].forEach((t, k) => evs.push({ t: t + off(dev.kick[b * 2 + k]), drum: "kick", vel: 0.75, kit: "std", track: "drums" }));
+    [1, 3].forEach((t, k) => evs.push({ t: t + off(dev.snare[b * 2 + k]), drum: "snare", vel: MB.clamp(0.62 + vj(24 + k), 0.2, 0.9), kit: "std", track: "drums" }));
+    evs.forEach((e) => { e.t = Math.max(0, e.t); });
+    return evs;
+  };
+  const pl = GN.player({ bpm: BPM, beatsPerBar: bpb, generate: gen,
+    bus: () => { const b = GN.bus({ reverb: { time: 1.5, mix: 0.16 }, gain: 0.9 }); b.track("keys", { gain: 0.7, rev: 0.25 }); b.track("drums", { gain: 0.5, rev: 0.05 }); return b; },
+    onBar: (bar) => MB.stat("ch-hm-now", (bar % SPAN + 1) + "마디 · " + (mode === "none" || !human(bar) ? "기계" : "사람")),
+    onFrame: (p) => { const c = (p.bar % SPAN) * 16 + Math.floor(p.beat * 4); if (c !== cursor) { cursor = c; view.redraw(); } },
+    onStart: () => GN.btn("#ch-hm-play", true), onStop: () => { GN.btn("#ch-hm-play", false); cursor = -1; view.redraw(); MB.stat("ch-hm-now", "—"); } });
+  document.getElementById("ch-hm-play").addEventListener("click", () => { MB.ctx(); CH.play(pl); pl.toggle(); });
+  make();
+})();
+</script>
+</body>
+</html>

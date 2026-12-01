@@ -1,0 +1,707 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<title>신경망 작곡가 · GenBook</title>
+<meta name="description" content="횟수를 세는 대신 배우는 모델. 토큰을 벡터로 바꾸는 임베딩, 브라우저에서 실제로 학습하는 작은 신경망 언어 모델과 손실 곡선, 자기유사 행렬과 어텐션, 트랜스포머의 구조와 규모, 탐욕·온도·top-k·top-p 샘플링을 직접 실험한다.">
+<link rel="stylesheet" href="../css/style.css">
+<link rel="stylesheet" href="../css/gen.css">
+<script src="../js/common.js"></script>
+<script src="../js/gen.js"></script>
+<style>
+  .nn-wide { overflow-x: auto; }
+  .nn-wide svg { min-width: 700px; }
+  .nn-cols { display: grid; gap: 1px; grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--border); }
+  .nn-col { background: var(--canvas-bg); padding: 8px 8px 10px; min-width: 0; }
+  .nn-col h4 { margin: 0 0 4px; font-size: 13px; }
+  .nn-col .m { font: 11.5px var(--mono); color: var(--text-dim); line-height: 1.5; margin: 4px 0 6px; }
+  .nn-col.now { box-shadow: inset 0 0 0 2px var(--accent); }
+  .nn-col .btn { font-size: 12px; padding: 5px 9px; }
+  @media (max-width: 640px) { .nn-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .nn-scale td:nth-child(n+2) { font-family: var(--mono); font-size: 13px; }
+</style>
+<!-- Cloudflare Web Analytics -->
+<!-- End Cloudflare Web Analytics -->
+<link rel="stylesheet" href="../../shared/css/book-shell.css">
+<script defer src="../../shared/js/book-shell.js" data-book="generative"></script>
+</head>
+<body data-chapter="neural">
+<main class="chapter">
+  <header class="chapter-hero">
+    <div class="eyebrow">Chapter 13</div>
+    <h1>신경망 작곡가</h1>
+    <p class="lead"><a href="tokens.html">12장</a>의 n-그램은 정직하지만 고지식합니다. '솔 라' 뒤에 무엇이 왔는지는 기억해도, '솔 라'와 '파 솔'이 비슷한 움직임이라는 것은 모릅니다. 한 번도 본 적 없는 문맥 앞에서는 할 말이 없고, 문맥을 길게 잡으면 학습곡을 베낍니다. 신경망 언어 모델은 이 문제를 <b>세기</b>가 아니라 <b>배우기</b>로 풉니다. 토큰마다 숫자 벡터를 주고, 비슷한 자리에 나오는 토큰끼리 벡터가 가까워지도록 수천 개의 손잡이를 조금씩 돌립니다. 이 장에서는 그런 모델을 <b>지금 이 브라우저에서 실제로 학습</b>시켜 손실이 줄어드는 것을 보고, 학습된 벡터의 지도를 들여다본 뒤, 고정된 창으로는 닿지 않는 긴 반복을 어텐션이 어떻게 잡는지, 그리고 그것을 쌓은 트랜스포머가 어떤 규모인지 살펴봅니다.</p>
+    <ul class="objectives">
+      <li>원-핫 벡터와 <b>임베딩</b>의 차이를 알고, 학습된 임베딩 지도가 무엇을 말해 주고 무엇을 말해 주지 않는지 직접 확인한다.</li>
+      <li>임베딩 → 은닉층 → 소프트맥스로 된 작은 신경망 언어 모델을 <b>교차 엔트로피</b>와 <b>Adam</b>으로 학습시키고 손실 곡선을 읽는다.</li>
+      <li>학습 손실과 검증 손실이 갈라지는 <b>과적합</b>을 알아보고, n-그램 기준선과 비교한다.</li>
+      <li><b>자기유사 행렬</b>로 음악의 긴 반복을 보고, 어텐션이 '앞에서 같은 문맥을 찾아 이어 붙이는' 원리를 손으로 따라 한다.</li>
+      <li>트랜스포머의 구조(어텐션 + MLP, 인과 마스크, 위치 정보)와 실제 음악 모델의 규모, 샘플링 전략의 차이를 설명한다.</li>
+    </ul>
+  </header>
+
+  <!-- =============================================================== 1 -->
+  <section id="embed">
+    <h2>토큰을 벡터로: 임베딩</h2>
+    <p>신경망은 숫자만 계산합니다. 토큰을 숫자로 바꾸는 가장 단순한 방법은 <b>원-핫 벡터</b><span class="en">(One-hot vector)</span>입니다. 어휘가 26개라면 26칸짜리 벡터에서 자기 칸만 1이고 나머지는 0입니다. 그런데 원-핫 벡터는 모두 서로 같은 거리에 있습니다. '미'와 '파'가 '미'와 '끝 기호'보다 가깝다는 정보가 전혀 없습니다.</p>
+    <p><b>임베딩</b><span class="en">(Embedding)</span>은 토큰마다 짧은 실수 벡터(여기서는 16개 숫자)를 하나씩 주고, 그 값을 학습으로 정합니다. 벡터들을 모은 \(V \times d\) 행렬 \(E\)가 모델의 첫 손잡이입니다.</p>
+    <div class="formula">
+      $$\mathbf{e}_i = E^{\top}\mathbf{1}_i, \qquad \mathrm{sim}(i, j) = \frac{\mathbf{e}_i \cdot \mathbf{e}_j}{\lVert \mathbf{e}_i \rVert \, \lVert \mathbf{e}_j \rVert}$$
+      <div class="where">\(\mathbf{1}_i\)는 \(i\)번째 칸만 1인 원-핫 벡터라, 곱셈은 사실 \(E\)의 \(i\)번째 행을 꺼내는 것입니다. 두 벡터의 코사인 유사도가 1에 가까울수록 모델이 두 토큰을 비슷하게 다룹니다. 비슷한 자리(같은 앞뒤 맥락)에 나오는 토큰은 학습 중에 비슷한 방향으로 밀리므로 벡터가 가까워집니다.</div>
+    </div>
+    <figure class="diagram">
+      <svg viewBox="0 0 800 210" role="img" aria-label="원-핫 벡터와 임베딩">
+        <g font-size="12">
+          <text x="30" y="26" class="t">원-핫: 모두 같은 거리</text>
+          <g transform="translate(30,40)">
+            <text x="0" y="16" class="t-mono">미</text>
+          </g>
+          <g transform="translate(70,40)" class="t-mono">
+            <rect x="0" y="4" width="14" height="14" class="f-surface"/><rect x="16" y="4" width="14" height="14" class="f-surface"/><rect x="32" y="4" width="14" height="14" fill="var(--accent)"/><rect x="48" y="4" width="14" height="14" class="f-surface"/><rect x="64" y="4" width="14" height="14" class="f-surface"/><rect x="80" y="4" width="14" height="14" class="f-surface"/>
+            <rect x="0" y="30" width="14" height="14" class="f-surface"/><rect x="16" y="30" width="14" height="14" class="f-surface"/><rect x="32" y="30" width="14" height="14" class="f-surface"/><rect x="48" y="30" width="14" height="14" fill="var(--accent)"/><rect x="64" y="30" width="14" height="14" class="f-surface"/><rect x="80" y="30" width="14" height="14" class="f-surface"/>
+            <rect x="0" y="56" width="14" height="14" class="f-surface"/><rect x="16" y="56" width="14" height="14" class="f-surface"/><rect x="32" y="56" width="14" height="14" class="f-surface"/><rect x="48" y="56" width="14" height="14" class="f-surface"/><rect x="64" y="56" width="14" height="14" class="f-surface"/><rect x="80" y="56" width="14" height="14" fill="var(--accent)"/>
+          </g>
+          <text x="30" y="83" class="t-mono">파</text><text x="30" y="109" class="t-mono">끝</text>
+          <text x="30" y="150" class="t-dim">어느 두 벡터의 내적도 0</text>
+          <text x="420" y="26" class="t">임베딩: 비슷한 토큰은 가깝게</text>
+          <g transform="translate(420,40)">
+            <rect width="340" height="120" rx="10" class="f-surface"/>
+            <circle cx="90" cy="50" r="6" fill="var(--gn-mel)"/><text x="100" y="46" class="t-mono">미</text>
+            <circle cx="112" cy="64" r="6" fill="var(--gn-mel)"/><text x="122" y="70" class="t-mono">파</text>
+            <circle cx="70" cy="76" r="6" fill="var(--gn-mel)"/><text x="40" y="92" class="t-mono">레</text>
+            <circle cx="250" cy="40" r="6" fill="var(--gn-bass)"/><text x="260" y="44" class="t-mono">♩ 1박</text>
+            <circle cx="232" cy="62" r="6" fill="var(--gn-bass)"/><text x="242" y="72" class="t-mono">♪ 반 박</text>
+            <circle cx="300" cy="100" r="6" fill="var(--gn-fx)"/><text x="268" y="96" class="t-mono">끝</text>
+          </g>
+          <text x="420" y="190" class="t-dim">16개 숫자 중 두 방향(주성분)으로 눌러 그린 지도</text>
+        </g>
+      </svg>
+      <figcaption><b>그림 13-1.</b> 원-핫과 임베딩. 원-핫은 토큰을 구별만 하고, 임베딩은 토큰 사이의 닮음까지 담을 수 있습니다(오른쪽은 이상적인 모습을 그린 것입니다).</figcaption>
+    </figure>
+
+    <div class="sim" id="sim-nn-embed">
+      <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>임베딩 지도</h3></div>
+      <div class="sim-body side">
+        <div class="sim-view"><canvas id="nn-em-cv"></canvas></div>
+        <div class="sim-controls">
+          <div class="btn-row"><button class="btn" id="nn-em-quick">⚡ 빠르게 40번 학습</button></div>
+          <div class="btn-row"><button class="btn primary" id="nn-em-play">▶ 고른 토큰과 이웃 듣기</button></div>
+          <div class="sim-msg" id="nn-em-msg" style="border:0;padding:0">점을 누르면(또는 마우스를 올리면) 가장 가까운 이웃 셋이 선으로 이어집니다.</div>
+        </div>
+      </div>
+      <div class="sim-readout">
+        <div class="stat"><span class="k">학습 상태</span><span class="v" id="nn-em-ep">—</span></div>
+        <div class="stat"><span class="k">고른 토큰</span><span class="v" id="nn-em-sel">—</span></div>
+        <div class="stat"><span class="k">가장 가까운 이웃</span><span class="v" id="nn-em-nb">—</span></div>
+      </div>
+      <div class="sim-note">점 하나가 토큰 하나입니다. 분홍은 음 높이(음계 도수, 도 = 으뜸음), 파랑은 음 길이, 갈색은 끝 기호. 이 지도는 아래 학습기와 <b>같은 모델</b>의 임베딩이라, 학습이 진행되면 저절로 다시 그려집니다. 학습 전에는 무작위로 흩어져 있습니다 · 16차원 벡터를 주성분 분석(PCA)으로 두 방향에 눌러 그렸으므로, 그림에서 가까워 보여도 실제(코사인) 이웃은 다를 수 있습니다. 이웃은 16차원에서 잽니다.</div>
+    </div>
+  </section>
+
+  <!-- =============================================================== 2 -->
+  <section id="train">
+    <h2>브라우저에서 학습하기</h2>
+    <p>이제 진짜로 배우는 모델을 만듭니다. 구조는 벤지오와 동료들이 2003년에 발표한 <b>신경 확률 언어 모델</b><span class="en">(Neural probabilistic language model)</span>과 같습니다. 앞의 토큰 8개를 각각 임베딩으로 바꿔 이어 붙이고, 은닉층 하나를 지나, 어휘 전체에 대한 확률을 냅니다. 토큰은 음마다 '높이'와 '길이' 두 개(<code>p4</code> <code>d1</code> = 솔, 1박)이므로, 앞 8토큰은 앞 4음입니다.</p>
+    <div class="formula">
+      $$\mathbf{h} = \tanh\!\big(W_1[\mathbf{e}_{x_{t-8}}; \dots; \mathbf{e}_{x_{t-1}}] + \mathbf{b}_1\big), \qquad \mathbf{p} = \mathrm{softmax}(W_2\mathbf{h} + \mathbf{b}_2), \qquad L = -\ln p_{x_t}$$
+      <div class="where">\([\,;\,]\)은 벡터 이어 붙이기, \(L\)은 정답 토큰 \(x_t\)에 준 확률의 음의 로그(<b>교차 엔트로피</b>)입니다. 정답에 확률 1을 주면 0, 26개 토큰에 고르게 주면 \(\ln 26 \approx 3.26\) 나트(4.7비트)입니다. 그래프는 비트(÷ ln 2)로 보여 줍니다.</div>
+    </div>
+    <p>학습은 <b>경사 하강</b>입니다. 손실을 각 손잡이로 미분한 기울기(역전파로 계산)를 따라 손잡이를 조금씩 돌립니다. 여기서는 기울기의 이동 평균과 크기를 함께 추적해 손잡이마다 보폭을 조절하는 <b>Adam</b>(2014)을 씁니다.</p>
+    <div class="formula">
+      $$\mathbf{m} \leftarrow \beta_1\mathbf{m} + (1-\beta_1)\mathbf{g}, \quad \mathbf{v} \leftarrow \beta_2\mathbf{v} + (1-\beta_2)\mathbf{g}^2, \quad \theta \leftarrow \theta - \eta\,\frac{\hat{\mathbf{m}}}{\sqrt{\hat{\mathbf{v}}} + \epsilon}$$
+      <div class="where">\(\mathbf{g}\)는 기울기, \(\eta\)는 학습률, \(\hat{\mathbf{m}}, \hat{\mathbf{v}}\)는 처음 몇 걸음의 치우침을 고친 값입니다(\(\beta_1 = 0.9,\ \beta_2 = 0.999\)). 32개 예제마다 한 번 돌리고, 학습 자료 전체를 한 바퀴 도는 것을 <b>에포크</b>라 부릅니다.</div>
+    </div>
+    <figure class="diagram nn-wide">
+      <svg viewBox="0 0 860 220" role="img" aria-label="작은 신경망 언어 모델의 구조">
+        <defs><marker id="nn-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/></marker></defs>
+        <g font-size="12">
+          <g class="t-mono">
+            <rect x="20" y="40" width="44" height="28" rx="6" class="f-surface"/><text x="42" y="58" text-anchor="middle">p2</text>
+            <rect x="20" y="74" width="44" height="28" rx="6" class="f-surface"/><text x="42" y="92" text-anchor="middle">d1</text>
+            <text x="42" y="122" text-anchor="middle">⋮</text>
+            <rect x="20" y="132" width="44" height="28" rx="6" class="f-surface"/><text x="42" y="150" text-anchor="middle">p4</text>
+            <rect x="20" y="166" width="44" height="28" rx="6" class="f-surface"/><text x="42" y="184" text-anchor="middle">d½</text>
+          </g>
+          <text x="42" y="26" text-anchor="middle" class="t-dim">앞 8토큰</text>
+          <path d="M70 117 H 118" class="s-acc" marker-end="url(#nn-ar)" fill="none"/>
+          <rect x="122" y="40" width="130" height="154" rx="10" class="f-acc-soft"/><text x="187" y="110" text-anchor="middle" class="t">임베딩 E</text><text x="187" y="130" text-anchor="middle" class="t-mono">26 × 16</text>
+          <path d="M256 117 H 304" class="s-acc" marker-end="url(#nn-ar)" fill="none"/>
+          <rect x="308" y="70" width="120" height="94" rx="10" class="f-surface"/><text x="368" y="110" text-anchor="middle" class="t">이어 붙이기</text><text x="368" y="130" text-anchor="middle" class="t-mono">8 × 16 = 128</text>
+          <path d="M432 117 H 480" class="s-acc" marker-end="url(#nn-ar)" fill="none"/>
+          <rect x="484" y="60" width="130" height="114" rx="10" class="f-acc2-soft"/><text x="549" y="104" text-anchor="middle" class="t">은닉층 tanh</text><text x="549" y="124" text-anchor="middle" class="t-mono">W₁ 64 × 128</text>
+          <path d="M618 117 H 666" class="s-acc" marker-end="url(#nn-ar)" fill="none"/>
+          <rect x="670" y="50" width="170" height="134" rx="10" class="f-surface"/><text x="755" y="96" text-anchor="middle" class="t">소프트맥스</text><text x="755" y="116" text-anchor="middle" class="t-mono">W₂ 26 × 64</text>
+          <g fill="var(--accent)"><rect x="690" y="150" width="10" height="20"/><rect x="704" y="160" width="10" height="10"/><rect x="718" y="136" width="10" height="34"/><rect x="732" y="164" width="10" height="6"/><rect x="746" y="156" width="10" height="14"/><rect x="760" y="166" width="10" height="4"/><rect x="774" y="146" width="10" height="24"/><rect x="788" y="168" width="10" height="2"/><rect x="802" y="162" width="10" height="8"/></g>
+          <text x="430" y="212" text-anchor="middle" class="t-dim">손잡이(파라미터) 약 1만 개 · 학습 토큰 약 1천 개</text>
+        </g>
+      </svg>
+      <figcaption><b>그림 13-2.</b> 이 장의 신경망 언어 모델. 벤지오 등(2003)의 구조를 음악 토큰에 맞춰 작게 줄였습니다.</figcaption>
+    </figure>
+
+    <div class="sim" id="sim-nn-train">
+      <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>브라우저에서 학습하는 작곡가</h3></div>
+      <div class="sim-body side">
+        <div class="sim-view"><canvas id="nn-tr-cv"></canvas><canvas id="nn-tr-roll"></canvas></div>
+        <div class="sim-controls">
+          <div class="ctrl"><span>학습률 η</span><div class="seg" id="nn-tr-lr"><button data-value="0.001">0.001</button><button data-value="0.003" class="on">0.003</button><button data-value="0.02">0.02</button></div></div>
+          <div class="btn-row"><button class="btn primary" id="nn-tr-go">▶ 학습 시작</button><button class="btn" id="nn-tr-reset">↺ 처음부터</button></div>
+          <label class="ctrl"><span>짓기 온도 T <output id="nn-tr-T-out"></output></span><input type="range" id="nn-tr-T" min="0.2" max="2" step="0.05" value="0.9"></label>
+          <div class="btn-row"><button class="btn" id="nn-tr-gen">♪ 지금 모델로 짓고 듣기</button></div>
+        </div>
+      </div>
+      <div class="sim-readout">
+        <div class="stat"><span class="k">에포크</span><span class="v" id="nn-tr-ep">0</span></div>
+        <div class="stat"><span class="k">학습 손실</span><span class="v" id="nn-tr-tl">—</span></div>
+        <div class="stat"><span class="k">검증 손실(최저)</span><span class="v" id="nn-tr-vl">—</span></div>
+        <div class="stat"><span class="k">파라미터</span><span class="v" id="nn-tr-np">—</span></div>
+      </div>
+      <div class="sim-note">이 시뮬레이터는 소리 대신 <b>학습</b>을 시작합니다. 실선은 학습 손실, 굵은 선은 검증 손실(학습에 쓰지 않은 「런던 다리」와 「비 오는 오후」), 점선은 같은 곡으로 센 n-그램의 검증 손실입니다. 해 볼 것: ① 학습을 켜 두고 가끔 '짓고 듣기' → 처음엔 무작위 음, 20–40 에포크쯤부터 동요의 말투. ② 자료가 작아 검증 손실은 몇 에포크 만에 바닥을 찍고, 그 뒤로는 학습 손실만 내려가며 검증 손실은 다시 오릅니다(과적합). 그래도 바닥은 n-그램 점선보다 아래입니다. ③ 학습률 0.02 → 빨리 내려가지만 출렁입니다 · 실제로 학습하는 모델입니다: 문맥 8토큰, 임베딩 16, 은닉 64(tanh), 미니배치 32, Adam, 가중치 감쇠 10⁻³. 선율 모음 14곡의 음계 도수·길이 토큰 약 1천 개로 배웁니다. 짓기는 C장조, 화음 반주는 마디마다 가장 잘 맞는 화음.</div>
+    </div>
+    <div class="callout tip">
+      <p><b>해 보기 · 지도가 말해 주지 않는 것.</b> 40 에포크쯤 학습한 뒤 위의 임베딩 지도를 다시 보세요. 그림 13-1처럼 높이는 높이끼리, 길이는 길이끼리 깔끔하게 모이리라 기대하기 쉽지만, 이 작은 모델에서는 대개 그렇지 않습니다. 이유가 있습니다. 이 모델은 앞 8토큰의 임베딩을 <b>자리별로 따로</b> 이어 붙이므로, "이 자리는 높이, 저 자리는 길이"라는 정보는 이미 자리가 알려 줍니다. 임베딩이 종류를 따로 담을 필요가 없는 것입니다. 게다가 학습 토큰이 1천 개뿐이라, 벡터는 "이 곡의 이 대목을 맞히는 데 쓸모 있는 방향"으로 제각각 흩어집니다. 의미 있는 지도는 많은 데이터와, 같은 임베딩을 여러 자리에서 함께 쓰는 구조(트랜스포머처럼)에서 생깁니다. 학습된 신경망의 내부를 사람이 읽을 수 있는 이야기로 풀어내는 일은 그 자체로 어려운 연구 주제입니다.</p>
+    </div>
+  </section>
+
+  <!-- =============================================================== 3 -->
+  <section id="memory">
+    <h2>기억의 한계와 어텐션</h2>
+    <p>위 모델은 앞 4음만 봅니다. 그런데 노래는 훨씬 먼 과거를 되풀이합니다. 「반짝반짝 작은 별」의 마지막 4마디는 처음 4마디와 똑같고, 「프레르 자크」는 마디마다 두 번씩 되풀이합니다. 앞 4음만 보는 모델은 8마디 전의 첫 소절을 기억할 수 없어, 되풀이할 때가 되어도 새 음을 지어냅니다. 문맥 창을 늘리면 되지만, 고정된 창의 손잡이 수는 창 길이에 비례해 늘어나고 긴 창의 대부분은 쓸모없는 정보입니다.</p>
+    <p>음악의 긴 반복은 <b>자기유사 행렬</b><span class="en">(Self-similarity matrix)</span>로 볼 수 있습니다. 곡을 마디(또는 몇 음짜리 창)로 자르고, 모든 두 조각의 닮은 정도를 칸에 칠합니다. 대각선은 늘 진하고(자기 자신), 대각선에서 떨어진 진한 줄은 '여기가 저기의 되풀이'라는 뜻입니다.</p>
+
+    <div class="sim" id="sim-nn-selfsim">
+      <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>자기유사 행렬</h3></div>
+      <div class="sim-body side">
+        <div class="sim-view"><canvas id="nn-ss-cv"></canvas></div>
+        <div class="sim-controls">
+          <label class="ctrl"><span>곡</span><select id="nn-ss-tune"></select></label>
+          <div class="ctrl"><span>조각</span><div class="seg" id="nn-ss-mode"><button data-value="bar" class="on">마디</button><button data-value="note">4음 창</button></div></div>
+          <div class="btn-row"><button class="btn primary" id="nn-ss-play">▶ 곡 듣기</button></div>
+        </div>
+      </div>
+      <div class="sim-readout">
+        <div class="stat"><span class="k">가장 닮은 두 조각</span><span class="v" id="nn-ss-best">—</span></div>
+        <div class="stat"><span class="k">거의 같은 쌍(≥ 0.9)</span><span class="v" id="nn-ss-rep">—</span></div>
+      </div>
+      <div class="sim-note">칸을 누르면 그 두 조각을 이어서 들려줍니다. 재생 중에는 지금 마디의 행과 열이 표시됩니다 · 마디 모드: 마디마다 피치 클래스 길이 분포 12칸 + 8분음 온셋 8칸의 코사인 유사도(GN.selfSim). 4음 창 모드: 연속한 4음의 음정 셋·길이 넷이 몇 개나 같은지의 비율(조옮김한 되풀이도 같게 봅니다).</div>
+    </div>
+    <p><b>어텐션</b><span class="en">(Attention)</span>은 고정된 창 대신 "과거의 <b>어디를</b> 다시 볼까"를 그때그때 정합니다. 지금 위치는 '찾는 것'(쿼리 \(\mathbf{q}\))을 내고, 과거의 각 위치는 '나는 이런 것'(키 \(\mathbf{k}_j\))과 '내가 줄 정보'(값 \(\mathbf{v}_j\))를 냅니다. 쿼리와 키가 잘 맞는 위치일수록 그 값을 많이 가져옵니다.</p>
+    <div class="formula">
+      $$\alpha_j = \frac{\exp(\mathbf{q}\cdot\mathbf{k}_j/\sqrt{d})}{\sum_{j'}\exp(\mathbf{q}\cdot\mathbf{k}_{j'}/\sqrt{d})}, \qquad \mathbf{o} = \sum_j \alpha_j\,\mathbf{v}_j$$
+      <div class="where">\(\alpha_j\)는 위치 \(j\)에 주는 주의(합이 1), \(d\)는 벡터 길이입니다. 학습된 언어 모델에서는 "바로 앞 토큰과 같은 토큰이 예전에 나온 자리를 찾아, 그 다음에 왔던 토큰을 가져오는" 머리(인덕션 헤드)가 관찰되었습니다. 음악의 되풀이를 잡는 데 꼭 맞는 동작입니다.</div>
+    </div>
+
+    <div class="sim" id="sim-nn-attn">
+      <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>어텐션 손으로 따라 하기</h3></div>
+      <div class="sim-body side">
+        <div class="sim-view"><canvas id="nn-at-cv"></canvas></div>
+        <div class="sim-controls">
+          <label class="ctrl"><span>곡</span><select id="nn-at-tune"><option value="frere">프레르 자크</option><option value="twinkle">반짝반짝 작은 별</option><option value="ode">환희의 송가</option><option value="jingle">징글벨(후렴)</option></select></label>
+          <label class="ctrl"><span>여기까지 보여 주기 <output id="nn-at-cut-out"></output></span><input type="range" id="nn-at-cut" min="6" max="40" step="1" value="12"></label>
+          <div class="ctrl"><span>키로 쓰는 앞 토큰</span><div class="seg" id="nn-at-k"><button data-value="1">1개</button><button data-value="2" class="on">2개</button></div></div>
+          <label class="ctrl"><span>집중도 β <output id="nn-at-b-out"></output></span><input type="range" id="nn-at-b" min="0.5" max="10" step="0.5" value="5"></label>
+          <div class="btn-row"><button class="btn" id="nn-at-one">다음 토큰 붙이기</button><button class="btn" id="nn-at-8">8개 이어 짓기</button></div>
+          <div class="btn-row"><button class="btn primary" id="nn-at-play">▶ 들어 보기</button></div>
+        </div>
+      </div>
+      <div class="sim-readout">
+        <div class="stat"><span class="k">어텐션의 예측</span><span class="v" id="nn-at-pa">—</span></div>
+        <div class="stat"><span class="k">바이그램의 예측</span><span class="v" id="nn-at-pb">—</span></div>
+        <div class="stat"><span class="k">원곡의 실제 다음 음</span><span class="v" id="nn-at-true">—</span></div>
+      </div>
+      <div class="sim-note">위 줄은 지금까지의 토큰이고 칸의 진하기가 주의 \(\alpha_j\)입니다(그 칸의 토큰을 '다음 음'으로 가져옵니다). 테두리 칸이 쿼리로 쓰는 마지막 토큰입니다. 아래 막대는 어텐션의 예측(분홍)과 선율 모음 전체로 센 바이그램의 예측(청록). 해 볼 것: 「프레르 자크」를 5–6음까지만 보여 주고 이어 짓기 → 첫 소절을 그대로 되풀이합니다. 바이그램은 바로 앞 음만 보므로 되풀이를 모릅니다 · <b>손으로 만든 그림 설명용 모델</b>입니다. 학습된 트랜스포머가 아니라, 키 = 앞 1–2토큰, 점수 = β × (일치한 토큰 수, 바로 앞은 1·그 앞은 0.7)로 정한 규칙입니다.</div>
+    </div>
+  </section>
+
+  <!-- =============================================================== 4 -->
+  <section id="transformer">
+    <h2>트랜스포머의 구조와 규모</h2>
+    <p><b>트랜스포머</b><span class="en">(Transformer)</span>(2017)는 어텐션을 중심에 둔 블록을 여러 층 쌓은 모델입니다. 토큰 임베딩에 위치 정보를 더하고, 각 층에서 ① 모든 위치가 서로를 보는 자기 어텐션(여러 '머리'가 다른 관계를 동시에 봅니다)과 ② 위치마다 따로 도는 작은 MLP를 지납니다. 언어 모델로 쓸 때는 <b>인과 마스크</b><span class="en">(Causal mask)</span>로 각 위치가 자기보다 뒤를 못 보게 막아, "앞만 보고 다음을 맞히는" 문제를 유지합니다. 마지막에 소프트맥스로 다음 토큰의 확률을 냅니다.</p>
+    <figure class="diagram nn-wide">
+      <svg viewBox="0 0 820 230" role="img" aria-label="트랜스포머 언어 모델의 구조">
+        <defs><marker id="nn-ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/></marker></defs>
+        <g font-size="12">
+          <rect x="20" y="90" width="110" height="50" rx="10" class="f-surface"/><text x="75" y="112" text-anchor="middle" class="t">토큰 임베딩</text><text x="75" y="130" text-anchor="middle" class="t-mono">+ 위치</text>
+          <path d="M134 115 H 172" class="s-acc" marker-end="url(#nn-ar2)" fill="none"/>
+          <rect x="176" y="30" width="400" height="170" rx="14" fill="none" stroke="var(--accent)" stroke-dasharray="6 4"/>
+          <text x="376" y="22" text-anchor="middle" class="t-acc">× L층</text>
+          <rect x="196" y="70" width="160" height="90" rx="10" class="f-acc-soft"/><text x="276" y="104" text-anchor="middle" class="t">자기 어텐션</text><text x="276" y="124" text-anchor="middle" class="t-mono">여러 머리 · 인과 마스크</text>
+          <path d="M360 115 H 398" class="s-acc" marker-end="url(#nn-ar2)" fill="none"/>
+          <rect x="402" y="70" width="154" height="90" rx="10" class="f-acc2-soft"/><text x="479" y="104" text-anchor="middle" class="t">MLP</text><text x="479" y="124" text-anchor="middle" class="t-mono">위치마다 따로</text>
+          <path d="M196 180 H 556" class="s-line" fill="none"/><text x="376" y="194" text-anchor="middle" class="t-dim">잔차 연결 · 층 정규화</text>
+          <path d="M580 115 H 618" class="s-acc" marker-end="url(#nn-ar2)" fill="none"/>
+          <rect x="622" y="90" width="170" height="50" rx="10" class="f-surface"/><text x="707" y="112" text-anchor="middle" class="t">소프트맥스</text><text x="707" y="130" text-anchor="middle" class="t-mono">다음 토큰 확률</text>
+          <g transform="translate(640,160)">
+            <rect x="0" y="0" width="12" height="12" fill="var(--accent)"/><rect x="14" y="0" width="12" height="12" class="f-surface"/><rect x="28" y="0" width="12" height="12" class="f-surface"/>
+            <rect x="0" y="14" width="12" height="12" fill="var(--accent)"/><rect x="14" y="14" width="12" height="12" fill="var(--accent)"/><rect x="28" y="14" width="12" height="12" class="f-surface"/>
+            <rect x="0" y="28" width="12" height="12" fill="var(--accent)"/><rect x="14" y="28" width="12" height="12" fill="var(--accent)"/><rect x="28" y="28" width="12" height="12" fill="var(--accent)"/>
+            <text x="50" y="26" class="t-dim">인과 마스크: 앞만 본다</text></g>
+        </g>
+      </svg>
+      <figcaption><b>그림 13-3.</b> 트랜스포머 언어 모델. 이 장의 작은 모델과 달리, 모든 과거 위치를 어텐션으로 직접 볼 수 있습니다.</figcaption>
+    </figure>
+    <p>음악에서는 '몇 번째 위치인가'보다 '몇 칸 떨어져 있나'가 중요합니다. 같은 동기는 곡의 어디에서든 4마디 뒤에 되풀이되기 때문입니다. 구글 마젠타의 <b>Music Transformer</b>(2018)는 위치 대신 <b>상대 거리</b>를 어텐션에 넣고 그 계산의 메모리를 크게 줄여, 수천 토큰 길이의 피아노 연주에서 긴 반복 구조를 살렸습니다. 규모를 비교하면 이 장의 모델이 얼마나 작은지 실감할 수 있습니다.</p>
+    <div class="table-wrap">
+      <table class="nn-scale">
+        <thead><tr><th>모델</th><th>무엇을 배우나</th><th>규모(공개된 수치)</th></tr></thead>
+        <tbody>
+          <tr><td>이 장의 작은 MLP</td><td>음계 도수·길이 토큰</td><td>파라미터 약 1만 개 · 문맥 8토큰 · 학습 토큰 약 1천 개</td></tr>
+          <tr><td>Music Transformer (2018)</td><td>피아노 연주 이벤트 토큰</td><td>상대 위치 어텐션 · 수천 토큰 문맥</td></tr>
+          <tr><td>MuseNet (2019, OpenAI)</td><td>여러 악기의 MIDI 토큰</td><td>72층 · 어텐션 머리 24개 · 문맥 4,096토큰</td></tr>
+          <tr><td>Jukebox (2020, OpenAI)</td><td>오디오를 압축한 코드 토큰</td><td>가장 위 단계의 언어 모델만 약 50억 파라미터</td></tr>
+          <tr><td>MusicGen (2023, Meta)</td><td>오디오 코덱 토큰 + 텍스트 조건</td><td>3억·15억·33억 파라미터 세 가지</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>모델이 같아도 <b>어떻게 뽑느냐</b>에 따라 결과가 크게 달라집니다. 매번 가장 큰 확률만 고르는 <b>탐욕 디코딩</b>은 가장 '그럴듯한' 것 같지만, 실제로는 같은 구절을 끝없이 되풀이하는 함정에 자주 빠집니다(언어 모델에서도 잘 알려진 현상이라, 2019년에 top-p 샘플링이 제안된 배경이기도 합니다). 아래에서 같은 모델로 네 가지 방식을 나란히 비교해 보세요.</p>
+
+    <div class="sim" id="sim-nn-sample">
+      <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>샘플링 전략 비교</h3></div>
+      <div class="sim-body">
+        <div class="sim-view"><div class="nn-cols" id="nn-sp-cols"></div></div>
+      </div>
+      <div class="sim-controls" style="padding:12px 16px">
+        <div class="ctrl"><span>시드</span><div class="gn-seed"><input id="nn-sp-seed" value="3" aria-label="시드"><button class="btn gn-dice" id="nn-sp-dice" aria-label="새 시드">🎲</button></div></div>
+        <div class="btn-row"><button class="btn" id="nn-sp-gen">↻ 지금 모델로 다시 짓기</button><button class="btn primary" id="nn-sp-play">▶ 차례로 듣기</button></div>
+      </div>
+      <div class="sim-readout">
+        <div class="stat"><span class="k">쓰는 모델</span><span class="v" id="nn-sp-model">—</span></div>
+      </div>
+      <div class="sim-note">칸마다 같은 모델·같은 시드로 지은 최대 32음입니다. 반복률은 네 음짜리 음정 패턴 가운데 앞에서 이미 나온 비율, 엔트로피는 피치 클래스 분포의 비트 수입니다. 해 볼 것: 신경망을 100 에포크 넘게 학습시킨 뒤 다시 짓기 → 탐욕은 학습곡 하나를 따라가다 짧은 구절의 고리에 갇히기 쉽고(반복률이 큼), 온도 1은 가끔 엉뚱하고, top-k·top-p는 그 사이. 시드를 바꿔 여러 번 비교해 보세요 · 신경망을 15 에포크 넘게 학습시키기 전에는 같은 토큰으로 센 5-그램(앞 두 음)을 대신 씁니다.</div>
+    </div>
+    <div class="callout deep">
+      <p><b>더 알아보기 · 크기가 전부일까?</b> 표의 모델들은 이 장의 모델보다 수만–수십만 배 큽니다. 크기가 커지면 더 긴 문맥과 더 미묘한 규칙을 배우지만, 원리는 같습니다. 토큰으로 적고, 다음 토큰의 확률을 배우고, 그 분포에서 뽑습니다. 그래서 이 장에서 본 문제들, 곧 과적합, 학습곡 베끼기, 탐욕 디코딩의 되풀이는 큰 모델에서도 모양만 바꿔 다시 나타납니다(<a href="ethics.html">15장</a>). 오디오를 직접 짓는 모델은 토큰이 '음표'가 아니라 압축된 소리 조각이라는 점이 다릅니다(<a href="audio.html">14장</a>).</p>
+    </div>
+  </section>
+
+  <section class="keypoints" id="summary">
+    <h2>핵심 정리</h2>
+    <ol>
+      <li>원-핫 벡터는 토큰을 구별만 한다. <b>임베딩</b>은 토큰마다 학습된 실수 벡터를 주어, 비슷한 맥락에 나오는 토큰을 가깝게 놓는다(코사인 유사도).</li>
+      <li>신경 확률 언어 모델: 앞 토큰들의 임베딩 → 은닉층(tanh) → 소프트맥스. <b>교차 엔트로피</b> \(-\ln p_{x_t}\)를 <b>Adam</b>으로 줄인다. 이 브라우저의 모델은 약 1만 개 파라미터로 실제로 학습한다.</li>
+      <li>학습 손실은 계속 내려가도 검증 손실이 다시 오르면 <b>과적합</b>이다. 자료가 작을수록 빨리 온다. n-그램 기준선과 비교해 모델이 정말 무언가를 배웠는지 확인한다.</li>
+      <li>음악의 긴 반복은 <b>자기유사 행렬</b>의 대각선 밖 줄로 보인다. <b>어텐션</b> \(\alpha_j \propto \exp(\mathbf{q}\cdot\mathbf{k}_j/\sqrt{d})\)는 과거의 어디를 볼지 정해, 같은 문맥을 찾아 이어 붙이는 동작(인덕션)을 할 수 있다.</li>
+      <li><b>트랜스포머</b>는 어텐션 + MLP 블록을 쌓고 인과 마스크로 앞만 보게 한다. 음악에는 상대 위치가 중요하다(Music Transformer). 같은 모델도 탐욕·온도·top-k·top-p 같은 <b>샘플링</b>에 따라 되풀이와 산만함 사이를 오간다.</li>
+    </ol>
+  </section>
+
+  <section class="quiz-sec" id="quiz">
+    <h2>확인 퀴즈</h2>
+    <div class="quiz">
+      <div class="quiz-q"><p>원-핫 벡터 대신 임베딩을 쓰는 가장 큰 이유는?</p><div class="opts">
+        <button class="opt">벡터가 더 길어서</button>
+        <button class="opt" data-correct>토큰 사이의 닮음을 벡터의 가까움으로 담을 수 있어서</button>
+        <button class="opt">학습이 필요 없어서</button>
+        <button class="opt">어휘 크기가 줄어들어서</button>
+      </div><div class="quiz-exp">원-핫 벡터끼리는 모두 같은 거리(내적 0)다. 임베딩은 학습으로 값이 정해져 비슷한 맥락의 토큰이 가까워진다.</div></div>
+      <div class="quiz-q"><p>어휘 26개에 확률을 고르게 주는 모델의 교차 엔트로피는 대략?</p><div class="opts">
+        <button class="opt">0비트</button><button class="opt">1비트</button><button class="opt" data-correct>4.7비트</button><button class="opt">26비트</button>
+      </div><div class="quiz-exp">\(-\log_2(1/26) = \log_2 26 \approx 4.7\)비트(\(\ln 26 \approx 3.26\) 나트). 학습이 진행되면 이 값보다 내려가야 한다.</div></div>
+      <div class="quiz-q"><p>학습 손실은 계속 내려가는데 검증 손실이 어느 에포크부터 오른다. 무엇을 뜻하나?</p><div class="opts">
+        <button class="opt">학습률이 0이다</button>
+        <button class="opt" data-correct>모델이 학습곡의 세부를 외우기 시작한 과적합</button>
+        <button class="opt">모델이 아직 아무것도 배우지 못했다</button>
+        <button class="opt">검증 곡이 학습곡과 같다</button>
+      </div><div class="quiz-exp">학습 자료에만 맞는 규칙을 외우면 처음 보는 곡에서는 오히려 틀린다. 보통 검증 손실이 가장 낮았던 시점의 모델을 쓴다.</div></div>
+      <div class="quiz-q"><p>「프레르 자크」처럼 같은 소절을 되풀이하는 곡에서, 어텐션이 바이그램보다 다음 음을 잘 맞히는 이유는?</p><div class="opts">
+        <button class="opt">어휘가 더 커서</button>
+        <button class="opt">온도가 더 낮아서</button>
+        <button class="opt" data-correct>앞에서 같은 문맥이 나온 자리를 찾아 그 다음에 온 음을 가져올 수 있어서</button>
+        <button class="opt">곡 전체를 미리 알고 있어서</button>
+      </div><div class="quiz-exp">바이그램은 바로 앞 음 하나의 통계만 안다. 어텐션은 지금 문맥과 맞는 과거 위치에 주의를 모아, 되풀이를 그대로 이어 갈 수 있다.</div></div>
+      <div class="quiz-q"><p>탐욕 디코딩(늘 가장 큰 확률만 고르기)에서 자주 생기는 문제는?</p><div class="opts">
+        <button class="opt">음계 밖의 음이 많아진다</button>
+        <button class="opt" data-correct>같은 짧은 구절을 끝없이 되풀이한다</button>
+        <button class="opt">매번 다른 결과가 나온다</button>
+        <button class="opt">모델이 학습을 멈춘다</button>
+      </div><div class="quiz-exp">가장 그럴듯한 다음 토큰만 이어 가면 확률이 높은 고리에 갇히기 쉽다. 온도·top-k·top-p 샘플링은 그럴듯한 후보들 사이에 우연을 남겨 이 고리를 깬다.</div></div>
+    </div>
+  </section>
+</main>
+<script>
+/* ------------------------------------------------------------ 공통: 재생기 하나 · 화음 반주 · 작은 신경망 */
+const NP = { cur: null, play(pl) { if (NP.cur && NP.cur !== pl && NP.cur.running) NP.cur.stop(); NP.cur = pl; } };
+const SOLF = ["도", "레", "미", "파", "솔", "라", "시"];
+const degName = (d) => { const o = Math.floor(d / 7); return SOLF[MB.mod(d, 7)] + (o > 0 ? "′".repeat(o) : o < 0 ? ",".repeat(-o) : ""); };
+NP.harmonize = function (notes, K, bpb, bars) {
+  const cand = ["I", "IV", "V", "vi", "ii"].map((s) => GN.roman(s, K)), out = [];
+  for (let b = 0; b < bars; b++) {
+    const ns = notes.filter((n) => n.t >= b * bpb - 1e-6 && n.t < (b + 1) * bpb - 1e-6);
+    let best = cand[0], bs = -1;
+    cand.forEach((c, ci) => { let s = (b === 0 || b === bars - 1) && ci === 0 ? 0.6 : 0; ns.forEach((n) => { if (c.pcs.includes(MB.mod(n.m, 12))) s += (n.d || 1) * (GN.metric(n.t - b * bpb, bpb) >= 0.6 ? 2 : 1); }); if (s > bs) { bs = s; best = c; } });
+    out.push(best);
+  }
+  return out;
+};
+/** 선율(절대 박) + 화음 반주 재생기. getSong() → {notes, bpb, bars, chords} */
+NP.songPlayer = function (getSong, o = {}) {
+  let bus = null, S = null;
+  return GN.player({
+    bpm: o.bpm || 104, beatsPerBar: () => (S ? S.bpb : 4), bars: () => (S ? S.bars : 4),
+    bus: () => { S = getSong(); if (!bus) { bus = GN.bus({ reverb: { time: 1.8, mix: 0.22 }, gain: 0.95 }); bus.track("mel", { gain: 0.75, rev: 0.25 }); bus.track("pad", { gain: 0.38, rev: 0.35 }); bus.track("bass", { gain: 0.5, rev: 0 }); } return bus; },
+    generate(bar) {
+      const bpb = S.bpb, evs = [];
+      S.notes.forEach((n) => { if (n.t >= bar * bpb - 1e-6 && n.t < (bar + 1) * bpb - 1e-6) evs.push(Object.assign({ inst: o.inst || "kalimba", vel: 0.7 }, n, { t: n.t - bar * bpb, track: "mel" })); });
+      const ch = S.chords && S.chords[bar];
+      if (ch) { GN.voice(ch, { range: [52, 67] }).forEach((m) => evs.push({ t: 0, d: bpb * 0.96, m, vel: 0.42, inst: "glassPad", track: "pad" })); evs.push({ t: 0, d: bpb * 0.9, m: 36 + ch.bass, vel: 0.55, inst: "sub", track: "bass" }); }
+      return evs;
+    },
+    onFrame: o.onFrame, onStart: o.onStart, onStop: o.onStop,
+  });
+};
+
+/**
+ * 실제로 학습하는 작은 신경망 언어 모델(벤지오 등 2003의 구조).
+ * 토큰: 음마다 높이(p+음계 도수)와 길이(d+박). 문맥 8토큰 → 임베딩 16 → 이어 붙여 128 → tanh 64 → 소프트맥스.
+ */
+const NN = (function () {
+  const C = 8, D = 16, H = 64, BATCH = 32, WD = 1e-3, VAL = ["london", "rainy"], DURS = [0.5, 1, 1.5, 2, 3, 4];
+  const qd = (d) => DURS.reduce((a, b) => (Math.abs(b - d) < Math.abs(a - d) ? b : a));
+  const toksOf = (c) => { const s = []; GN.mono(c.notes).forEach((n) => { s.push("p" + c.key.index(n.m)); s.push("d" + qd(n.d)); }); return s; };
+  const songs = GN.CORPUS.map((c) => ({ id: c.id, title: c.title, toks: toksOf(c) }));
+  const pitches = [...new Set(songs.flatMap((x) => x.toks.filter((t) => t[0] === "p")))].sort((a, b) => +a.slice(1) - +b.slice(1));
+  const vocab = ["^", "$", ...pitches, ...DURS.map((d) => "d" + d)], V = vocab.length, ix = Object.fromEntries(vocab.map((t, i) => [t, i]));
+  const examples = (list) => { const X = [], Y = []; list.forEach((s) => { const seq = [...Array(C).fill(0), ...s.toks.map((t) => ix[t]), 1]; for (let i = C; i < seq.length; i++) { X.push(seq.slice(i - C, i)); Y.push(seq[i]); } }); return { X, Y }; };
+  const trSongs = songs.filter((s) => !VAL.includes(s.id)), vaSongs = songs.filter((s) => VAL.includes(s.id));
+  const tr = examples(trSongs), va = examples(vaSongs);
+  const sizes = { E: V * D, W1: H * C * D, b1: H, W2: V * H, b2: V };
+  const nParams = Object.values(sizes).reduce((a, b) => a + b, 0);
+  let P, G, M1, M2, t = 0, lr = 0.003, order = [], pos = 0, epochLoss = 0, epochN = 0;
+  const S = { epoch: 0, hist: [], best: null, listeners: [], running: false };
+  const mk = () => { const o = {}; for (const k in sizes) o[k] = new Float32Array(sizes[k]); return o; };
+  function init(seed = 1) {
+    const r = GN.rng(seed).fork("init"); P = mk(); G = mk(); M1 = mk(); M2 = mk(); t = 0;
+    for (let i = 0; i < P.E.length; i++) P.E[i] = r.gauss(0, 0.6);
+    const a1 = Math.sqrt(6 / (C * D + H)), a2 = Math.sqrt(6 / (H + V));
+    for (let i = 0; i < P.W1.length; i++) P.W1[i] = (r() * 2 - 1) * a1;
+    for (let i = 0; i < P.W2.length; i++) P.W2[i] = (r() * 2 - 1) * a2;
+    S.epoch = 0; S.hist = []; S.best = null; order = []; pos = 0; epochLoss = 0; epochN = 0;
+  }
+  const x = new Float32Array(C * D), h = new Float32Array(H), z = new Float32Array(V), p = new Float32Array(V), dh = new Float32Array(H), dx = new Float32Array(C * D);
+  function forward(ctx) {
+    for (let k = 0; k < C; k++) { const o = ctx[k] * D; for (let j = 0; j < D; j++) x[k * D + j] = P.E[o + j]; }
+    for (let i = 0; i < H; i++) { let s = P.b1[i]; const o = i * C * D; for (let j = 0; j < C * D; j++) s += P.W1[o + j] * x[j]; h[i] = Math.tanh(s); }
+    let mx = -Infinity;
+    for (let v = 0; v < V; v++) { let s = P.b2[v]; const o = v * H; for (let i = 0; i < H; i++) s += P.W2[o + i] * h[i]; z[v] = s; if (s > mx) mx = s; }
+    let sum = 0; for (let v = 0; v < V; v++) { p[v] = Math.exp(z[v] - mx); sum += p[v]; }
+    for (let v = 0; v < V; v++) p[v] /= sum;
+    return p;
+  }
+  function backward(ctx, y) {
+    for (let i = 0; i < H; i++) dh[i] = 0;
+    for (let v = 0; v < V; v++) { const g = p[v] - (v === y ? 1 : 0), o = v * H; if (g === 0) continue; G.b2[v] += g; for (let i = 0; i < H; i++) { G.W2[o + i] += g * h[i]; dh[i] += P.W2[o + i] * g; } }
+    for (let j = 0; j < C * D; j++) dx[j] = 0;
+    for (let i = 0; i < H; i++) { const g = dh[i] * (1 - h[i] * h[i]), o = i * C * D; G.b1[i] += g; for (let j = 0; j < C * D; j++) { G.W1[o + j] += g * x[j]; dx[j] += P.W1[o + j] * g; } }
+    for (let k = 0; k < C; k++) { const o = ctx[k] * D; for (let j = 0; j < D; j++) G.E[o + j] += dx[k * D + j]; }
+  }
+  function adam(nb) {
+    t++; const b1 = 0.9, b2 = 0.999, c1 = 1 - Math.pow(b1, t), c2 = 1 - Math.pow(b2, t);
+    for (const k in P) {
+      const w = P[k], g = G[k], m = M1[k], v = M2[k], decay = k === "b1" || k === "b2" ? 0 : WD;
+      for (let i = 0; i < w.length; i++) { const gi = g[i] / nb + decay * w[i]; m[i] = b1 * m[i] + (1 - b1) * gi; v[i] = b2 * v[i] + (1 - b2) * gi * gi; w[i] -= (lr * (m[i] / c1)) / (Math.sqrt(v[i] / c2) + 1e-8); g[i] = 0; }
+    }
+  }
+  function batch() {
+    if (pos >= order.length) { order = tr.X.map((_, i) => i); const r = GN.rng(7).fork("ep" + S.epoch); for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); const q = order[i]; order[i] = order[j]; order[j] = q; } pos = 0; }
+    const end = Math.min(order.length, pos + BATCH); let nb = 0;
+    for (; pos < end; pos++) { const e = order[pos]; forward(tr.X[e]); epochLoss += -Math.log(Math.max(1e-9, p[tr.Y[e]])); epochN++; backward(tr.X[e], tr.Y[e]); nb++; }
+    adam(nb);
+    if (pos >= order.length) {
+      const trL = epochLoss / epochN / Math.LN2, vaL = loss(va) / Math.LN2;
+      S.epoch++; S.hist.push({ tr: trL, va: vaL }); if (!S.best || vaL < S.best.va) S.best = { va: vaL, epoch: S.epoch };
+      epochLoss = 0; epochN = 0; S.listeners.forEach((f) => f());
+    }
+  }
+  function loss(set) { let s = 0; for (let i = 0; i < set.X.length; i++) { forward(set.X[i]); s += -Math.log(Math.max(1e-9, p[set.Y[i]])); } return s / set.X.length; }
+  /** 시간 예산(ms) 안에서 미니배치를 돌린다(화면이 멈추지 않게) */
+  function train(ms = 12) { const t0 = performance.now(); while (performance.now() - t0 < ms) batch(); }
+  /** 미니배치 n개 */
+  function steps(n) { for (let i = 0; i < n; i++) batch(); }
+  /** 지금 모델로 토큰을 뽑는다 */
+  function sample(r, o = {}) {
+    const ctx = [...Array(C).fill(0)], out = [], mx = o.max || 64;
+    while (out.length < mx) { const pr = GN.shape(Array.from(forward(ctx.slice(-C))), { T: o.T != null ? o.T : 1, k: o.k || 0, p: o.p != null ? o.p : 1 }); pr[0] = 0; const i = GN.sample(pr, r); if (i === 1) break; out.push(vocab[i]); ctx.push(i); }
+    return out;
+  }
+  // n-그램 기준선(같은 토큰·같은 검증 곡, 덧셈 평활화 + 백오프)
+  const ngVocab = vocab.slice(1);
+  const baseline = [3, 5].map((n) => ({ n, bits: Math.log2(GN.ngram(trSongs.map((s) => s.toks), n, { alpha: 0.1, backoff: true, vocab: ngVocab }).perplexity(vaSongs.map((s) => s.toks))) }));
+  const ngram5 = GN.ngram(trSongs.map((s) => s.toks), 5, { alpha: 0, backoff: true, vocab: ngVocab });
+  init(1);
+  return {
+    S, vocab, V, D, C, nParams, train, steps, sample, baseline, ngram5, init, trSongs,
+    set lr(v) { lr = v; }, get lr() { return lr; },
+    emb: (i) => P.E.subarray(i * D, (i + 1) * D),
+    /** 토큰 열 → 음표(C장조, 높이 토큰 뒤의 길이 토큰이 음 하나) */
+    toNotes(toks, shift = 12) {
+      const K = GN.key(0, "major"), out = []; let t = 0, pend = null;
+      toks.forEach((tk) => { if (tk[0] === "p") pend = +tk.slice(1); else if (tk[0] === "d") { const d = +tk.slice(1); if (pend == null && out.length) pend = out[out.length - 1].deg; if (pend != null) { out.push({ t, d, m: K.fromIndex(pend) + shift, deg: pend, vel: 0.7 }); t += d; } pend = null; } });
+      return out;
+    },
+    label(tok) { if (tok === "$") return "끝"; if (tok === "^") return "시작"; if (tok[0] === "p") return degName(+tok.slice(1)); return { "0.5": "♪½", 1: "♩1", "1.5": "♩.1½", 2: "𝅗𝅥2", 3: "3박", 4: "4박" }[tok.slice(1)] || tok; },
+  };
+})();
+/** 학습 루프: 켜져 있는 동안 프레임마다 미니배치 3개(약 초당 6 에포크) — 곡선이 그려지는 것을 볼 수 있게 */
+NP.trainLoop = { on: false, raf: 0, start() { if (this.on) return; this.on = true; const f = () => { if (!this.on) return; NN.steps(3); this.raf = requestAnimationFrame(f); }; this.raf = requestAnimationFrame(f); }, stop() { this.on = false; cancelAnimationFrame(this.raf); } };
+
+/* ------------------------------------------------------------ 1. 임베딩 지도 */
+(function () {
+  let pts = [], sel = -1, nbs = [], dirty = true, lastDraw = 0;
+  function pca() {
+    const ids = NN.vocab.map((t, i) => i).filter((i) => NN.vocab[i] !== "^"), d = NN.D;
+    const X = ids.map((i) => Array.from(NN.emb(i))), mu = Array(d).fill(0);
+    X.forEach((v) => v.forEach((x, j) => { mu[j] += x / X.length; }));
+    const Z = X.map((v) => v.map((x, j) => x - mu[j]));
+    const cov = Array.from({ length: d }, (_, a) => Array.from({ length: d }, (_, b) => Z.reduce((s, v) => s + v[a] * v[b], 0)));
+    const comps = [];
+    for (let c = 0; c < 2; c++) {
+      let v = Array.from({ length: d }, (_, j) => Math.sin(j * 1.7 + c * 2.3 + 1));
+      for (let it = 0; it < 60; it++) { const w = cov.map((row) => row.reduce((s, x, j) => s + x * v[j], 0)); comps.forEach((q) => { const dot = w.reduce((s, x, j) => s + x * q[j], 0); for (let j = 0; j < d; j++) w[j] -= dot * q[j]; }); const n = Math.hypot(...w) || 1; v = w.map((x) => x / n); }
+      comps.push(v);
+    }
+    pts = ids.map((i, k) => ({ i, tok: NN.vocab[i], x: Z[k].reduce((s, x, j) => s + x * comps[0][j], 0), y: Z[k].reduce((s, x, j) => s + x * comps[1][j], 0) }));
+  }
+  const cos = (a, b) => { let s = 0, na = 0, nb = 0; for (let j = 0; j < a.length; j++) { s += a[j] * b[j]; na += a[j] * a[j]; nb += b[j] * b[j]; } return s / Math.sqrt(na * nb || 1); };
+  function neighbors(i) { const e = NN.emb(i); return pts.filter((q) => q.i !== i).map((q) => ({ q, s: cos(e, NN.emb(q.i)) })).sort((a, b) => b.s - a.s).slice(0, 3); }
+  let box = null;
+  const view = MB.canvas("#nn-em-cv", (ctx, w, h) => {
+    if (dirty) { pca(); dirty = false; if (sel >= 0) nbs = neighbors(sel); }
+    const P = MB.palette(), xs = pts.map((q) => q.x), ys = pts.map((q) => q.y);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), pad = 26;
+    const X = (v) => pad + ((v - x0) / (x1 - x0 || 1)) * (w - 2 * pad), Y = (v) => pad + ((v - y0) / (y1 - y0 || 1)) * (h - 2 * pad);
+    box = { X, Y };
+    const font = getComputedStyle(document.body).getPropertyValue("--mono");
+    if (sel >= 0) { const s = pts.find((q) => q.i === sel); nbs.forEach(({ q }) => { ctx.strokeStyle = P.accent; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(X(s.x), Y(s.y)); ctx.lineTo(X(q.x), Y(q.y)); ctx.stroke(); }); }
+    pts.forEach((q) => {
+      const role = q.tok[0] === "p" ? "melody" : q.tok[0] === "d" ? "bass" : "fx";
+      ctx.fillStyle = GN.color(role); ctx.beginPath(); ctx.arc(X(q.x), Y(q.y), q.i === sel ? 8 : 5.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = P.text; ctx.font = (q.i === sel ? "bold 12px " : "11px ") + font; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText(NN.label(q.tok), X(q.x) + 8, Y(q.y));
+    });
+  }, { aspect: 0.62, minHeight: 240, maxHeight: 380 });
+  function pick(e) {
+    if (!box) return; const r = view.canvas.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+    let best = null, bd = 24; pts.forEach((q) => { const d = Math.hypot(box.X(q.x) - mx, box.Y(q.y) - my); if (d < bd) { bd = d; best = q; } });
+    if (best && best.i !== sel) { sel = best.i; nbs = neighbors(sel); info(); view.redraw(); }
+  }
+  view.canvas.addEventListener("pointermove", pick); view.canvas.addEventListener("pointerdown", pick);
+  function info() {
+    MB.stat("nn-em-ep", NN.S.epoch ? NN.S.epoch + " 에포크 학습됨" : "학습 전(무작위)");
+    if (sel < 0) return;
+    MB.stat("nn-em-sel", NN.label(NN.vocab[sel]));
+    MB.stat("nn-em-nb", nbs.map(({ q, s }) => NN.label(q.tok) + " " + s.toFixed(2)).join(" · "));
+  }
+  NN.S.listeners.push(() => { dirty = true; const now = performance.now(); if (now - lastDraw > 400) { lastDraw = now; view.redraw(); info(); } });
+  sel = NN.vocab.indexOf("p2"); dirty = true; view.redraw(); info();
+  document.getElementById("nn-em-quick").addEventListener("click", () => {
+    const btn = document.getElementById("nn-em-quick"), target = NN.S.epoch + 40; btn.disabled = true;
+    const f = () => { NN.train(14); if (NN.S.epoch < target) requestAnimationFrame(f); else { btn.disabled = false; dirty = true; view.redraw(); info(); } };
+    requestAnimationFrame(f);
+  });
+  document.getElementById("nn-em-play").addEventListener("click", () => {
+    MB.ctx(); MB.stopAll(); if (NP.cur && NP.cur.running) NP.cur.stop();
+    const list = [sel].concat(nbs.map((x) => x.q.i)), t0 = MB.now() + 0.05, K = GN.key(0);
+    list.forEach((i, k) => {
+      const tok = NN.vocab[i], when = t0 + k * 0.75;
+      if (tok[0] === "p") MB.play(K.fromIndex(+tok.slice(1)) + 12, { inst: "kalimba", when, dur: 0.6, vel: 0.7 });
+      else if (tok[0] === "d") { const d = +tok.slice(1) * 0.25; for (let j = 0; j < 3 && j * d < 0.7; j++) MB.play(72, { inst: "musicbox", when: when + j * d, dur: d * 0.9, vel: 0.6 }); }
+      else MB.play(60, { inst: "bell", when, dur: 0.5, vel: 0.5 });
+    });
+  });
+})();
+
+/* ------------------------------------------------------------ 2. 브라우저에서 학습하는 작곡가 */
+(function () {
+  let T = 0.9, sample = [];
+  const roll = GN.roll("#nn-tr-roll", { bpb: 4, aspect: 0.26, minHeight: 130, maxHeight: 200, empty: "" });
+  const btn = document.getElementById("nn-tr-go");
+  MB.stat("nn-tr-np", NN.nParams.toLocaleString("en-US") + "개");
+  const view = MB.canvas("#nn-tr-cv", (ctx, w, h) => {
+    const P = MB.palette(), H = NN.S.hist, n = Math.max(30, H.length);
+    const series = [{ data: H.map((x, i) => [i + 1, x.tr]), color: P.accent2, width: 1.6 }, { data: H.map((x, i) => [i + 1, x.va]), color: P.accent, width: 2.6 }];
+    const hlines = NN.baseline.map((b) => ({ y: b.bits, color: P.faint, label: b.n + "-그램 검증 " + b.bits.toFixed(2) }));
+    const pts = NN.S.best ? [{ x: NN.S.best.epoch, y: NN.S.best.va, color: P.accent, r: 4 }] : [];
+    MB.chart(ctx, { x: 46, y: 12, w: w - 60, h: h - 52 }, { x: [0, n], y: [0, 5], series, hlines, points: pts, xLabel: "에포크", yLabel: "비트/토큰", yTicks: [0, 1, 2, 3, 4, 5] });
+    if (!H.length) { ctx.fillStyle = P.faint; ctx.font = "13px " + getComputedStyle(document.body).getPropertyValue("--font"); ctx.textAlign = "center"; ctx.fillText("▶ 학습 시작을 누르면 손실 곡선이 그려집니다", w / 2, h / 2 - 10); }
+  }, { aspect: 0.46, minHeight: 200, maxHeight: 290 });
+  function upd() {
+    const H = NN.S.hist, last = H[H.length - 1];
+    MB.stat("nn-tr-ep", NN.S.epoch);
+    MB.stat("nn-tr-tl", last ? last.tr.toFixed(2) + " 비트" : "—");
+    MB.stat("nn-tr-vl", NN.S.best ? last.va.toFixed(2) + " (최저 " + NN.S.best.va.toFixed(2) + " @" + NN.S.best.epoch + ")" : "—");
+    view.redraw();
+  }
+  let lastU = 0;
+  NN.S.listeners.push(() => { const now = performance.now(); if (now - lastU > 150) { lastU = now; upd(); } });
+  const setBtn = () => { btn.textContent = NP.trainLoop.on ? "■ 학습 멈춤" : "▶ 학습 시작"; };
+  btn.addEventListener("click", () => { NP.trainLoop.on ? NP.trainLoop.stop() : NP.trainLoop.start(); setBtn(); setTimeout(upd, 200); });
+  document.getElementById("nn-tr-reset").addEventListener("click", () => { NP.trainLoop.stop(); setBtn(); NN.init(1); NN.S.listeners.forEach((f) => f()); upd(); sample = []; roll.set([], 16); });
+  MB.seg("nn-tr-lr", (v) => { NN.lr = +v; });
+  MB.range("nn-tr-T", (v) => v.toFixed(2), (v) => { T = v; });
+  let n = 0;
+  const pl = NP.songPlayer(() => { const notes = NN.toNotes(sample), bars = Math.max(1, Math.ceil(GN.length(notes) / 4)); return { notes, bpb: 4, bars, chords: NP.harmonize(notes, GN.key(0), 4, bars) }; },
+    { onFrame: (p) => roll.at(p.bar * 4 + p.beat), onStart: () => {}, onStop: () => roll.at(-1) });
+  document.getElementById("nn-tr-gen").addEventListener("click", () => {
+    MB.ctx(); NP.play(pl);
+    sample = NN.sample(GN.rng(11).fork("g" + n++), { T, max: 64 });
+    const notes = NN.toNotes(sample);
+    roll.set(notes.map((x) => Object.assign({ role: "melody" }, x)), Math.max(16, Math.ceil(GN.length(notes) / 4) * 4));
+    if (pl.running) pl.stop(); pl.start();
+  });
+  upd();
+})();
+
+/* ------------------------------------------------------------ 3. 자기유사 행렬 */
+(function () {
+  let tune = GN.tune("twinkle"), mode = "bar", M = [], cur = -1, hm = null;
+  const sel = document.getElementById("nn-ss-tune");
+  sel.innerHTML = GN.CORPUS.map((c) => `<option value="${c.id}"${c.id === "twinkle" ? " selected" : ""}>${GN.esc(c.title)}</option>`).join("");
+  function build() {
+    if (mode === "bar") M = GN.selfSim(tune.notes, { bpb: tune.meter, bars: tune.bars });
+    else {
+      const s = GN.mono(tune.notes), N = s.length - 3, f = [];
+      for (let i = 0; i < N; i++) { const iv = [], du = []; for (let j = 0; j < 4; j++) { du.push(s[i + j].d); if (j) iv.push(s[i + j].m - s[i + j - 1].m); } f.push({ iv, du }); }
+      M = f.map((a) => f.map((b) => { let k = 0; for (let j = 0; j < 3; j++) if (a.iv[j] === b.iv[j]) k++; for (let j = 0; j < 4; j++) if (Math.abs(a.du[j] - b.du[j]) < 1e-6) k++; return k / 7; }));
+    }
+    const gap = mode === "bar" ? 1 : 4; let best = null, rep = 0, tot = 0;
+    M.forEach((row, i) => row.forEach((v, j) => { if (j - i >= gap) { tot++; if (v >= 0.9) rep++; if (!best || v > best.v) best = { i, j, v }; } }));
+    const unit = mode === "bar" ? "마디" : "번째 음부터";
+    MB.stat("nn-ss-best", best ? `${best.i + 1}${unit} ↔ ${best.j + 1}${unit} (${best.v.toFixed(2)})` : "—");
+    MB.stat("nn-ss-rep", tot ? rep + "쌍 / " + tot + " (" + Math.round((rep / tot) * 100) + "%)" : "—");
+    view.redraw();
+  }
+  const view = MB.canvas("#nn-ss-cv", (ctx, w, h) => {
+    const n = M.length; if (!n) return;
+    const s = Math.min(w - 50, h - 30), lab = [...Array(n)].map((_, i) => (n <= 20 || i % Math.ceil(n / 12) === 0 ? String(i + 1) : ""));
+    hm = GN.drawHeat(ctx, { x: (w - s - 34) / 2, y: 6, w: s + 34, h: s + 16 }, M, { rows: lab, cols: lab, max: 1, labelW: 30 });
+    if (cur >= 0 && cur < n) { const P = MB.palette(); const a = hm.cell(cur, 0), b = hm.cell(0, cur); ctx.strokeStyle = P.accent2; ctx.lineWidth = 2; ctx.strokeRect(a.x, a.y, a.w * n, a.h); ctx.strokeRect(b.x, b.y, b.w, b.h * n); }
+  }, { aspect: 0.8, minHeight: 260, maxHeight: 420 });
+  view.canvas.addEventListener("click", (e) => {
+    if (!hm) return; const r = view.canvas.getBoundingClientRect(), c = hm.hit(e.clientX - r.left, e.clientY - r.top); if (!c) return;
+    MB.ctx(); if (pl.running) pl.stop(); MB.stopAll();
+    const s = GN.mono(tune.notes), spb = 60 / tune.bpm, t0 = MB.now() + 0.05;
+    const seg = (k) => (mode === "bar" ? tune.notes.filter((n) => n.t >= k * tune.meter - 1e-6 && n.t < (k + 1) * tune.meter - 1e-6).map((n) => Object.assign({}, n, { t: n.t - k * tune.meter })) : s.slice(k, k + 4).map((n, j, a) => Object.assign({}, n, { t: n.t - a[0].t })));
+    const A = seg(c.i), B = seg(c.j), lenA = mode === "bar" ? tune.meter : GN.length(A);
+    A.forEach((n) => MB.play(n.m + 12, { inst: "kalimba", when: t0 + n.t * spb, dur: n.d * spb * 0.9, vel: 0.7 }));
+    B.forEach((n) => MB.play(n.m + 12, { inst: "musicbox", when: t0 + (lenA + 0.5 + n.t) * spb, dur: n.d * spb * 0.9, vel: 0.7 }));
+  });
+  sel.addEventListener("change", () => { tune = GN.tune(sel.value); if (pl.running) pl.stop(); build(); });
+  MB.seg("nn-ss-mode", (v) => { mode = v; cur = -1; build(); });
+  const pl = NP.songPlayer(() => ({ notes: tune.notes.map((n) => Object.assign({}, n, { m: n.m + 12 })), bpb: tune.meter, bars: tune.bars, chords: NP.harmonize(tune.notes, tune.key, tune.meter, tune.bars) }), {
+    bpm: 108, onFrame: (p) => { const b = p.bar * tune.meter + p.beat, k = mode === "bar" ? p.bar : GN.mono(tune.notes).findIndex((n) => b >= n.t && b < n.t + n.d); if (k !== cur) { cur = k; view.redraw(); } },
+    onStart: () => GN.btn("#nn-ss-play", true), onStop: () => { GN.btn("#nn-ss-play", false); cur = -1; view.redraw(); },
+  });
+  document.getElementById("nn-ss-play").addEventListener("click", () => { MB.ctx(); NP.play(pl); pl.toggle(); });
+  build();
+})();
+
+/* ------------------------------------------------------------ 4. 어텐션 손으로 따라 하기 */
+(function () {
+  const bigram = GN.ngram(GN.CORPUS.map((c) => GN.tokens(c.notes, c.key, "deg")), 2, { alpha: 0.05, backoff: true });
+  let tune = GN.tune("frere"), cut = 12, kLen = 2, beta = 5, seq = [], durs = [], gen = 0, att = null;
+  const cutR = MB.range("nn-at-cut", (v) => v + "음", (v) => { cut = v; reset(); });
+  function reset() {
+    const s = GN.mono(tune.notes), K = tune.key;
+    cutR.el.max = s.length - 1; if (cut > s.length - 1) { cut = s.length - 1; cutR.set(cut, false); }
+    seq = s.slice(0, cut).map((n) => K.index(n.m)); durs = s.slice(0, cut).map((n) => n.d); gen = 0; compute();
+  }
+  function compute() {
+    const t = seq.length, scores = [];
+    for (let j = kLen; j < t; j++) { let m = 0; for (let q = 1; q <= kLen; q++) if (seq[j - q] === seq[t - q]) m += q === 1 ? 1 : 0.7; scores.push({ j, s: beta * m }); }
+    const mx = Math.max(...scores.map((x) => x.s), 0), ex = scores.map((x) => Math.exp(x.s - mx)), Z = ex.reduce((a, b) => a + b, 0) || 1;
+    const w = new Map(); scores.forEach((x, i) => w.set(x.j, ex[i] / Z));
+    const pred = new Map(); w.forEach((a, j) => pred.set(seq[j], (pred.get(seq[j]) || 0) + a));
+    const bd = bigram.dist([String(seq[t - 1])]).filter((x) => x.tok !== "$");
+    att = { w, pred, bd };
+    const top = [...pred.entries()].sort((a, b) => b[1] - a[1])[0], btop = bd.slice().sort((a, b) => b.p - a.p)[0];
+    MB.stat("nn-at-pa", top ? degName(top[0]) + " " + Math.round(top[1] * 100) + "%" : "—");
+    MB.stat("nn-at-pb", btop ? degName(+btop.tok) + " " + Math.round(btop.p * 100) + "%" : "—");
+    const s = GN.mono(tune.notes), nxt = s[seq.length];
+    MB.stat("nn-at-true", nxt && gen === 0 ? degName(tune.key.index(nxt.m)) : gen ? "이어 짓는 중(" + gen + "개 붙임)" : "곡 끝");
+    view.redraw();
+  }
+  function append() {
+    if (!att || !att.pred.size) return;
+    const top = [...att.pred.entries()].sort((a, b) => b[1] - a[1])[0][0];
+    let src = -1, bw = -1; att.w.forEach((a, j) => { if (seq[j] === top && a > bw) { bw = a; src = j; } });
+    seq.push(top); durs.push(src >= 0 ? durs[src] : 1); gen++; compute();
+  }
+  const view = MB.canvas("#nn-at-cv", (ctx, w, h) => {
+    if (!att) return;
+    const P = MB.palette(), mono = getComputedStyle(document.body).getPropertyValue("--mono"), t = seq.length;
+    const perRow = Math.max(8, Math.floor((w - 16) / 34)), cw = (w - 16) / perRow, rows = Math.ceil(t / perRow), ch = 26;
+    const mx = Math.max(1e-9, ...att.w.values());
+    seq.forEach((d, i) => {
+      const x = 8 + (i % perRow) * cw, y = 8 + Math.floor(i / perRow) * (ch + 4), a = att.w.get(i) || 0;
+      ctx.fillStyle = P.surface; ctx.fillRect(x + 1, y, cw - 2, ch);
+      if (a > 0) { ctx.fillStyle = P.accent; ctx.globalAlpha = 0.12 + 0.88 * (a / mx); ctx.fillRect(x + 1, y, cw - 2, ch); ctx.globalAlpha = 1; }
+      if (i >= t - kLen) { ctx.strokeStyle = P.accent2; ctx.lineWidth = 2; ctx.strokeRect(x + 2, y + 1, cw - 4, ch - 2); }
+      ctx.fillStyle = i >= cut ? GN.color("comp") : P.text; ctx.font = "11px " + mono; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(degName(d), x + cw / 2, y + ch / 2);
+    });
+    const y0 = 16 + rows * (ch + 4), keys = [...new Set([...att.pred.keys(), ...att.bd.filter((x) => x.p > 0.03).map((x) => +x.tok)])].sort((a, b) => a - b);
+    const bw = (w - 16) / Math.max(1, keys.length), base = h - 18, H = base - y0 - 14;
+    keys.forEach((d, i) => {
+      const x = 8 + i * bw, pa = att.pred.get(d) || 0, pb = (att.bd.find((q) => +q.tok === d) || { p: 0 }).p;
+      ctx.fillStyle = GN.color("melody"); ctx.fillRect(x + bw * 0.12, base - pa * H, bw * 0.36, pa * H);
+      ctx.fillStyle = GN.color("arp"); ctx.fillRect(x + bw * 0.52, base - pb * H, bw * 0.36, pb * H);
+      ctx.fillStyle = P.dim; ctx.font = "10px " + mono; ctx.textAlign = "center"; ctx.textBaseline = "top"; ctx.fillText(degName(d), x + bw / 2, base + 3);
+    });
+  }, { aspect: 0.62, minHeight: 250, maxHeight: 380 });
+  document.getElementById("nn-at-tune").addEventListener("change", (e) => { tune = GN.tune(e.target.value); cut = Math.min(cut, GN.mono(tune.notes).length - 1); reset(); });
+  MB.seg("nn-at-k", (v) => { kLen = +v; compute(); });
+  MB.range("nn-at-b", (v) => v.toFixed(1), (v) => { beta = v; compute(); });
+  document.getElementById("nn-at-one").addEventListener("click", append);
+  document.getElementById("nn-at-8").addEventListener("click", () => { for (let i = 0; i < 8; i++) append(); });
+  const pl = NP.songPlayer(() => {
+    const K = GN.key(0), notes = []; let t = 0;
+    seq.forEach((d, i) => { notes.push({ t, d: durs[i], m: K.fromIndex(d) + 12, vel: 0.7, inst: i >= cut ? "musicbox" : "kalimba" }); t += durs[i]; });
+    const bars = Math.max(1, Math.ceil(t / 4));
+    return { notes, bpb: 4, bars, chords: NP.harmonize(notes, K, 4, bars) };
+  }, { bpm: 112, onStart: () => GN.btn("#nn-at-play", true), onStop: () => GN.btn("#nn-at-play", false) });
+  document.getElementById("nn-at-play").addEventListener("click", () => { MB.ctx(); NP.play(pl); pl.toggle(); });
+  reset();
+})();
+
+/* ------------------------------------------------------------ 5. 샘플링 전략 비교 */
+(function () {
+  const STRATS = [{ k: "greedy", name: "탐욕(T→0)", o: { T: 0.01 } }, { k: "t1", name: "온도 1", o: { T: 1 } }, { k: "topk", name: "top-k (k=3)", o: { T: 1, k: 3 } }, { k: "topp", name: "top-p (p=0.9)", o: { T: 1, p: 0.9 } }];
+  const el = document.getElementById("nn-sp-cols");
+  el.innerHTML = STRATS.map((s, i) => `<div class="nn-col" data-i="${i}"><h4>${s.name}</h4><canvas id="nn-sp-r${i}"></canvas><div class="m" id="nn-sp-m${i}">—</div><button class="btn" data-play="${i}">▶ 듣기</button></div>`).join("");
+  const rolls = STRATS.map((_, i) => GN.roll("#nn-sp-r" + i, { bpb: 4, aspect: 0.75, minHeight: 110, maxHeight: 170 }));
+  let seed = 3, samples = [], usingNN = false, only = -1, curCol = -1;
+  function genAll() {
+    usingNN = NN.S.epoch >= 15;
+    MB.stat("nn-sp-model", usingNN ? "신경망(" + NN.S.epoch + " 에포크 학습)" : "5-그램(신경망을 15 에포크 넘게 학습하면 신경망으로 바뀝니다)");
+    samples = STRATS.map((s, i) => {
+      const r = GN.rng(seed).fork("s" + i);
+      let toks;
+      if (usingNN) toks = NN.sample(r, Object.assign({ max: 64 }, s.o));
+      else { toks = []; while (toks.length < 64) { const t = NN.ngram5.sample(toks, r, s.o); if (t === "$") break; toks.push(t); } }
+      const notes = NN.toNotes(toks).slice(0, 32);
+      rolls[i].set(notes.map((x) => Object.assign({ role: "melody" }, x)), Math.max(8, Math.ceil(GN.length(notes) / 4) * 4));
+      const ds = new Set(notes.map((n) => n.m)).size;
+      document.getElementById("nn-sp-m" + i).innerHTML = `${notes.length}음 · 반복률 ${Math.round(GN.repetition(notes, 4) * 100)}%<br>엔트로피 ${GN.pcEntropy(notes).toFixed(2)}비트 · 다른 음 ${ds}개`;
+      return notes;
+    });
+  }
+  function song() {
+    const list = only >= 0 ? [only] : [0, 1, 2, 3], notes = [], starts = [];
+    let bar = 0;
+    list.forEach((i) => { starts.push({ i, bar }); samples[i].forEach((n) => notes.push(Object.assign({}, n, { t: n.t + bar * 4, col: i }))); bar += Math.max(1, Math.ceil(GN.length(samples[i]) / 4)) + 1; });
+    return { notes, bpb: 4, bars: bar, chords: NP.harmonize(notes, GN.key(0), 4, bar), starts };
+  }
+  let S = null;
+  const pl = NP.songPlayer(() => (S = song()), {
+    bpm: 112, onFrame: (p) => { if (!S) return; let c = -1; S.starts.forEach((s) => { if (p.bar >= s.bar) c = s.i; }); if (c !== curCol) { curCol = c; el.querySelectorAll(".nn-col").forEach((d) => d.classList.toggle("now", +d.dataset.i === c)); } const st = S.starts.find((s) => s.i === c); if (st) rolls[c].at((p.bar - st.bar) * 4 + p.beat); },
+    onStart: () => GN.btn("#nn-sp-play", true, ["▶ 차례로 듣기", "■ 정지"]),
+    onStop: () => { GN.btn("#nn-sp-play", false, ["▶ 차례로 듣기", "■ 정지"]); curCol = -1; el.querySelectorAll(".nn-col").forEach((d) => d.classList.remove("now")); rolls.forEach((r) => r.at(-1)); },
+  });
+  el.addEventListener("click", (e) => { const b = e.target.closest("button[data-play]"); if (!b) return; MB.ctx(); NP.play(pl); if (pl.running) pl.stop(); only = +b.dataset.play; pl.start(); });
+  document.getElementById("nn-sp-play").addEventListener("click", () => { MB.ctx(); NP.play(pl); if (pl.running) { pl.stop(); return; } only = -1; pl.start(); });
+  document.getElementById("nn-sp-gen").addEventListener("click", genAll);
+  GN.seedUI("#nn-sp-seed", "#nn-sp-dice", (v) => { seed = v; genAll(); });
+  genAll();
+})();
+</script>
+</body>
+</html>

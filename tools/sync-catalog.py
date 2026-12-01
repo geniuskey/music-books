@@ -45,6 +45,14 @@ LOCAL_BOOKS = [{
     'status': 'published', 'level': '입문', 'stage': 'ensemble', 'slug': 'ensemble', 'legacyUrl': None,
     'color': '#3d5a99', 'colorDark': '#93b1f2', 'motif': 'ensemble',
     'topics': ['악기의 음색', '총보·조옮김', '현악 4중주', '오케스트라·무대', '블렌드·마스킹', '오케스트레이션'],
+}, {
+    'id': 'genbook', 'code': 'GEN', 'title': 'GenBook', 'subtitle': '생성 음악 교과서',
+    'headline': '규칙과 우연, 그리고 AI가 짓는 배경음악',
+    'description': '확률 분포와 시드, 리듬·화성·선율 생성기, 문법과 셀룰러 오토마타, 기계음으로 만드는 BGM 음색과 로파이 처리, 레이어와 곡 구조, 장르 레시피, 끝없는 앰비언트와 게임의 적응형 음악, 토큰·신경망·오디오 코덱·확산 모델, 평가와 저작권까지 — 브라우저의 생성 엔진으로 직접 지어 들으며 배우는 생성 음악 교과서.',
+    'url': 'https://music.euiyun.com/generative/', 'repo': 'https://github.com/geniuskey/music-books', 'field': 'music',
+    'status': 'published', 'level': '입문', 'stage': 'generative', 'slug': 'generative', 'legacyUrl': None,
+    'color': '#a3337f', 'colorDark': '#f28ac9', 'motif': 'generative',
+    'topics': ['확률·시드', '리듬·화성·선율 생성', '음색·로파이', '편곡·장르 BGM', '게임 적응형 음악', 'AI 작곡·저작권'],
 }]
 books = books + LOCAL_BOOKS
 catalog = []

@@ -1,0 +1,746 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<title>문법·오토마타·자기유사 · GenBook</title>
+<meta name="description" content="짧은 규칙을 되풀이해 구조가 저절로 자라게 하는 법. 다시 쓰기 규칙으로 자라는 블루스 진행, L-시스템 선율, 노르고르의 무한 수열, 1차원 셀룰러 오토마타와 생명 게임 시퀀서를 직접 돌리며 듣는다.">
+<link rel="stylesheet" href="../css/style.css">
+<link rel="stylesheet" href="../css/gen.css">
+<script src="../js/common.js"></script>
+<script src="../js/gen.js"></script>
+<style>
+  .gr-wide { overflow-x: auto; }
+  .gr-wide svg { min-width: 680px; }
+  .gr-chart { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 10px 12px; background: var(--canvas-bg); }
+  .gr-chart .bar { display: flex; gap: 3px; min-height: 44px; border: 1px solid var(--border); border-radius: 8px; padding: 3px; background: var(--bg-elev); position: relative; min-width: 0; }
+  .gr-chart .bar small { position: absolute; left: 5px; top: 1px; font: 600 9.5px var(--mono); color: var(--text-faint); }
+  .gr-chart .bar.now { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+  .gr-chart .ch { flex: 1 1 0; min-width: 0; display: grid; place-items: center; font: 700 13px var(--mono); color: var(--text); border-radius: 6px; padding-top: 9px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .gr-chart .ch.new { background: var(--accent-soft); color: var(--accent); }
+  @media (max-width: 520px) { .gr-chart .ch { font-size: 11px; } }
+  .gr-log { margin: 0; padding: 8px 14px 10px 30px; font-size: 13px; color: var(--text-dim); background: var(--canvas-bg); max-height: 130px; overflow: auto; border-top: 1px solid var(--border); }
+  .gr-log li { margin: 2px 0; }
+  .gr-rules { display: grid; gap: 6px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gr-rules .btn { font-size: 13px; padding: 7px 8px; }
+  .gr-txt { font: 13px var(--mono); padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); width: 100%; min-width: 0; box-sizing: border-box; }
+  textarea.gr-txt { resize: vertical; min-height: 58px; }
+  .gr-str { font: 12px var(--mono); color: var(--text-dim); padding: 8px 12px; background: var(--canvas-bg); border-top: 1px solid var(--border); overflow-wrap: anywhere; line-height: 1.55; max-height: 92px; overflow: auto; }
+  .gr-str b { color: var(--accent); font-weight: 700; }
+  .gr-nums { display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 2px; padding: 8px 12px; background: var(--canvas-bg); }
+  .gr-nums span { font: 600 11px var(--mono); text-align: center; padding: 3px 0; border-radius: 4px; background: var(--surface); color: var(--text-dim); }
+  .gr-nums span.hl { background: var(--accent-soft); color: var(--accent); }
+  .gr-nums span.now { outline: 2px solid var(--warn); outline-offset: 0; color: var(--text); }
+  @media (max-width: 560px) { .gr-nums { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
+  .gr-table { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 3px; padding: 8px 12px; background: var(--canvas-bg); border-top: 1px solid var(--border); }
+  .gr-table div { display: grid; gap: 2px; justify-items: center; font: 10px var(--mono); color: var(--text-faint); }
+  .gr-table i { display: flex; gap: 1px; }
+  .gr-table i b, .gr-table em { display: block; width: 9px; height: 9px; border: 1px solid var(--border); background: var(--surface); }
+  .gr-table i b.on, .gr-table em.on { background: var(--text); border-color: var(--text); }
+  .gr-table em { width: 11px; height: 11px; }
+  #gr-ca-cv { cursor: pointer; }
+</style>
+<!-- Cloudflare Web Analytics -->
+<!-- End Cloudflare Web Analytics -->
+<link rel="stylesheet" href="../../shared/css/book-shell.css">
+<script defer src="../../shared/js/book-shell.js" data-book="generative"></script>
+</head>
+<body data-chapter="grammar">
+<main class="chapter">
+  <header class="chapter-hero">
+    <div class="eyebrow">Chapter 06</div>
+    <h1>문법·오토마타·자기유사</h1>
+    <p class="lead">지금까지는 음을 하나씩 확률로 골랐습니다. 이 장에서는 전혀 다른 방법을 씁니다. 몇 줄짜리 <b>규칙을 되풀이해 적용</b>하면 구조가 저절로 자라납니다. 블루스의 코드 진행에 다시 쓰기 규칙을 거듭 적용하면 재즈풍 진행이 되고, 식물의 성장을 흉내 낸 L-시스템은 프랙털 선율을 낳고, 덧셈과 부호 바꾸기 두 줄로 정의한 수열은 제 안에 자기 자신을 품습니다. 이웃 세 칸만 보고 다음 줄을 정하는 셀룰러 오토마타와 생명 게임은 질서와 혼돈 사이를 오가는 무늬를 만듭니다. 규칙이 짧을수록 결과는 놀랍습니다. 그리고 그 결과는 언제나 <b>설명할 수 있습니다</b>. 어떤 규칙이 어디에 몇 번 적용되었는지 모두 적혀 있으니까요.</p>
+    <ul class="objectives">
+      <li>다시 쓰기 규칙(생성 문법)이 짧은 규칙으로 긴 구조를 만드는 원리를 알고, 12마디 블루스에 규칙을 적용해 재즈풍 변형을 만든다.</li>
+      <li>L-시스템의 <b>병렬 다시 쓰기</b>와 거북이 해석으로 선율을 만들고, 문자열 길이가 세대마다 어떻게 자라는지 계산한다.</li>
+      <li>노르고르의 무한 수열이 <b>자기유사</b>인 이유를 점화식으로 보이고, 4번째마다 뽑은 수열이 원래 수열과 같다는 것을 듣는다.</li>
+      <li>1차원 셀룰러 오토마타의 <b>규칙 번호</b>가 8칸짜리 진리표라는 것을 알고, 규칙 30·90·110·184의 무늬를 소리로 비교한다.</li>
+      <li>생명 게임을 스텝 시퀀서로 써서, 탄생·생존 두 규칙이 만드는 변화와 소멸·순환을 듣는다.</li>
+    </ul>
+  </header>
+
+  <!-- =============================================================== 1 -->
+  <section id="rewrite">
+    <h2>다시 쓰기 규칙: 블루스가 자라는 문법</h2>
+    <p>언어학자 촘스키는 문장을 '규칙에 따라 기호를 다른 기호열로 바꾸어 나가는 과정'으로 보았습니다. '문장 → 주어 + 서술어', '서술어 → 목적어 + 동사' 같은 <b>다시 쓰기 규칙</b><span class="en">(Rewrite rule)</span>을 차례로 적용하면 짧은 출발점에서 긴 문장이 자랍니다. 이렇게 규칙의 모음으로 '만들 수 있는 문장 전체'를 정의하는 것을 <b>생성 문법</b><span class="en">(Generative grammar)</span>이라 합니다. 음악에도 같은 생각을 적용할 수 있습니다. 러다일과 재켄도프는 조성 음악의 위계 구조를 문법으로 설명했고(1983), 마크 스티드먼은 재즈 블루스의 코드 진행이 몇 개의 다시 쓰기 규칙으로 기본 블루스에서 '유도'된다고 보였습니다(1984).</p>
+    <p>아래 규칙은 스티드먼의 문법에서 착안해 이 책이 단순하게 다시 쓴 것입니다. 기호 하나는 화음 하나, 화살표는 '이렇게 바꿔도 된다'입니다. \(V^7/Y\)는 'Y로 가는 딸림7화음'(Y보다 완전5도 위의 속7화음)입니다.</p>
+    <div class="formula">
+      $$\begin{aligned}
+      \text{쪼개기: } & X \;\to\; X\;X \\
+      \text{딸림 앞세우기: } & X\;Y \;\to\; V^7\!/Y\;\;Y \\
+      \text{투–파이브: } & V^7\!/Y \;\to\; ii^7\!/Y\;\;V^7\!/Y \\
+      \text{트라이톤 대리: } & V^7\!/Y \;\to\; \flat II^7\!/Y
+      \end{aligned}$$
+      <div class="where">쪼개기는 한 화음의 길이를 반으로 나눕니다. 딸림 앞세우기는 같은 화음이 두 번 이어질 때 뒤쪽을 다음 화음 Y의 딸림화음으로 바꿉니다(이 책의 제한). 투–파이브는 딸림화음 앞에 그 버금화음 ii7을 끼워 넣고, 트라이톤 대리는 딸림화음을 증4도(트라이톤) 떨어진 속7화음으로 바꿉니다. 두 화음은 3음과 7음을 서로 바꿔 가진 같은 긴장을 품고 있고, 대리 화음은 Y로 반음 내려가며 해결됩니다.</div>
+    </div>
+    <figure class="diagram">
+      <svg viewBox="0 0 800 230" role="img" aria-label="블루스 4마디째가 규칙으로 자라는 유도 나무">
+        <defs><marker id="gr-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/></marker></defs>
+        <g font-size="13">
+          <rect x="300" y="14" width="200" height="34" rx="8" class="f-acc-soft"/><text x="400" y="36" text-anchor="middle" class="t-mono">F7 (3–4마디) → B♭7</text>
+          <path d="M360 50 L240 86" class="s-acc" fill="none" marker-end="url(#gr-arr)"/><path d="M440 50 L560 86" class="s-acc" fill="none" marker-end="url(#gr-arr)"/>
+          <text x="240" y="72" class="t-dim" text-anchor="end">쪼개기</text>
+          <rect x="150" y="90" width="150" height="34" rx="8" class="f-surface"/><text x="225" y="112" text-anchor="middle" class="t-mono">F7 (3마디)</text>
+          <rect x="500" y="90" width="150" height="34" rx="8" class="f-surface"/><text x="575" y="112" text-anchor="middle" class="t-mono">F7 (4마디)</text>
+          <path d="M540 126 L470 162" class="s-acc" fill="none" marker-end="url(#gr-arr)"/><path d="M610 126 L680 162" class="s-acc" fill="none" marker-end="url(#gr-arr)"/>
+          <text x="700" y="146" class="t-dim">투–파이브</text>
+          <rect x="400" y="166" width="140" height="34" rx="8" class="f-surface"/><text x="470" y="188" text-anchor="middle" class="t-mono">Cm7 (½)</text>
+          <rect x="610" y="166" width="140" height="34" rx="8" class="f-surface"/><text x="680" y="188" text-anchor="middle" class="t-mono">F7 (½)</text>
+          <text x="400" y="222" text-anchor="middle" class="t-dim">4마디의 F7이 B♭7로 가는 딸림화음 역할을 하므로, 그 앞에 Cm7을 끼워 '투–파이브–원'이 된다</text>
+        </g>
+      </svg>
+      <figcaption><b>그림 6-1.</b> 유도 나무. 맨 위의 기호가 규칙에 따라 가지를 쳐 나가고, 잎을 왼쪽에서 오른쪽으로 읽으면 진행이 됩니다. 재즈 블루스 4마디째의 Cm7–F7이 이렇게 생깁니다.</figcaption>
+    </figure>
+    <p>아래 차트는 F 키의 기본 12마디 블루스에서 출발합니다. 규칙 단추를 누르면 그 규칙을 적용할 수 있는 자리 가운데 하나를 시드로 골라 바꿉니다. 바뀐 칸은 분홍색으로 표시되고, 아래에 유도 기록이 쌓입니다. 재생하면 워킹 베이스와 일렉트릭 피아노, 라이드 심벌이 지금 차트를 연주합니다.</p>
+
+    <div class="sim" id="sim-gr-blues">
+      <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>블루스 문법</h3></div>
+      <div class="sim-body side">
+        <div class="sim-view"><div class="gr-chart" id="gr-bl-chart"></div><ol class="gr-log" id="gr-bl-log"></ol></div>
+        <div class="sim-controls">
+          <div class="ctrl"><span>규칙 적용(무작위 자리)</span><div class="gr-rules"><button class="btn" id="gr-bl-split">쪼개기</button><button class="btn" id="gr-bl-dom">딸림 앞세우기</button><button class="btn" id="gr-bl-iiV">투–파이브</button><button class="btn" id="gr-bl-tri">트라이톤 대리</button></div></div>
+          <div class="btn-row"><button class="btn" id="gr-bl-auto">⚙ 무작위로 5번</button><button class="btn" id="gr-bl-reset">처음 블루스로</button></div>
+          <div class="ctrl"><span>시드</span><div class="gn-seed"><input id="gr-bl-seed" value="1984" aria-label="시드"><button class="btn gn-dice" id="gr-bl-dice" aria-label="새 시드">🎲</button></div></div>
+          <div class="btn-row"><button class="btn primary" id="gr-bl-play">▶ 재생</button></div>
+        </div>
+      </div>
+      <div class="sim-readout">
+        <div class="stat"><span class="k">화음 칸</span><span class="v" id="gr-bl-n">—</span></div>
+        <div class="stat"><span class="k">서로 다른 화음</span><span class="v" id="gr-bl-u">—</span></div>
+        <div class="stat"><span class="k">적용한 규칙</span><span class="v" id="gr-bl-k">—</span></div>
+      </div>
+      <div class="sim-note">해 볼 것: 투–파이브를 몇 번 누르면 4마디의 Cm7–F7, 12마디의 Gm7–C7 같은 재즈 블루스의 단골 진행이 나옵니다. 트라이톤 대리 뒤에는 베이스가 반음씩 내려가는 것을 들어 보세요. 재생 중에 바꾸면 다음 마디부터 반영됩니다 · 모델: 이 책의 단순화 규칙 4개(스티드먼 1984에서 착안). 차트는 끝에서 처음으로 이어지는 순환으로 봅니다(12마디 다음 화음 = 1마디). 베이스는 근음–화음음–반음 접근의 4분음 워킹, 건반은 3음·7음(+13음/9음) 셸 보이싱, 스윙 8분음 라이드.</div>
+    </div>
+  </section>
+
+  <!-- =============================================================== 2 -->
+  <section id="lsystem">
+    <h2>L-시스템: 식물처럼 자라는 선율</h2>
+    <p>생물학자 아리스티드 린덴마이어는 1968년 조류(藻類)의 세포가 갈라지는 모습을 문자열 규칙으로 기술했습니다. 'A는 자라서 AB가 되고, B는 A가 된다.' 문법과 다른 점은 한 세대마다 <b>모든 기호를 동시에</b> 바꾼다는 것입니다. 세포가 모두 함께 자라듯이요. 이렇게 병렬로 다시 쓰는 체계를 그의 이름을 따 <b>L-시스템</b><span class="en">(L-system)</span>이라 부릅니다.</p>
+    <figure class="diagram">
+      <svg viewBox="0 0 800 220" role="img" aria-label="조류 L-시스템의 다섯 세대와 문자열 길이">
+        <g font-size="14">
+          <text x="30" y="34" class="t-dim">세대</text><text x="690" y="34" class="t-dim">길이</text>
+          <g class="t-mono">
+            <text x="40" y="64">0</text><text x="90" y="64"><tspan fill="var(--gn-mel)">A</tspan></text><text x="700" y="64">1</text>
+            <text x="40" y="94">1</text><text x="90" y="94"><tspan fill="var(--gn-mel)">A</tspan><tspan fill="var(--gn-bass)">B</tspan></text><text x="700" y="94">2</text>
+            <text x="40" y="124">2</text><text x="90" y="124"><tspan fill="var(--gn-mel)">A</tspan><tspan fill="var(--gn-bass)">B</tspan><tspan fill="var(--gn-mel)">A</tspan></text><text x="700" y="124">3</text>
+            <text x="40" y="154">3</text><text x="90" y="154"><tspan fill="var(--gn-mel)">A</tspan><tspan fill="var(--gn-bass)">B</tspan><tspan fill="var(--gn-mel)">AA</tspan><tspan fill="var(--gn-bass)">B</tspan></text><text x="700" y="154">5</text>
+            <text x="40" y="184">4</text><text x="90" y="184"><tspan fill="var(--gn-mel)">A</tspan><tspan fill="var(--gn-bass)">B</tspan><tspan fill="var(--gn-mel)">AA</tspan><tspan fill="var(--gn-bass)">B</tspan><tspan fill="var(--gn-mel)">A</tspan><tspan fill="var(--gn-bass)">B</tspan><tspan fill="var(--gn-mel)">A</tspan></text><text x="700" y="184">8</text>
+          </g>
+          <text x="300" y="94" class="t-dim">규칙: A → AB, B → A (모든 글자를 한꺼번에)</text>
+          <text x="300" y="154" class="t-dim">길이: 1, 2, 3, 5, 8, 13, … (피보나치 수)</text>
+          <text x="400" y="212" text-anchor="middle" class="t-dim">n세대의 A 개수는 n−1세대의 A+B, B 개수는 n−1세대의 A — 그래서 길이가 앞 두 세대의 합이 된다</text>
+        </g>
+      </svg>
+      <figcaption><b>그림 6-2.</b> 조류 L-시스템. 세대마다 길이가 약 \(\varphi \approx 1.618\)배(황금비)씩 자랍니다.</figcaption>
+    </figure>
+    <div class="formula">
+      $$\begin{pmatrix} n_A \\ n_B \end{pmatrix}_{k+1} = \begin{pmatrix} 1 & 1 \\ 1 & 0 \end{pmatrix}\begin{pmatrix} n_A \\ n_B \end{pmatrix}_{k}, \qquad L_{k+1} = L_k + L_{k-1}, \qquad \frac{L_{k+1}}{L_k} \to \varphi = \frac{1+\sqrt5}{2}$$
+      <div class="where">\(n_A, n_B\)는 k세대 문자열의 A·B 개수입니다. 일반적인 L-시스템에서도 '기호마다 몇 개의 어떤 기호를 낳는가'를 행렬로 적으면, 문자열이 얼마나 빨리 자라는지는 그 행렬의 가장 큰 고윳값이 정합니다. 가지 치는 규칙 F → F[+F]F[−F]F는 F 하나가 F 다섯을 낳으므로 세대마다 다섯 배씩 길어집니다.</div>
+    </div>
+    <p>문자열을 소리로 바꾸려면 '해석'이 필요합니다. 프루시니키에비치(1986)는 L-시스템으로 그린 그림을 따라 펜이 움직이듯, 기호를 악보 위의 <b>거북이</b>에게 내리는 명령으로 읽어 선율을 만들었습니다. 이 책의 거북이는 다음 명령을 압니다. <code>F</code> 지금 음을 8분음표로 연주, <code>G</code> 4분음표로 연주, <code>f</code> 8분 쉼표, <code>+</code>·<code>−</code> 음계에서 한 칸 위·아래로, <code>[</code> 지금 높이를 기억, <code>]</code> 기억한 높이로 돌아가기, <code>A</code>·<code>B</code> 연주한 뒤 한 칸 위·아래로. 나머지 글자는 연주하지 않고 자라기만 합니다.</p>
+
+    <div class="sim" id="sim-gr-lsys">
+      <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>L-시스템 선율</h3></div>
+      <div class="sim-body side">
+        <div class="sim-view"><canvas id="gr-ls-roll"></canvas><div class="gr-str" id="gr-ls-str"></div></div>
+        <div class="sim-controls">
+          <div class="ctrl"><span>예제</span><div class="seg" id="gr-ls-preset"><button data-value="algae" class="on">조류</button><button data-value="cantor">칸토어</button><button data-value="koch">코흐</button><button data-value="plant">가지</button><button data-value="arrow">화살촉</button></div></div>
+          <label class="ctrl"><span>공리(처음 문자열)</span><input class="gr-txt" id="gr-ls-ax" value="A" aria-label="공리"></label>
+          <label class="ctrl"><span>규칙(한 줄에 하나, 기호=바꿀 문자열)</span><textarea class="gr-txt" id="gr-ls-rules" aria-label="규칙">A=AB
+B=A</textarea></label>
+          <label class="ctrl"><span>세대 수 <output id="gr-ls-n-out"></output></span><input type="range" id="gr-ls-n" min="1" max="6" step="1" value="6"></label>
+          <div class="ctrl"><span>음계</span><div class="seg" id="gr-ls-scale"><button data-value="majorPent" class="on">5음</button><button data-value="major">장조</button><button data-value="minor">단조</button><button data-value="dorian">도리안</button></div></div>
+          <div class="btn-row"><button class="btn primary" id="gr-ls-play">▶ 재생</button></div>
+        </div>
+      </div>
+      <div class="sim-readout">
+        <div class="stat"><span class="k">세대별 길이</span><span class="v" id="gr-ls-len">—</span></div>
+        <div class="stat"><span class="k">연주한 음</span><span class="v" id="gr-ls-notes">—</span></div>
+        <div class="stat"><span class="k">마지막 성장률</span><span class="v" id="gr-ls-ratio">—</span></div>
+      </div>
+      <div class="sim-note">해 볼 것: 조류의 세대를 1부터 6까지 올리며 길이가 피보나치 수가 되는지 확인 · 칸토어는 리듬만 자라는 예(음높이는 그대로) · 코흐는 '위–아래 두 칸–위' 모양이 크고 작게 겹친 프랙털 · 규칙을 직접 고쳐도 됩니다(예: F=F+F−F). 선율은 처음 64음까지만 연주하고, 음역 밖으로 나가면 옥타브를 접습니다 · 모델: 이 책의 거북이 해석(F·G·f·+·−·[·]·A·B).</div>
+    </div>
+  </section>
+
+  <!-- =============================================================== 3 -->
+  <section id="infinity">
+    <h2>노르고르의 무한 수열</h2>
+    <p>덴마크 작곡가 페르 노르고르는 1960년대 후반부터 <b>무한 수열</b><span class="en">(Infinity series)</span>이라 부른 숫자열을 작품의 뼈대로 썼습니다. 정의는 두 줄입니다.</p>
+    <div class="formula">
+      $$a(0) = 0, \qquad a(2n) = -a(n), \qquad a(2n+1) = a(n) + 1$$
+      <div class="where">\(n = 0, 1, 2, \dots\)에 차례로 적용하면 \(0, 1, -1, 2, 1, 0, -2, 3, -1, 2, 0, 1, 2, -1, -3, 4, \dots\)가 나옵니다. 원래 작품에서는 이 수를 기준음에서 몇 반음 떨어졌는지로 읽습니다.</div>
+    </div>
+    <p>이 수열은 제 안에 자기 자신을 품습니다. 짝수 번째 정의를 두 번 쓰면 바로 보입니다.</p>
+    <div class="formula">
+      $$a(4n) = -a(2n) = -\big(-a(n)\big) = a(n), \qquad a(2n) = -a(n)$$
+      <div class="where">4번째 항마다 뽑으면(\(a(0), a(4), a(8), \dots\)) 원래 수열이 그대로, 2번째 항마다 뽑으면 위아래가 뒤집힌 수열(전위)이 나옵니다. 같은 이유로 16번째, 64번째 항마다 뽑아도 원래 수열입니다. 부분이 전체를 닮은 <b>자기유사</b><span class="en">(Self-similarity)</span> 구조입니다.</div>
+    </div>
+    <p>음악으로 들으면 더 신기합니다. 수열을 8분음표로 빠르게 연주하는 성부 위에, 같은 수열을 4배 느리게(2분음표로) 연주하는 성부를 겹치면, 빠른 성부의 4번째 음마다 느린 성부와 같은 음(옥타브 차이)이 맞아떨어집니다. 느린 성부는 빠른 성부가 4번째마다 밟는 음을 따라 부르는 셈이고, 수열이 스스로 자기 반주를 만들어 냅니다.</p>
+
+    <div class="sim" id="sim-gr-infinity">
+      <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>스스로 화음이 되는 수열</h3></div>
+      <div class="sim-body side">
+        <div class="sim-view"><div class="gr-nums" id="gr-in-nums"></div><canvas id="gr-in-cv"></canvas><canvas id="gr-in-roll"></canvas></div>
+        <div class="sim-controls">
+          <div class="ctrl"><span>무엇을 들을까</span><div class="seg" id="gr-in-mode"><button data-value="orig">원래 수열</button><button data-value="every4">4번째마다(4배 느리게)</button><button data-value="both" class="on">둘을 함께</button><button data-value="every2">2번째마다(뒤집힘)</button></div></div>
+          <div class="ctrl"><span>수를 음으로</span><div class="seg" id="gr-in-scale"><button data-value="chrom" class="on">반음(원래)</button><button data-value="major">장음계 도수</button><button data-value="pent">5음 도수</button></div></div>
+          <div class="btn-row"><button class="btn primary" id="gr-in-play">▶ 재생</button></div>
+        </div>
+      </div>
+      <div class="sim-readout">
+        <div class="stat"><span class="k">a(4n) = a(n)</span><span class="v" id="gr-in-r1">—</span></div>
+        <div class="stat"><span class="k">a(2n) = −a(n)</span><span class="v" id="gr-in-r2">—</span></div>
+        <div class="stat"><span class="k">지금 음</span><span class="v" id="gr-in-now">—</span></div>
+      </div>
+      <div class="sim-note">위 숫자판은 처음 64항이고, 진한 칸이 4번째마다의 항(n = 0, 4, 8, …)입니다. 그래프의 청록 계단은 '4배 느린 수열'로, 진한 점마다 원래 수열과 만납니다 · 모델: 기준음 G4. 반음 모드는 a(n)반음, 도수 모드는 G장조(또는 G 5음 음계)에서 a(n)칸. 빠른 성부는 칼림바, 느린 성부는 한 옥타브 아래 유리 패드.</div>
+    </div>
+  </section>
+
+  <!-- =============================================================== 4 -->
+  <section id="automata">
+    <h2>셀룰러 오토마타</h2>
+    <p>칸이 한 줄로 늘어서 있고, 칸마다 0(빈칸) 아니면 1(산 칸)입니다. 다음 순간 각 칸의 값은 <b>왼쪽 이웃, 자기, 오른쪽 이웃</b> 세 칸만 보고 정합니다. 세 칸의 조합은 \(2^3 = 8\)가지뿐이므로, 규칙은 '8가지 경우마다 0인가 1인가'를 적은 표 하나입니다. 이 8칸짜리 표를 2진수로 읽은 수가 <b>규칙 번호</b>(울프럼 코드)입니다. 스티븐 울프럼은 1980년대에 256개의 규칙을 모두 조사해 이런 1차원 <b>셀룰러 오토마타</b><span class="en">(Cellular automaton)</span>의 행동을 분류했습니다.</p>
+    <div class="formula">
+      $$s_i^{t+1} = \Big\lfloor R \,/\, 2^{\,4 s_{i-1}^t + 2 s_i^t + s_{i+1}^t} \Big\rfloor \bmod 2$$
+      <div class="where">\(R\)은 규칙 번호(0–255), \(s_i^t\)는 \(t\)번째 줄 \(i\)번째 칸입니다. 세 칸을 3비트 2진수로 읽은 값(0–7)이 '규칙 번호의 몇 번째 비트를 볼지'를 정합니다. 끝 칸은 반대편 끝과 이웃으로 칩니다(고리).</div>
+    </div>
+    <figure class="diagram">
+      <svg viewBox="0 0 800 230" role="img" aria-label="규칙 90의 진리표와 시에르핀스키 삼각형">
+        <g font-size="12">
+          <text x="20" y="26" class="t">규칙 90 = 01011010₂</text>
+          <g transform="translate(20,40)">
+            <g>
+              <rect x="0" y="0" width="12" height="12" fill="var(--text)"/><rect x="13" y="0" width="12" height="12" fill="var(--text)"/><rect x="26" y="0" width="12" height="12" fill="var(--text)"/><rect x="13" y="16" width="12" height="12" class="f-surface" stroke="var(--border)"/>
+              <rect x="48" y="0" width="12" height="12" fill="var(--text)"/><rect x="61" y="0" width="12" height="12" fill="var(--text)"/><rect x="74" y="0" width="12" height="12" class="f-surface" stroke="var(--border)"/><rect x="61" y="16" width="12" height="12" fill="var(--accent)"/>
+              <rect x="96" y="0" width="12" height="12" fill="var(--text)"/><rect x="109" y="0" width="12" height="12" class="f-surface" stroke="var(--border)"/><rect x="122" y="0" width="12" height="12" fill="var(--text)"/><rect x="109" y="16" width="12" height="12" class="f-surface" stroke="var(--border)"/>
+              <rect x="144" y="0" width="12" height="12" fill="var(--text)"/><rect x="157" y="0" width="12" height="12" class="f-surface" stroke="var(--border)"/><rect x="170" y="0" width="12" height="12" class="f-surface" stroke="var(--border)"/><rect x="157" y="16" width="12" height="12" fill="var(--accent)"/>
+            </g>
+            <g transform="translate(0,46)">
+              <rect x="0" y="0" width="12" height="12" class="f-surface" stroke="var(--border)"/><rect x="13" y="0" width="12" height="12" fill="var(--text)"/><rect x="26" y="0" width="12" height="12" fill="var(--text)"/><rect x="13" y="16" width="12" height="12" fill="var(--accent)"/>
+              <rect x="48" y="0" width="12" height="12" class="f-surface" stroke="var(--border)"/><rect x="61" y="0" width="12" height="12" fill="var(--text)"/><rect x="74" y="0" width="12" height="12" class="f-surface" stroke="var(--border)"/><rect x="61" y="16" width="12" height="12" class="f-surface" stroke="var(--border)"/>
+              <rect x="96" y="0" width="12" height="12" class="f-surface" stroke="var(--border)"/><rect x="109" y="0" width="12" height="12" class="f-surface" stroke="var(--border)"/><rect x="122" y="0" width="12" height="12" fill="var(--text)"/><rect x="109" y="16" width="12" height="12" fill="var(--accent)"/>
+              <rect x="144" y="0" width="12" height="12" class="f-surface" stroke="var(--border)"/><rect x="157" y="0" width="12" height="12" class="f-surface" stroke="var(--border)"/><rect x="170" y="0" width="12" height="12" class="f-surface" stroke="var(--border)"/><rect x="157" y="16" width="12" height="12" class="f-surface" stroke="var(--border)"/>
+            </g>
+            <text x="0" y="112" class="t-dim">윗줄: 왼쪽·자기·오른쪽, 아랫칸: 다음 값</text>
+            <text x="0" y="130" class="t-dim">111 110 101 100 / 011 010 001 000</text>
+            <text x="0" y="148" class="t-dim">→ 0 1 0 1 / 1 0 1 0 = 90</text>
+            <text x="0" y="170" class="t-acc">규칙 90 = '왼쪽 XOR 오른쪽'</text>
+          </g>
+          <g transform="translate(300,30)">
+            <g fill="var(--gn-mel)">
+              <rect x="224" y="0" width="12" height="12"/>
+              <rect x="212" y="12" width="12" height="12"/><rect x="236" y="12" width="12" height="12"/>
+              <rect x="200" y="24" width="12" height="12"/><rect x="248" y="24" width="12" height="12"/>
+              <rect x="188" y="36" width="12" height="12"/><rect x="212" y="36" width="12" height="12"/><rect x="236" y="36" width="12" height="12"/><rect x="260" y="36" width="12" height="12"/>
+              <rect x="176" y="48" width="12" height="12"/><rect x="272" y="48" width="12" height="12"/>
+              <rect x="164" y="60" width="12" height="12"/><rect x="188" y="60" width="12" height="12"/><rect x="260" y="60" width="12" height="12"/><rect x="284" y="60" width="12" height="12"/>
+              <rect x="152" y="72" width="12" height="12"/><rect x="200" y="72" width="12" height="12"/><rect x="248" y="72" width="12" height="12"/><rect x="296" y="72" width="12" height="12"/>
+              <rect x="140" y="84" width="12" height="12"/><rect x="164" y="84" width="12" height="12"/><rect x="188" y="84" width="12" height="12"/><rect x="212" y="84" width="12" height="12"/><rect x="236" y="84" width="12" height="12"/><rect x="260" y="84" width="12" height="12"/><rect x="284" y="84" width="12" height="12"/><rect x="308" y="84" width="12" height="12"/>
+            </g>
+            <text x="230" y="124" text-anchor="middle" class="t-dim">한 칸에서 출발한 규칙 90: 시에르핀스키 삼각형</text>
+            <text x="230" y="150" text-anchor="middle" class="t-dim">줄 = 시간(아래로), 칸 = 음높이(왼쪽이 낮은 음)</text>
+          </g>
+        </g>
+      </svg>
+      <figcaption><b>그림 6-3.</b> 규칙 90의 진리표와 그 결과. 산 칸 하나에서 출발하면 프랙털 삼각형이 자랍니다. 이 책의 시뮬레이터는 한 줄을 한 박(8분 또는 16분)으로, 산 칸을 5음 음계의 음으로 연주합니다.</figcaption>
+    </figure>
+    <p>규칙마다 성격이 아주 다릅니다. <b>규칙 30</b>은 한 칸에서 출발해도 금방 무질서해져 난수 발생에 쓰일 정도이고, <b>규칙 90</b>은 위의 삼각형처럼 정확한 프랙털을, <b>규칙 110</b>은 질서와 무질서 사이에서 움직이는 '입자'들을 만듭니다(110은 어떤 계산이든 흉내 낼 수 있다는 것이 증명되었습니다). <b>규칙 184</b>는 산 칸이 오른쪽 칸이 비어 있을 때만 한 칸씩 움직여, 도로 위 자동차의 흐름처럼 보입니다.</p>
+
+    <div class="sim" id="sim-gr-ca">
+      <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>오토마타 오르골</h3></div>
+      <div class="sim-body side">
+        <div class="sim-view"><canvas id="gr-ca-cv"></canvas><div class="gr-table" id="gr-ca-table"></div></div>
+        <div class="sim-controls">
+          <div class="ctrl"><span>규칙</span><div class="seg" id="gr-ca-preset"><button data-value="30" class="on">30</button><button data-value="90">90</button><button data-value="110">110</button><button data-value="184">184</button><button data-value="150">150</button></div></div>
+          <label class="ctrl"><span>규칙 번호(0–255)</span><input class="gr-txt" id="gr-ca-rule" type="number" min="0" max="255" value="30" aria-label="규칙 번호"></label>
+          <label class="ctrl"><span>칸 수(음 개수) <output id="gr-ca-w-out"></output></span><input type="range" id="gr-ca-w" min="8" max="16" step="1" value="12"></label>
+          <div class="ctrl"><span>첫 줄</span><div class="seg" id="gr-ca-init"><button data-value="one" class="on">한 칸</button><button data-value="random">무작위</button><button data-value="manual">직접 그리기</button></div></div>
+          <div class="ctrl"><span>빠르기</span><div class="seg" id="gr-ca-speed"><button data-value="8">8분음</button><button data-value="16" class="on">16분음</button></div></div>
+          <div class="btn-row"><button class="btn primary" id="gr-ca-play">▶ 재생</button></div>
+        </div>
+      </div>
+      <div class="sim-readout">
+        <div class="stat"><span class="k">산 칸 비율</span><span class="v" id="gr-ca-r1">—</span></div>
+        <div class="stat"><span class="k">되풀이</span><span class="v" id="gr-ca-r2">—</span></div>
+        <div class="stat"><span class="k">이번 줄에서 친 음</span><span class="v" id="gr-ca-r3">—</span></div>
+      </div>
+      <div class="sim-note">맨 아래 줄이 지금 울리는 줄이고, 위로 갈수록 지난 줄입니다. '직접 그리기'에서는 멈춘 상태에서 맨 아래(첫) 줄을 눌러 칸을 켜고 끕니다. 한 줄에서 산 칸이 많으면 그중 새로 태어난 칸을 먼저, 최대 4개만 연주합니다(소리가 뭉개지지 않게) · 모델: 끝과 끝이 이어진 고리, 칸 = C장조 5음 음계(왼쪽이 낮은 음), 오르골 음색. 규칙·칸 수는 재생 중에 바꾸면 다음 마디부터.</div>
+    </div>
+  </section>
+
+  <!-- =============================================================== 5 -->
+  <section id="life">
+    <h2>생명 게임 시퀀서</h2>
+    <p>수학자 존 콘웨이가 1970년에 만든 <b>생명 게임</b><span class="en">(Game of Life)</span>은 2차원 셀룰러 오토마타입니다. 칸마다 둘레의 8칸(무어 이웃)을 보고, 규칙은 두 줄뿐입니다. <b>빈칸</b>은 산 이웃이 정확히 3이면 태어나고, <b>산 칸</b>은 산 이웃이 2나 3이면 살아남고 그 밖에는 죽습니다(너무 외롭거나 너무 붐비면). 이 단순한 규칙에서 가만히 있는 '정물', 제자리에서 깜빡이는 '진동자', 비스듬히 기어가는 '글라이더'가 생겨납니다.</p>
+    <figure class="diagram">
+      <svg viewBox="0 0 800 200" role="img" aria-label="생명 게임의 탄생 규칙과 생존 규칙, 그리고 네 세대 동안 움직이는 글라이더">
+        <g font-size="12">
+          <g transform="translate(20,24)">
+            <text x="0" y="-6" class="t">탄생: 이웃 정확히 3</text>
+            <g>
+              <rect x="0" y="0" width="22" height="22" class="f-surface" stroke="var(--border)"/><rect x="24" y="0" width="22" height="22" fill="var(--text)"/><rect x="48" y="0" width="22" height="22" class="f-surface" stroke="var(--border)"/>
+              <rect x="0" y="24" width="22" height="22" fill="var(--text)"/><rect x="24" y="24" width="22" height="22" class="f-surface" stroke="var(--accent)" stroke-width="2"/><rect x="48" y="24" width="22" height="22" class="f-surface" stroke="var(--border)"/>
+              <rect x="0" y="48" width="22" height="22" class="f-surface" stroke="var(--border)"/><rect x="24" y="48" width="22" height="22" class="f-surface" stroke="var(--border)"/><rect x="48" y="48" width="22" height="22" fill="var(--text)"/>
+            </g>
+            <text x="86" y="40" class="t-acc">→ 태어남</text>
+          </g>
+          <g transform="translate(210,24)">
+            <text x="0" y="-6" class="t">생존: 이웃 2 또는 3</text>
+            <g>
+              <rect x="0" y="0" width="22" height="22" fill="var(--text)"/><rect x="24" y="0" width="22" height="22" class="f-surface" stroke="var(--border)"/><rect x="48" y="0" width="22" height="22" class="f-surface" stroke="var(--border)"/>
+              <rect x="0" y="24" width="22" height="22" class="f-surface" stroke="var(--border)"/><rect x="24" y="24" width="22" height="22" fill="var(--accent)"/><rect x="48" y="24" width="22" height="22" fill="var(--text)"/>
+              <rect x="0" y="48" width="22" height="22" class="f-surface" stroke="var(--border)"/><rect x="24" y="48" width="22" height="22" class="f-surface" stroke="var(--border)"/><rect x="48" y="48" width="22" height="22" class="f-surface" stroke="var(--border)"/>
+            </g>
+            <text x="86" y="40" class="t-acc">→ 살아남음</text>
+          </g>
+          <g transform="translate(420,24)">
+            <text x="0" y="-6" class="t">글라이더: 4세대마다 한 칸 비스듬히</text>
+            <g fill="var(--gn-mel)">
+              <g><rect x="12" y="0" width="11" height="11"/><rect x="24" y="12" width="11" height="11"/><rect x="0" y="24" width="11" height="11"/><rect x="12" y="24" width="11" height="11"/><rect x="24" y="24" width="11" height="11"/></g>
+              <g transform="translate(90,0)"><rect x="0" y="12" width="11" height="11"/><rect x="24" y="12" width="11" height="11"/><rect x="12" y="24" width="11" height="11"/><rect x="24" y="24" width="11" height="11"/><rect x="12" y="36" width="11" height="11"/></g>
+              <g transform="translate(180,0)"><rect x="24" y="12" width="11" height="11"/><rect x="0" y="24" width="11" height="11"/><rect x="24" y="24" width="11" height="11"/><rect x="12" y="36" width="11" height="11"/><rect x="24" y="36" width="11" height="11"/></g>
+              <g transform="translate(270,0)"><rect x="12" y="12" width="11" height="11"/><rect x="24" y="24" width="11" height="11"/><rect x="36" y="24" width="11" height="11"/><rect x="12" y="36" width="11" height="11"/><rect x="24" y="36" width="11" height="11"/></g>
+            </g>
+            <text x="0" y="76" class="t-dim">0세대</text><text x="90" y="76" class="t-dim">1</text><text x="180" y="76" class="t-dim">2</text><text x="270" y="76" class="t-dim">3 → 4세대에 처음 모양</text>
+          </g>
+          <text x="400" y="150" text-anchor="middle" class="t-dim">시퀀서로 쓰면: 가로 16칸 = 한 마디의 16분음표, 세로 8칸 = 5음 음계의 높이, 마디가 끝날 때마다 한 세대</text>
+          <text x="400" y="172" text-anchor="middle" class="t-dim">글라이더는 마디마다 모양을 바꾸며 리듬과 음높이를 함께 옮긴다</text>
+        </g>
+      </svg>
+      <figcaption><b>그림 6-4.</b> 생명 게임의 두 규칙과 글라이더. 가운데 분홍 칸이 판정받는 칸입니다.</figcaption>
+    </figure>
+    <p>16 × 8 격자를 스텝 시퀀서로 쓰면 재미있는 일이 생깁니다. 재생 줄이 왼쪽에서 오른쪽으로 지나가며 산 칸을 연주하고, 마디가 끝날 때마다 격자 전체가 한 세대 자랍니다. 글라이더는 리듬 무늬를 조금씩 옮기며 끝없이 기어가고(격자의 끝과 끝이 이어져 있으므로), 무작위로 뿌린 칸들은 처음에 시끄럽게 들끓다가 몇 개의 정물과 진동자로 가라앉습니다.</p>
+
+    <div class="sim" id="sim-gr-life">
+      <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>생명 게임 시퀀서</h3></div>
+      <div class="sim-body">
+        <div class="sim-view"><div class="steps-grid" id="gr-lf-grid"></div></div>
+      </div>
+      <div class="sim-controls" style="padding:12px 16px">
+        <div class="ctrl"><span>처음 모양</span><div class="seg" id="gr-lf-preset"><button data-value="glider" class="on">글라이더</button><button data-value="blinker">깜빡이 둘</button><button data-value="rpent">R-펜토미노</button><button data-value="random">무작위</button><button data-value="clear">비우기</button></div></div>
+        <div class="btn-row"><button class="btn primary" id="gr-lf-play">▶ 재생</button><button class="btn" id="gr-lf-step">한 세대 ▶</button></div>
+      </div>
+      <div class="sim-readout">
+        <div class="stat"><span class="k">세대</span><span class="v" id="gr-lf-gen">—</span></div>
+        <div class="stat"><span class="k">산 칸</span><span class="v" id="gr-lf-pop">—</span></div>
+        <div class="stat"><span class="k">상태</span><span class="v" id="gr-lf-state">—</span></div>
+      </div>
+      <div class="sim-note">칸을 눌러 살리고 죽일 수 있습니다(재생 중에도). 한 열에서 산 칸이 많을수록 각 음은 작게 칩니다 · 모델: 끝과 끝이 이어진 16 × 8 토러스, 마디마다 한 세대, 행 = C장조 5음 음계(아래가 낮은 음, C4–E5), 말렛 음색. 정물·주기 2는 지난 세대와 견줘 알아냅니다.</div>
+    </div>
+    <div class="callout tip">
+      <p><b>들어 보기 · 규칙이 만드는 시간.</b> R-펜토미노는 칸 다섯 개짜리 작은 모양이지만, 넓은 판에서는 천 세대 넘게 들끓은 뒤에야 가라앉는 것으로 유명합니다. 이 작은 16 × 8 판에서는 훨씬 빨리 정물과 진동자로 굳습니다. 무작위로 시작해 몇 번 재생해 보세요. 처음 몇 마디의 혼돈이 점점 단순한 반복(주기 2의 깜빡임, 움직이지 않는 정물)으로 바뀌는 과정이 곧 곡의 '형식'처럼 들립니다. 끝나지 않는 음악은 <a href="endless.html">10장</a>에서 더 다룹니다.</p>
+    </div>
+    <div class="callout deep">
+      <p><b>더 알아보기 · 문법 대 확률.</b> 이 장의 방법은 모두 결정적입니다. 같은 규칙과 같은 출발점이면 언제나 같은 결과가 나오고, 시드는 '어느 자리에 규칙을 적용할까' 같은 작은 선택에만 쓰였습니다. 확률 모델이 '그럴듯함'을 잘 만든다면, 문법과 오토마타는 <b>구조</b>를 잘 만듭니다. 실제 생성 시스템은 둘을 섞어, 문법으로 형식과 진행의 뼈대를 세우고 그 안을 확률로 채우는 경우가 많습니다(<a href="melody.html">5장</a>의 프레이즈 짜기가 그 예입니다).</p>
+    </div>
+  </section>
+
+  <section class="keypoints" id="summary">
+    <h2>핵심 정리</h2>
+    <ol>
+      <li><b>다시 쓰기 규칙</b>은 기호를 다른 기호열로 바꾸는 규칙이고, 규칙의 모음이 만들 수 있는 결과 전체가 <b>생성 문법</b>이다. 쪼개기·딸림 앞세우기·투–파이브·트라이톤 대리 같은 몇 개의 규칙만으로 기본 블루스에서 재즈 블루스 진행이 유도된다.</li>
+      <li><b>L-시스템</b>은 모든 기호를 한꺼번에 바꾸는 병렬 다시 쓰기다. 조류 규칙(A → AB, B → A)의 길이는 피보나치 수로 자라고, 성장률은 '기호가 기호를 낳는 행렬'의 가장 큰 고윳값이 정한다. 기호를 거북이 명령으로 읽으면 선율이 된다.</li>
+      <li>노르고르의 무한 수열 \(a(2n) = -a(n),\ a(2n+1) = a(n)+1\)은 \(a(4n) = a(n)\)이라 4번째마다 뽑으면 자기 자신이, 2번째마다 뽑으면 전위가 된다. 빠른 성부와 4배 느린 성부가 4음마다 만난다.</li>
+      <li>1차원 셀룰러 오토마타의 규칙 번호는 '이웃 세 칸 8가지 경우의 다음 값'을 적은 8비트 수다. 규칙 30은 무질서, 90은 프랙털 삼각형, 110은 질서와 무질서의 경계, 184는 흐름을 만든다.</li>
+      <li><b>생명 게임</b>은 '이웃 3이면 탄생, 2·3이면 생존' 두 규칙의 2차원 오토마타다. 격자를 시퀀서로 쓰면 마디마다 한 세대씩 자라며, 혼돈에서 정물·진동자·글라이더로 바뀌는 과정이 곧 음악의 변화가 된다.</li>
+    </ol>
+  </section>
+
+  <section class="quiz-sec" id="quiz">
+    <h2>확인 퀴즈</h2>
+    <div class="quiz">
+      <div class="quiz-q"><p>규칙 A → AB, B → A를 A에서 시작해 다섯 번 적용하면 문자열 길이는?</p><div class="opts">
+        <button class="opt">10</button><button class="opt" data-correct>13</button><button class="opt">16</button><button class="opt">32</button>
+      </div><div class="quiz-exp">길이는 1, 2, 3, 5, 8, 13으로 자란다. 각 세대의 길이가 앞 두 세대 길이의 합이 되는 피보나치 수열이다.</div></div>
+      <div class="quiz-q"><p>투–파이브 규칙 V7/Y → ii7/Y V7/Y를 C7(다음 화음 F)에 적용하면?</p><div class="opts">
+        <button class="opt">Dm7 G7</button><button class="opt" data-correct>Gm7 C7</button><button class="opt">G♭7 C7</button><button class="opt">C7 F7</button>
+      </div><div class="quiz-exp">C7은 F로 가는 딸림화음이다. F의 버금화음(ii)은 G 위의 단7화음 Gm7이므로 C7 자리가 Gm7–C7로 나뉜다. G♭7은 트라이톤 대리의 결과다.</div></div>
+      <div class="quiz-q"><p>노르고르 수열에서 4번째 항마다(a(0), a(4), a(8), …) 뽑으면?</p><div class="opts">
+        <button class="opt">모든 값이 0이 된다</button>
+        <button class="opt">위아래가 뒤집힌 수열이 된다</button>
+        <button class="opt" data-correct>원래 수열이 그대로 나온다</button>
+        <button class="opt">값이 4배가 된다</button>
+      </div><div class="quiz-exp">\(a(4n) = -a(2n) = a(n)\)이다. 2번째마다 뽑으면 \(a(2n) = -a(n)\)이라 뒤집힌 수열(전위)이 된다.</div></div>
+      <div class="quiz-q"><p>규칙 90에서 (왼쪽, 자기, 오른쪽) = (1, 0, 0)이면 다음 값은?</p><div class="opts">
+        <button class="opt" data-correct>1</button><button class="opt">0</button><button class="opt">왼쪽 이웃에 따라 다르다</button><button class="opt">정해지지 않는다</button>
+      </div><div class="quiz-exp">100₂ = 4이므로 90 = 01011010₂의 4번 비트(오른쪽 끝이 0번)를 본다. 그 값은 1이다. 규칙 90은 '왼쪽 XOR 오른쪽'이라 1 XOR 0 = 1로도 알 수 있다.</div></div>
+      <div class="quiz-q"><p>생명 게임에서 빈칸이 다음 세대에 태어나는 조건은?</p><div class="opts">
+        <button class="opt">산 이웃이 1개 이상</button><button class="opt">산 이웃이 2개 또는 3개</button><button class="opt" data-correct>산 이웃이 정확히 3개</button><button class="opt">산 이웃이 4개 이상</button>
+      </div><div class="quiz-exp">탄생은 정확히 3, 생존은 2 또는 3이다. 산 칸은 이웃이 1 이하면 외로워서, 4 이상이면 붐벼서 죽는다.</div></div>
+    </div>
+  </section>
+</main>
+<script>
+/* ------------------------------------------------------------ 공통 */
+const GR = { cur: null, play(pl) { if (GR.cur && GR.cur !== pl && GR.cur.running) GR.cur.stop(); GR.cur = pl; } };
+function grBus(tracks, fx) {
+  let b = null;
+  return () => { if (!b) { b = GN.bus(Object.assign({ reverb: { time: 1.8, mix: 0.2 }, gain: 0.9 }, fx || {})); Object.entries(tracks).forEach(([id, s]) => b.track(id, s)); } return b; };
+}
+const grSlice = (notes, b, bpb = 4) => notes.filter((n) => n.t >= b * bpb - 1e-6 && n.t < (b + 1) * bpb - 1e-6).map((n) => Object.assign({}, n, { t: n.t - b * bpb }));
+
+/* ------------------------------------------------------------ 1. 블루스 문법 */
+(function () {
+  const K = GN.key(5, "mixolydian"), bpb = 4;
+  const base = () => GN.PROGS.blues.seq.map((rn) => { const c = GN.roman(rn, K); return { root: c.root, q: c.q, dur: 2, isNew: false }; });
+  let slots = base(), log = [], steps = 0, seed = 1984, playBar = -1;
+  const nm = (s) => MB.pcName(s.root, true) + MB.CHORDS[s.q].sym;
+  const same = (a, b) => a.root === b.root && a.q === b.q;
+  const nextOf = (i) => slots[(i + 1) % slots.length];
+  const isDomOf = (a, b) => a.q === "dom7" && (a.root - b.root + 12) % 12 === 7;
+  const idx = () => slots.map((_, i) => i);
+  const RULES = {
+    split: { name: "쪼개기", find: () => idx().filter((i) => slots[i].dur >= 2),
+      apply(i) { const s = slots[i], h = s.dur / 2; slots.splice(i, 1, Object.assign({}, s, { dur: h, isNew: true }), Object.assign({}, s, { dur: h, isNew: true })); return `${nm(s)} → ${nm(s)} ${nm(s)}`; } },
+    dom: { name: "딸림 앞세우기", find: () => idx().filter((i) => i > 0 && i + 1 < slots.length && same(slots[i], slots[i - 1]) && !same(slots[i], slots[i + 1]) && !isDomOf(slots[i], slots[i + 1])),
+      apply(i) { const y = slots[i + 1], old = nm(slots[i]); slots[i] = { root: (y.root + 7) % 12, q: "dom7", dur: slots[i].dur, isNew: true }; return `${old} ${nm(y)} → ${nm(slots[i])} ${nm(y)} (V7/${nm(y)})`; } },
+    iiV: { name: "투–파이브", find: () => idx().filter((i) => slots[i].q === "dom7" && slots[i].dur >= 2 && isDomOf(slots[i], nextOf(i))),
+      apply(i) { const v = slots[i], h = v.dur / 2, ii = { root: (v.root + 7) % 12, q: "min7", dur: h, isNew: true }; slots.splice(i, 1, ii, Object.assign({}, v, { dur: h, isNew: true })); return `${nm(v)} → ${nm(ii)} ${nm(v)}`; } },
+    tri: { name: "트라이톤 대리", find: () => idx().filter((i) => slots[i].q === "dom7" && isDomOf(slots[i], nextOf(i))),
+      apply(i) { const v = slots[i], old = nm(v); slots[i] = { root: (v.root + 6) % 12, q: "dom7", dur: v.dur, isNew: true }; return `${old} → ${nm(slots[i])} (${nm(nextOf(i))}로 반음 내려감)`; } },
+  };
+  const chart = document.getElementById("gr-bl-chart"), logEl = document.getElementById("gr-bl-log");
+  function barOfSlot(i) { let h = 0; for (let k = 0; k < i; k++) h += slots[k].dur; return Math.floor(h / 2); }
+  function render() {
+    const bars = [...Array(12)].map(() => []);
+    let h = 0; slots.forEach((s) => { bars[Math.floor(h / 2)].push(s); h += s.dur; });
+    chart.innerHTML = bars.map((b, i) => `<div class="bar${i === playBar ? " now" : ""}"><small>${i + 1}</small>${b.map((s) => `<span class="ch${s.isNew ? " new" : ""}">${nm(s)}</span>`).join("")}</div>`).join("");
+    logEl.innerHTML = log.length ? log.map((x) => `<li>${x}</li>`).join("") : "<li>기본 12마디 블루스(F). 규칙 단추를 눌러 보세요.</li>";
+    logEl.scrollTop = logEl.scrollHeight;
+    MB.stat("gr-bl-n", slots.length + "칸");
+    MB.stat("gr-bl-u", new Set(slots.map(nm)).size + "가지");
+    MB.stat("gr-bl-k", steps + "번");
+  }
+  function apply(key) {
+    const R = RULES[key], spots = R.find();
+    slots.forEach((s) => { s.isNew = false; });
+    if (!spots.length) { log.push(`${R.name}: 적용할 자리가 없습니다`); render(); return false; }
+    const r = GN.rng(seed).fork("step:" + steps), i = r.pick(spots), bar = barOfSlot(i) + 1;
+    const what = R.apply(i);
+    steps++; log.push(`${R.name} · ${bar}마디: ${what}`);
+    render(); return true;
+  }
+  Object.keys(RULES).forEach((k) => document.getElementById("gr-bl-" + k).addEventListener("click", () => apply(k)));
+  document.getElementById("gr-bl-auto").addEventListener("click", () => {
+    for (let n = 0; n < 5; n++) {
+      const r = GN.rng(seed).fork("auto:" + steps), keys = Object.keys(RULES).filter((k) => RULES[k].find().length);
+      if (!keys.length) break;
+      apply(r.pick(keys));
+    }
+    const recent = log.slice(-5); slots.forEach((s) => { s.isNew = false; }); render(); log.length = log.length; void recent;
+  });
+  document.getElementById("gr-bl-reset").addEventListener("click", () => { slots = base(); log = []; steps = 0; render(); });
+  GN.seedUI("#gr-bl-seed", "#gr-bl-dice", (v) => { seed = v; });
+  // 연주: 마디 안의 화음 칸마다 워킹 베이스 + 셸 보이싱 + 라이드
+  function chordNotes(s) {
+    const third = s.root + (s.q === "min7" || s.q === "hdim7" ? 3 : 4), seventh = s.root + 10, color = s.root + (s.q === "dom7" ? 9 : 2);
+    return [third, seventh, color].map((pc) => { let m = 55 + ((pc - 55) % 12 + 12) % 12; return m; }).sort((a, b) => a - b);
+  }
+  function generate(bar) {
+    const b = bar % 12, evs = [];
+    let h = 0; const inBar = [];
+    slots.forEach((s, i) => { const st = h; h += s.dur; if (Math.floor(st / 2) === b) inBar.push({ s, i, t: (st - b * 2) * 2, L: s.dur * 2 }); });
+    inBar.forEach(({ s, i, t, L }) => {
+      const nx = slots[(i + 1) % slots.length];
+      let R = 40 + ((s.root - 4 + 12) % 12), N = 40 + ((nx.root - 4 + 12) % 12);
+      if (N - R > 6) N -= 12; if (R - N > 6) N += 12;
+      const third = R + (s.q === "min7" ? 3 : 4), fifth = R + 7, line = [R];
+      for (let k = 1; k < L - 1; k++) line.push(k % 2 ? (GN.rng(seed).fork("w:" + b + ":" + k)() < 0.5 ? third : fifth) : fifth);
+      if (L > 1) { const prev = line[line.length - 1]; line.push(N > prev ? N - 1 : N + 1); }
+      line.forEach((m, k) => evs.push({ t: t + k, d: 0.95, m, vel: k ? 0.62 : 0.74, inst: "pluck", track: "bass", role: "bass", opts: { ks: { bright: 0.22, decay: 0.997 } } }));
+      const V = chordNotes(s);
+      V.forEach((m) => evs.push({ t, d: L === 4 ? 1.1 : 1.3, m, vel: 0.42, inst: "ep", track: "keys", role: "comp" }));
+      if (L === 4) V.forEach((m) => evs.push({ t: t + 1.5, d: 0.45, m, vel: 0.36, inst: "ep", track: "keys", role: "comp" }));
+    });
+    [[0, 0.5], [1, 0.42], [1.5, 0.3], [2, 0.5], [3, 0.42], [3.5, 0.3]].forEach(([t, v]) => evs.push({ t, drum: "ride", vel: v, track: "dr" }));
+    [1, 3].forEach((t) => evs.push({ t, drum: "hat", vel: 0.32, track: "dr" }));
+    return evs;
+  }
+  const pl = GN.player({
+    bpm: 118, beatsPerBar: bpb, swing: 0.64, swingUnit: 0.5, generate,
+    bus: grBus({ bass: { gain: 0.95, rev: 0.08 }, keys: { gain: 0.62, rev: 0.25 }, dr: { gain: 0.55, rev: 0.12 } }),
+    onBar: (bar) => { playBar = bar % 12; render(); },
+    onStart: () => GN.btn("#gr-bl-play", true), onStop: () => { GN.btn("#gr-bl-play", false); playBar = -1; render(); },
+  });
+  document.getElementById("gr-bl-play").addEventListener("click", () => { MB.ctx(); GR.play(pl); pl.toggle(); });
+  render();
+})();
+
+/* ------------------------------------------------------------ 2. L-시스템 선율 */
+(function () {
+  const PRESETS = {
+    algae: { axiom: "A", rules: "A=AB\nB=A", n: 6 },
+    cantor: { axiom: "F", rules: "F=FfF\nf=fff", n: 3 },
+    koch: { axiom: "F", rules: "F=F+F--F+F", n: 3 },
+    plant: { axiom: "F", rules: "F=F[+F]F[-F]F", n: 2 },
+    arrow: { axiom: "A", rules: "A=B-A-B\nB=A+B+A", n: 4 },
+  };
+  const MAX = 64, CAP = 40000, LO = 57, HI = 88;
+  const ax = document.getElementById("gr-ls-ax"), ta = document.getElementById("gr-ls-rules"), strEl = document.getElementById("gr-ls-str");
+  let scale = "majorPent", n = 6, notes = [], beats = 8, bars = 2;
+  const nGet = MB.range("gr-ls-n", (v) => v + "세대", (v) => { n = v; build(); });
+  const roll = GN.roll("#gr-ls-roll", { bpb: 4, lo: LO - 2, hi: HI + 2, aspect: 0.42, minHeight: 190 });
+  function parse(text) {
+    const R = {};
+    text.split(/\n|;/).forEach((line) => { const m = /^\s*(\S)\s*(?:=|->|→)\s*(\S*)\s*$/.exec(line.replace(/−/g, "-")); if (m) R[m[1]] = m[2]; });
+    return R;
+  }
+  function build() {
+    const R = parse(ta.value), gens = [(ax.value || "").replace(/\s+/g, "").replace(/−/g, "-")];
+    let over = false;
+    for (let k = 0; k < n; k++) {
+      const prev = gens[gens.length - 1]; let s = "";
+      for (const c of prev) { s += R[c] != null ? R[c] : c; if (s.length > CAP) { over = true; break; } }
+      gens.push(s); if (over) break;
+    }
+    const s = gens[gens.length - 1], K = GN.key(0, scale), stack = [];
+    let deg = 0, t = 0, total = 0;
+    notes = [];
+    const play = (d) => { total++; if (notes.length >= MAX) return; let m = K.fromIndex(deg); while (m > HI) m -= 12; while (m < LO) m += 12; notes.push({ t, d: d * 0.95, m, vel: 0.62 + 0.1 * Math.sin(notes.length), role: "melody" }); t += d; };
+    for (const c of s) {
+      if (notes.length >= MAX && "FGAB".includes(c)) { total++; continue; }
+      if (c === "F") play(0.5);
+      else if (c === "G") play(1);
+      else if (c === "A") { play(0.5); deg++; }
+      else if (c === "B") { play(0.5); deg--; }
+      else if (c === "f") { if (notes.length < MAX) t += 0.5; }
+      else if (c === "+") deg++;
+      else if (c === "-") deg--;
+      else if (c === "[") stack.push(deg);
+      else if (c === "]") deg = stack.length ? stack.pop() : deg;
+    }
+    beats = Math.max(4, Math.ceil(t / 4 - 1e-9) * 4); bars = beats / 4;
+    roll.set(notes, beats);
+    const lens = gens.map((g) => g.length);
+    MB.stat("gr-ls-len", lens.join(" → ") + (over ? " (너무 길어 멈춤)" : ""));
+    MB.stat("gr-ls-notes", total > MAX ? `${MAX} / ${total}음(앞 ${MAX}개만)` : total + "음");
+    MB.stat("gr-ls-ratio", lens.length > 1 && lens[lens.length - 2] ? "× " + (lens[lens.length - 1] / lens[lens.length - 2]).toFixed(3) : "—");
+    const show = s.length > 260 ? s.slice(0, 260) + "…" : s;
+    strEl.innerHTML = `<b>${gens.length - 1}세대</b> ${GN.esc(show) || "(빈 문자열)"}`;
+  }
+  const rebuild = MB.throttle(build);
+  [ax, ta].forEach((el) => el.addEventListener("input", rebuild));
+  MB.seg("gr-ls-preset", (v) => { const P = PRESETS[v]; ax.value = P.axiom; ta.value = P.rules; nGet.set(P.n, false); n = P.n; build(); });
+  MB.seg("gr-ls-scale", (v) => { scale = v; build(); });
+  const pl = GN.player({
+    bpm: 112, beatsPerBar: 4,
+    generate: (bar) => grSlice(notes, bar % bars).map((x) => Object.assign({}, x, { inst: "kalimba", track: "mel" })).concat([{ t: 0, d: 3.9, m: 48, vel: 0.4, inst: "glassPad", track: "pad" }, { t: 0, d: 3.9, m: 55, vel: 0.34, inst: "glassPad", track: "pad" }]),
+    bus: grBus({ mel: { gain: 0.8, rev: 0.3 }, pad: { gain: 0.42, rev: 0.45 } }, { reverb: { time: 2.4, mix: 0.24 } }),
+    onFrame: (p) => roll.at((p.bar % bars) * 4 + p.beat), onStart: () => GN.btn("#gr-ls-play", true), onStop: () => { GN.btn("#gr-ls-play", false); roll.at(-1); },
+  });
+  document.getElementById("gr-ls-play").addEventListener("click", () => { MB.ctx(); GR.play(pl); pl.toggle(); });
+  build();
+})();
+
+/* ------------------------------------------------------------ 3. 노르고르의 무한 수열 */
+(function () {
+  const a = [0]; for (let k = 1; k < 512; k++) a[k] = k % 2 ? a[(k - 1) / 2] + 1 : -a[k / 2];
+  const N = 64, bpb = 4, BARS = 8;
+  let mode = "both", scale = "chrom", events = [], head = -1, nowIdx = -1;
+  const toMidi = (v, low) => { const base = low ? 55 : 67; if (scale === "chrom") return base + v; const K = GN.key(7, scale === "pent" ? "majorPent" : "major"); return K.fromIndex(v) - (low ? 12 : 0); };
+  const nums = document.getElementById("gr-in-nums");
+  nums.innerHTML = a.slice(0, N).map((v, i) => `<span class="${i % 4 === 0 ? "hl" : ""}" data-i="${i}" title="a(${i})">${v}</span>`).join("");
+  const cells = [...nums.children];
+  function build() {
+    events = [];
+    const fast = (k) => ({ t: k * 0.5, d: 0.48, m: toMidi(a[k]), vel: k % 4 === 0 ? 0.74 : 0.6, role: "melody", inst: "kalimba", track: "fast", n: k });
+    if (mode === "orig" || mode === "both") for (let k = 0; k < N; k++) events.push(fast(k));
+    if (mode === "every4" || mode === "both") for (let k = 0; k < N / 4; k++) events.push({ t: k * 2, d: 1.95, m: toMidi(a[4 * k], mode === "both"), vel: 0.6, role: "pad", inst: "glassPad", track: "slow", n: 4 * k });
+    if (mode === "every2") for (let k = 0; k < N / 2; k++) events.push({ t: k, d: 0.95, m: toMidi(a[2 * k]), vel: 0.62, role: "comp", inst: "kalimba", track: "fast", n: 2 * k });
+    roll.set(events, BARS * bpb);
+    plot.redraw();
+    let ok4 = 0, ok2 = 0; for (let k = 0; k < N; k++) { if (a[4 * k] === a[k]) ok4++; if (a[2 * k] === -a[k]) ok2++; }
+    MB.stat("gr-in-r1", ok4 + " / " + N + " 일치");
+    MB.stat("gr-in-r2", ok2 + " / " + N + " 일치");
+  }
+  const mono = getComputedStyle(document.body).getPropertyValue("--mono");
+  const plot = MB.canvas("#gr-in-cv", (ctx, w, h) => {
+    const P = MB.palette(), box = { x: 28, y: 10, w: w - 38, h: h - 26 }, X = (k) => box.x + (k / (N - 1)) * box.w, Y = (v) => box.y + box.h / 2 - v * (box.h / 15);
+    ctx.font = "10px " + mono; ctx.fillStyle = P.faint; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    [-6, -3, 0, 3, 6].forEach((v) => { ctx.strokeStyle = P.grid; ctx.beginPath(); ctx.moveTo(box.x, Y(v)); ctx.lineTo(box.x + box.w, Y(v)); ctx.stroke(); ctx.fillText(String(v), box.x - 4, Y(v)); });
+    // 4배 느린 수열: k번째 항 a(k)를 4k 자리에서 4칸 동안
+    ctx.strokeStyle = P.accent2; ctx.lineWidth = 2.5; ctx.globalAlpha = 0.75; ctx.beginPath();
+    for (let k = 0; k < N / 4; k++) { const x0 = X(4 * k), x1 = X(Math.min(N - 1, 4 * k + 4)); k ? ctx.lineTo(x0, Y(a[k])) : ctx.moveTo(x0, Y(a[k])); ctx.lineTo(x1, Y(a[k])); }
+    ctx.stroke(); ctx.globalAlpha = 1;
+    ctx.strokeStyle = P.dim; ctx.lineWidth = 1; ctx.beginPath(); for (let k = 0; k < N; k++) k ? ctx.lineTo(X(k), Y(a[k])) : ctx.moveTo(X(k), Y(a[k])); ctx.stroke();
+    for (let k = 0; k < N; k++) { ctx.fillStyle = k % 4 === 0 ? P.accent : P.dim; ctx.beginPath(); ctx.arc(X(k), Y(a[k]), k % 4 === 0 ? 4 : 2.4, 0, Math.PI * 2); ctx.fill(); }
+    if (nowIdx >= 0) { ctx.strokeStyle = P.warn; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(X(nowIdx), Y(a[nowIdx]), 7, 0, Math.PI * 2); ctx.stroke(); }
+    ctx.fillStyle = P.faint; ctx.textAlign = "left"; ctx.textBaseline = "top"; ctx.fillText("a(n), n = 0…63", box.x + 4, box.y);
+  }, { aspect: 0.3, minHeight: 130, maxHeight: 200 });
+  const roll = GN.roll("#gr-in-roll", { bpb, lo: 48, hi: 82, aspect: 0.3, minHeight: 150 });
+  MB.seg("gr-in-mode", (v) => { mode = v; build(); });
+  MB.seg("gr-in-scale", (v) => { scale = v; build(); });
+  const pl = GN.player({
+    bpm: 104, beatsPerBar: bpb,
+    generate: (bar) => grSlice(events, bar % BARS),
+    bus: grBus({ fast: { gain: 0.8, rev: 0.25 }, slow: { gain: 0.5, rev: 0.4 } }, { reverb: { time: 2.2, mix: 0.22 } }),
+    onFrame: (p) => {
+      head = (p.bar % BARS) * bpb + p.beat; roll.at(head);
+      const k = mode === "every4" ? 4 * Math.floor(head / 2) : mode === "every2" ? 2 * Math.floor(head) : Math.floor(head * 2);
+      if (k !== nowIdx && k < N) { nowIdx = k; cells.forEach((c, i) => c.classList.toggle("now", i === k)); plot.redraw(); MB.stat("gr-in-now", `a(${k}) = ${a[k]}`); }
+    },
+    onStart: () => GN.btn("#gr-in-play", true), onStop: () => { GN.btn("#gr-in-play", false); roll.at(-1); nowIdx = -1; cells.forEach((c) => c.classList.remove("now")); plot.redraw(); MB.stat("gr-in-now", "—"); },
+  });
+  document.getElementById("gr-in-play").addEventListener("click", () => { MB.ctx(); GR.play(pl); pl.toggle(); });
+  build();
+})();
+
+/* ------------------------------------------------------------ 4. 오토마타 오르골 */
+(function () {
+  let R = 30, W = 12, init = "one", spb = 16, first = new Uint8Array(W), rows = [], cur = null, curBirths = null, gNow = -1, seen = new Map(), period = 0;
+  const P5 = GN.key(0, "majorPent");
+  const pitchOf = (c) => P5.fromIndex(c - Math.floor(W / 3));
+  const ruleIn = document.getElementById("gr-ca-rule"), table = document.getElementById("gr-ca-table");
+  function step(row) { const n = row.length, out = new Uint8Array(n); for (let i = 0; i < n; i++) { const l = row[(i - 1 + n) % n], c = row[i], r = row[(i + 1) % n]; out[i] = (R >> ((l << 2) | (c << 1) | r)) & 1; } return out; }
+  function makeFirst() {
+    first = new Uint8Array(W);
+    if (init === "one") first[Math.floor(W / 2)] = 1;
+    else if (init === "random") { const r = GN.rng("ca:" + W); for (let i = 0; i < W; i++) first[i] = r.chance(0.38) ? 1 : 0; if (!first.some((x) => x)) first[0] = 1; }
+  }
+  function reset() { rows = []; cur = null; seen = new Map(); period = 0; preview(); }
+  function preview() {
+    // 멈춘 상태에서 보여 줄 처음 28줄
+    let r = first; const out = [r]; for (let k = 1; k < 28; k++) { r = step(r); out.push(r); }
+    rows = out.map((row, g) => ({ row, g })); gNow = -1; view.redraw(); stats(first, null);
+  }
+  function stats(row, births) {
+    const live = row.reduce((s, x) => s + x, 0);
+    MB.stat("gr-ca-r1", Math.round((live / row.length) * 100) + "%");
+    MB.stat("gr-ca-r2", period ? "주기 " + period + "줄" : "아직 없음");
+    MB.stat("gr-ca-r3", births == null ? "—" : births + "음");
+  }
+  function renderTable() {
+    ruleIn.value = R;
+    table.innerHTML = [7, 6, 5, 4, 3, 2, 1, 0].map((p) => `<div><i>${[4, 2, 1].map((b) => `<b class="${p & b ? "on" : ""}"></b>`).join("")}</i><em class="${(R >> p) & 1 ? "on" : ""}"></em>${p.toString(2).padStart(3, "0")}</div>`).join("");
+  }
+  const view = MB.canvas("#gr-ca-cv", (ctx, w, h) => {
+    const P = MB.palette(), H = Math.max(8, Math.floor(h / Math.max(8, (w / W) * 0.6))), cw = w / W, ch = h / H;
+    const list = gNow >= 0 ? rows.filter((x) => x.g <= gNow).slice(-H) : rows.slice(0, H).reverse().reverse();
+    const shown = gNow >= 0 ? list : list.slice(0, H);
+    const base = gNow >= 0 ? H - shown.length : 0;
+    shown.forEach((x, k) => {
+      const y = (gNow >= 0 ? base + k : k) * ch;
+      for (let i = 0; i < W; i++) if (x.row[i]) { ctx.fillStyle = gNow >= 0 && k === shown.length - 1 ? P.accent : GN.color("melody"); ctx.globalAlpha = gNow >= 0 ? 0.35 + 0.65 * ((k + 1) / shown.length) : 0.85; ctx.fillRect(i * cw + 1, y + 1, cw - 2, ch - 2); }
+    });
+    ctx.globalAlpha = 1; ctx.strokeStyle = P.grid; ctx.lineWidth = 1;
+    for (let i = 1; i < W; i++) { ctx.beginPath(); ctx.moveTo(i * cw, 0); ctx.lineTo(i * cw, h); ctx.stroke(); }
+    if (gNow < 0) { ctx.strokeStyle = P.accent2; ctx.lineWidth = 2; ctx.strokeRect(1, 1, w - 2, ch - 1); ctx.fillStyle = P.faint; ctx.font = "11px " + getComputedStyle(document.body).getPropertyValue("--font"); ctx.textAlign = "right"; ctx.textBaseline = "bottom"; ctx.fillText(init === "manual" ? "맨 윗줄(첫 줄)을 눌러 칸을 켜고 끄세요 · 재생하면 아래로 자랍니다" : "첫 줄(맨 위)에서 아래로 자라는 미리 보기", w - 4, h - 3); }
+  }, { aspect: 0.62, minHeight: 220, maxHeight: 380 });
+  document.getElementById("gr-ca-cv").addEventListener("click", (e) => {
+    if (pl.running || init !== "manual") return;
+    const r = e.currentTarget.getBoundingClientRect(), i = Math.floor(((e.clientX - r.left) / r.width) * W), y = (e.clientY - r.top) / r.height;
+    if (y > 0.25 || i < 0 || i >= W) return;
+    first[i] = first[i] ? 0 : 1; reset();
+  });
+  function generate(bar) {
+    const evs = [], len = 4 / spb;
+    for (let s = 0; s < spb; s++) {
+      const prev = cur, row = prev ? step(prev) : first.slice(), g = rows.length ? rows[rows.length - 1].g + 1 : 0;
+      const births = [], others = [];
+      for (let i = 0; i < W; i++) if (row[i]) (prev && !prev[i] ? births : others).push(i);
+      let pick = births.concat(others);
+      if (pick.length > 4) { const k = pick.length; pick = [0, 1, 2, 3].map((j) => pick[Math.floor((j * k) / 4)]); }
+      const v = 0.52 / Math.sqrt(Math.max(1, pick.length)) + 0.12;
+      pick.forEach((i) => evs.push({ t: s * len, d: len * 1.8, m: pitchOf(i), vel: v, inst: "musicbox", track: "box", role: "melody" }));
+      const key = row.join("");
+      if (!period && seen.has(key)) period = g - seen.get(key);
+      if (!seen.has(key)) seen.set(key, g);
+      rows.push({ row, g, n: pick.length }); if (rows.length > 600) rows.shift();
+      cur = row;
+    }
+    return evs;
+  }
+  const pl = GN.player({
+    bpm: 84, beatsPerBar: 4, generate,
+    bus: grBus({ box: { gain: 0.85, rev: 0.32 } }, { reverb: { time: 2.6, mix: 0.25 } }),
+    onFrame: (p) => { const g = p.bar * spb + Math.floor(p.beat / (4 / spb)); if (g !== gNow) { gNow = g; view.redraw(); const x = rows.find((r) => r.g === g); if (x) stats(x.row, x.n); } },
+    onStart: () => { rows = []; cur = null; seen = new Map(); period = 0; gNow = 0; GN.btn("#gr-ca-play", true); },
+    onStop: () => { GN.btn("#gr-ca-play", false); cur = null; preview(); },
+  });
+  document.getElementById("gr-ca-play").addEventListener("click", () => { MB.ctx(); GR.play(pl); pl.toggle(); });
+  const presetSeg = MB.seg("gr-ca-preset", (v) => { R = +v; renderTable(); if (!pl.running) reset(); });
+  ruleIn.addEventListener("change", () => { R = MB.clamp(Math.round(+ruleIn.value || 0), 0, 255); presetSeg.set(String(R), false); renderTable(); if (!pl.running) reset(); });
+  MB.range("gr-ca-w", (v) => v + "칸", (v) => { W = v; makeFirst(); if (!pl.running) reset(); });
+  MB.seg("gr-ca-init", (v) => { init = v; makeFirst(); if (!pl.running) reset(); });
+  MB.seg("gr-ca-speed", (v) => { spb = +v; });
+  renderTable(); makeFirst(); reset();
+})();
+
+/* ------------------------------------------------------------ 5. 생명 게임 시퀀서 */
+(function () {
+  const C = 16, Rw = 8, P5 = GN.key(0, "majorPent");
+  const pitchOfRow = (r) => P5.fromIndex(Rw - 1 - r);
+  let grid = new Uint8Array(C * Rw), gen = 0, hist = new Map(), state = "진행 중", nowCol = -1, firstBar = true;
+  const at = (r, c) => ((r + Rw) % Rw) * C + ((c + C) % C);
+  const PRE = {
+    glider: [[1, 2], [2, 3], [3, 1], [3, 2], [3, 3]],
+    blinker: [[2, 3], [2, 4], [2, 5], [5, 10], [5, 11], [5, 12]],
+    rpent: [[2, 7], [2, 8], [3, 6], [3, 7], [4, 7]],
+  };
+  const el = document.getElementById("gr-lf-grid");
+  el.classList.add("gn-life");
+  el.innerHTML = [...Array(Rw)].map((_, r) => `<div class="row"><span class="lab">${MB.noteName(pitchOfRow(r))}</span><div class="cells" style="--n:${C}">${[...Array(C)].map((__, c) => `<button class="cell${c % 4 === 0 ? " beat" : ""}" data-r="${r}" data-c="${c}" aria-label="${MB.noteName(pitchOfRow(r))} ${c + 1}번째 칸"></button>`).join("")}</div></div>`).join("");
+  const btns = [...el.querySelectorAll(".cell")];
+  function next(g) {
+    const out = new Uint8Array(C * Rw);
+    for (let r = 0; r < Rw; r++) for (let c = 0; c < C; c++) {
+      let n = 0; for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) if (dr || dc) n += g[at(r + dr, c + dc)];
+      const alive = g[at(r, c)];
+      out[at(r, c)] = n === 3 || (alive && n === 2) ? 1 : 0;
+    }
+    return out;
+  }
+  function render(g) {
+    btns.forEach((b) => { const r = +b.dataset.r, c = +b.dataset.c; b.classList.toggle("on", !!g[at(r, c)]); b.classList.toggle("now", c === nowCol); });
+    const pop = g.reduce((s, x) => s + x, 0);
+    MB.stat("gr-lf-gen", gen + "세대"); MB.stat("gr-lf-pop", pop + "칸"); MB.stat("gr-lf-state", state);
+  }
+  function load(k) {
+    grid = new Uint8Array(C * Rw);
+    if (PRE[k]) PRE[k].forEach(([r, c]) => { grid[at(r, c)] = 1; });
+    else if (k === "random") { const r = GN.rng("life:" + Date.now() % 100000); for (let i = 0; i < grid.length; i++) grid[i] = r.chance(0.3) ? 1 : 0; }
+    gen = 0; hist = new Map([[grid.join(""), 0]]); state = "진행 중"; firstBar = true; render(grid);
+  }
+  function advance() {
+    const nx = next(grid), key = nx.join(""), pop = nx.reduce((s, x) => s + x, 0);
+    gen++;
+    if (!pop) state = "모두 사라짐";
+    else if (key === grid.join("")) state = "정물(멈춤)";
+    else if (hist.has(key)) state = "주기 " + (gen - hist.get(key));
+    else state = "진행 중";
+    hist.set(key, gen); grid = nx;
+  }
+  el.addEventListener("click", (e) => { const b = e.target.closest(".cell"); if (!b) return; const i = at(+b.dataset.r, +b.dataset.c); grid[i] = grid[i] ? 0 : 1; hist = new Map([[grid.join(""), gen]]); state = "진행 중"; render(grid); });
+  const snaps = {};
+  function generate(bar) {
+    if (!firstBar) advance();
+    firstBar = false;
+    const g = grid.slice(); snaps[bar] = { g, gen, state };
+    const evs = [];
+    for (let c = 0; c < C; c++) {
+      const live = []; for (let r = 0; r < Rw; r++) if (g[at(r, c)]) live.push(r);
+      const v = 0.55 / Math.sqrt(Math.max(1, live.length)) + 0.1;
+      live.forEach((r) => evs.push({ t: c * 0.25, d: 0.45, m: pitchOfRow(r), vel: v, inst: "mallet", track: "life", role: "melody" }));
+    }
+    return evs;
+  }
+  const pl = GN.player({
+    bpm: 96, beatsPerBar: 4, generate,
+    bus: grBus({ life: { gain: 0.9, rev: 0.22 } }),
+    onBar: (bar) => { const s = snaps[bar]; if (!s) return; delete snaps[bar - 2]; const keep = { gen, state }; gen = s.gen; state = s.state; render(s.g); gen = keep.gen; state = keep.state; },
+    onFrame: (p) => { const c = Math.floor(p.beat / 0.25); if (c !== nowCol) { nowCol = c; btns.forEach((b) => b.classList.toggle("now", +b.dataset.c === c)); } },
+    onStart: () => { firstBar = true; GN.btn("#gr-lf-play", true); },
+    onStop: () => { GN.btn("#gr-lf-play", false); nowCol = -1; render(grid); },
+  });
+  document.getElementById("gr-lf-play").addEventListener("click", () => { MB.ctx(); GR.play(pl); pl.toggle(); });
+  document.getElementById("gr-lf-step").addEventListener("click", () => { advance(); render(grid); });
+  MB.seg("gr-lf-preset", (v) => { load(v); });
+  load("glider");
+})();
+</script>
+</body>
+</html>

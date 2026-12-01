@@ -1,0 +1,707 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<title>리듬과 그루브 생성 · GenBook</title>
+<meta name="description" content="드럼 패턴을 칸마다 확률이 적힌 그리드로 읽고, 유클리드 알고리즘으로 타격을 고르게 흩어 겹치고, 틀은 지키며 변주와 필인을 짓고, 스윙과 밀고 당기기로 그루브를 만들고, 마음에 드는 리듬을 골라 교배하는 리듬 생성기를 직접 만든다.">
+<link rel="stylesheet" href="../css/style.css">
+<link rel="stylesheet" href="../css/gen.css">
+<script src="../js/common.js"></script>
+<script src="../js/gen.js"></script>
+<style>
+  .rh-wide { overflow-x: auto; }
+  .rh-wide svg { min-width: 680px; }
+  #rh-tp-grid .row.off { opacity: 0.32; }
+  #rh-tp-grid .cell { cursor: default; }
+  .rh-pat { display: grid; gap: 4px; padding: 8px 12px 12px; background: var(--canvas-bg); font-size: 13px; color: var(--text-dim); }
+  .rh-pat div { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; min-width: 0; }
+  .rh-pat b { min-width: 74px; }
+  .rh-pat code { font-size: 12px; overflow-wrap: anywhere; }
+  .rh-pop { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); padding: 12px; background: var(--canvas-bg); }
+  .rh-card { border: 2px solid var(--border); border-radius: 10px; padding: 8px; background: var(--bg-elev); display: grid; gap: 6px; }
+  .rh-card.sel { border-color: var(--gn-mel); box-shadow: 0 0 0 2px color-mix(in srgb, var(--gn-mel) 25%, transparent); }
+  .rh-card.cur { background: var(--accent-soft); }
+  .rh-card .mini { display: grid; gap: 2px; }
+  .rh-card .mini .r { display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 1px; }
+  .rh-card .mini i { display: block; height: 9px; border-radius: 2px; background: var(--surface-2); }
+  .rh-card .mini .r.k i.on { background: var(--gn-bass); } .rh-card .mini .r.s i.on { background: var(--gn-mel); } .rh-card .mini .r.h i.on { background: var(--gn-drum); }
+  .rh-card .act { display: flex; gap: 6px; align-items: center; justify-content: space-between; font: 600 12px var(--mono); color: var(--text-dim); }
+  .rh-card .act .btn { padding: 3px 10px; font-size: 13px; }
+  .rh-card .act .lk.on { background: var(--gn-mel); border-color: var(--gn-mel); color: #fff; }
+</style>
+<!-- Cloudflare Web Analytics -->
+<!-- End Cloudflare Web Analytics -->
+<link rel="stylesheet" href="../../shared/css/book-shell.css">
+<script defer src="../../shared/js/book-shell.js" data-book="generative"></script>
+</head>
+<body data-chapter="rhythm">
+<main class="chapter">
+  <header class="chapter-hero">
+    <div class="eyebrow">Chapter 03</div>
+    <h1>리듬과 그루브 생성</h1>
+    <p class="lead">배경음악에서 사람들이 가장 먼저 알아채는 것은 선율이 아니라 <b>리듬</b>입니다. 고개가 까딱이는지, 차분히 가라앉는지가 몇 초 만에 정해집니다. 그런데 리듬은 선율보다 생성하기 쉬우면서도 망치기 쉽습니다. 칸을 아무렇게나 채우면 금방 엉망이 되고, 한 패턴을 그대로 되풀이하면 금방 지칩니다. 이 장에서는 리듬 생성기의 다섯 가지 도구를 만듭니다. 장르마다 다른 <b>확률 그리드</b>, 타격을 가장 고르게 흩어 놓는 <b>유클리드 리듬</b>, 틀을 지키며 바꾸는 <b>변주와 필인</b>, 격자에서 일부러 어긋나는 <b>미세 타이밍</b>, 그리고 사람이 고른 리듬끼리 교배하는 <b>진화</b>입니다.</p>
+    <ul class="objectives">
+      <li>장르의 드럼 패턴을 칸마다 확률이 적힌 <b>그리드</b>로 읽고, 에너지 손잡이로 밀도를 바꾼다. 두 마디가 똑같을 확률을 계산한다.</li>
+      <li>유클리드 알고리즘으로 \(k\)번의 타격을 \(n\)칸에 가장 고르게 흩어 놓고, 길이가 다른 고리를 겹쳐 그 주기를 <b>최소공배수</b>로 구한다.</li>
+      <li>'틀은 그대로, 조금만 다르게' 원칙으로 마디마다 변주하고, 프레이즈 끝에 <b>필인</b>을 짓는다.</li>
+      <li><b>스윙</b> 비율과 악기별 밀고 당기기(ms)로 같은 패턴의 그루브를 바꾸고, 그 지연을 계산한다.</li>
+      <li>사람의 취향을 적합도로 삼는 <b>대화형 유전 알고리즘</b>으로 리듬을 교배·돌연변이시킨다.</li>
+    </ul>
+  </header>
+
+  <!-- =============================================================== 1 -->
+  <section id="grid">
+    <h2>그리드와 확률 템플릿</h2>
+    <p>드럼 머신은 한 마디를 16칸(16분음표)으로 나눈 격자 위에 악기마다 칠 칸을 표시합니다(<a href="../../fundamentals/chapters/sequencer.html">MusicBook 시퀀서 장</a>). <a href="chance.html">2장</a>의 확률 시퀀서처럼 칸마다 켜짐·꺼짐 대신 <b>칠 확률</b>을 적으면, 그 표가 곧 장르의 '문법'이 됩니다. 이 책의 엔진은 장르마다 이런 표(<code>GN.DRUMS</code>)를 하나씩 가지고 있습니다. 표를 들여다보면 확률이 두 부류로 나뉩니다.</p>
+    <ul>
+      <li><b>뼈대</b> — 확률 1인 칸. 로파이의 1박 킥과 2·4박 스네어, 하우스의 네 박 킥처럼, 빠지면 장르가 무너지는 자리입니다.</li>
+      <li><b>살</b> — 0.1–0.85 사이의 칸. 엇박의 킥, 고스트 노트, 16분음 하이햇처럼 마디마다 있었다 없었다 하며 '살아 있는 반복'을 만드는 자리입니다.</li>
+    </ul>
+    <figure class="diagram rh-wide">
+      <svg viewBox="0 0 800 170" role="img" aria-label="로파이 드럼의 확률 그리드">
+        <g class="t" font-size="12"><text x="20" y="45">킥</text><text x="20" y="81">스네어</text><text x="20" y="117">하이햇</text></g>
+        <g transform="translate(100,26)">
+          <g fill="var(--accent)">
+            <rect x="0" y="0" width="38" height="28" rx="5"/><rect x="294" y="0" width="38" height="28" rx="5" opacity=".3"/><rect x="336" y="0" width="38" height="28" rx="5" opacity=".25"/><rect x="420" y="0" width="38" height="28" rx="5" opacity=".85"/><rect x="588" y="0" width="38" height="28" rx="5" opacity=".14"/>
+            <rect x="168" y="36" width="38" height="28" rx="5"/><rect x="504" y="36" width="38" height="28" rx="5"/><rect x="630" y="36" width="38" height="28" rx="5" opacity=".14"/>
+            <rect x="0" y="72" width="38" height="28" rx="5" opacity=".95"/><rect x="84" y="72" width="38" height="28" rx="5" opacity=".8"/><rect x="168" y="72" width="38" height="28" rx="5" opacity=".95"/><rect x="252" y="72" width="38" height="28" rx="5" opacity=".8"/>
+            <rect x="336" y="72" width="38" height="28" rx="5" opacity=".95"/><rect x="420" y="72" width="38" height="28" rx="5" opacity=".8"/><rect x="504" y="72" width="38" height="28" rx="5" opacity=".95"/><rect x="588" y="72" width="38" height="28" rx="5" opacity=".8"/><rect x="630" y="72" width="38" height="28" rx="5" opacity=".35"/>
+          </g>
+          <g fill="none" stroke="var(--border)"><rect x="42" y="0" width="38" height="28" rx="5"/><rect x="84" y="0" width="38" height="28" rx="5"/><rect x="126" y="0" width="38" height="28" rx="5"/><rect x="168" y="0" width="38" height="28" rx="5"/><rect x="210" y="0" width="38" height="28" rx="5"/><rect x="252" y="0" width="38" height="28" rx="5"/><rect x="378" y="0" width="38" height="28" rx="5"/><rect x="462" y="0" width="38" height="28" rx="5"/><rect x="504" y="0" width="38" height="28" rx="5"/><rect x="546" y="0" width="38" height="28" rx="5"/><rect x="630" y="0" width="38" height="28" rx="5"/></g>
+          <g class="t-mono" font-size="10" text-anchor="middle"><text x="313" y="18">.3</text><text x="355" y="18">.25</text><text x="439" y="18" style="fill:var(--on-accent)">.85</text><text x="607" y="18">.12</text><text x="649" y="54">.12</text><text x="649" y="90">.35</text></g>
+          <path d="M0 112 H 668" class="s-axis"/>
+          <g class="t-mono" font-size="11" text-anchor="middle"><text x="19" y="128">1</text><text x="187" y="128">2</text><text x="355" y="128">3</text><text x="523" y="128">4</text></g>
+        </g>
+        <text x="780" y="45" text-anchor="end" class="t-dim">뼈대 1 + 살</text><text x="780" y="81" text-anchor="end" class="t-dim">2·4박 = 1</text><text x="780" y="117" text-anchor="end" class="t-dim">8분 0.8–0.95</text>
+      </svg>
+      <figcaption><b>그림 3-1.</b> 로파이 붐뱁 그리드(<code>GN.DRUMS.lofi</code>)의 킥·스네어·하이햇. 진할수록 칠 확률이 크고, 숫자가 없는 칸은 확률 1입니다. 맨 아래 숫자는 박.</figcaption>
+    </figure>
+    <p>배경음악의 '에너지'를 바꾸는 가장 쉬운 방법은 살의 확률을 한꺼번에 키우거나 줄이는 것입니다. 엔진은 뼈대는 그대로 두고 나머지 칸만 에너지 \(E\)에 비례해 바꿉니다. 그리고 특정 악기는 에너지가 일정 값(\(E_{\min}\)) 아래면 아예 쉬게 합니다(예: 로파이의 셰이커는 0.72부터).</p>
+    <div class="formula">
+      $$p_i' = \begin{cases} 1 & p_i = 1 \\ \min\big(1,\ p_i\,(0.3 + 1.25E)\big) & \text{그 밖} \end{cases} \qquad P(\text{두 마디가 같음}) = \prod_i \big(p_i'^2 + (1-p_i')^2\big)$$
+      <div class="where">독립적으로 지은 두 마디가 칸 \(i\)에서 같으려면 둘 다 치거나(\(p^2\)) 둘 다 쉬어야(\((1-p)^2\)) 합니다. 확률 0·1인 칸은 늘 같고, 0.5인 칸은 반반입니다. 0.5인 칸이 20개면 두 마디가 똑같을 확률은 \(2^{-20}\), 약 100만 분의 1입니다.</div>
+    </div>
+
+    <div class="sim" id="sim-rh-template">
+      <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>장르의 확률 그리드</h3></div>
+      <div class="sim-body">
+        <div class="sim-view"><div class="steps-grid gn-steps" id="rh-tp-grid" aria-label="드럼 확률 그리드"></div></div>
+      </div>
+      <div class="sim-controls" style="padding:12px 16px">
+        <div class="ctrl" style="grid-column:1/-1"><span>장르 그리드</span><div class="seg" id="rh-tp-style"><button data-value="lofi" class="on">로파이</button><button data-value="house">하우스</button><button data-value="synthwave">신스웨이브</button><button data-value="chip">칩튠</button><button data-value="bossa">보사노바</button><button data-value="halftime">하프타임</button></div></div>
+        <label class="ctrl"><span>에너지 E <output id="rh-tp-e-out"></output></span><input type="range" id="rh-tp-e" min="0" max="1" step="0.05" value="0.6"></label>
+        <label class="check"><input type="checkbox" id="rh-tp-bed" checked> 베이스·화음 깔기</label>
+        <div class="btn-row"><button class="btn primary" id="rh-tp-play">▶ 재생</button><button class="btn" id="rh-tp-dice">🎲 시드 바꾸기</button></div>
+      </div>
+      <div class="sim-readout">
+        <div class="stat"><span class="k">기대 타격 수 / 마디</span><span class="v" id="rh-tp-e1">—</span></div>
+        <div class="stat"><span class="k">이번 마디 실제</span><span class="v" id="rh-tp-n">—</span></div>
+        <div class="stat"><span class="k">두 마디가 같을 확률</span><span class="v" id="rh-tp-same">—</span></div>
+        <div class="stat"><span class="k">마디의 엔트로피</span><span class="v" id="rh-tp-h">—</span></div>
+      </div>
+      <div class="sim-note">칸의 진하기와 숫자(%)는 지금 에너지에서의 확률입니다. 숫자가 없는 진한 칸은 확률 1(뼈대), 흐린 줄은 에너지가 모자라 쉬는 악기입니다. 재생하면 그 마디에 실제로 친 칸에 테두리가 생깁니다 · 장르를 바꾸면 템포·스윙·드럼 키트도 그 장르의 것으로 바뀝니다(다음 마디부터). 모델: GN.drumBar. 세기는 칸별 세기 표 × (0.72 + 0.32E) × 약간의 무작위.</div>
+    </div>
+    <div class="callout tip">
+      <p><b>들어 보기 · 에너지를 천천히.</b> 에너지를 0에서 1까지 천천히 올리며 같은 장르를 들어 보세요. 낮을 때는 뼈대만 남아 앙상하고, 0.5 근처에서 그 장르다운 '살'이 붙고, 1에 가까우면 고스트 노트가 넘쳐 바빠집니다. 수치 칸의 '두 마디가 같을 확률'도 함께 보세요. 에너지가 중간일 때 변화(엔트로피)가 가장 큽니다. 확률이 0.5에 가까운 칸이 가장 많기 때문입니다.</p>
+    </div>
+  </section>
+
+  <!-- =============================================================== 2 -->
+  <section id="euclid">
+    <h2>유클리드 리듬 겹치기</h2>
+    <p>16칸에 타격 3번을 '가장 고르게' 놓으려면 어떻게 할까요? 16은 3으로 나누어떨어지지 않으므로 간격이 5·5·6처럼 조금씩 달라질 수밖에 없습니다. 2005년 고드프리 투생은 이 문제를 푸는 절차가 두 수의 최대공약수를 구하는 <b>유클리드 호제법</b>과 같은 모양이며, 그렇게 얻은 패턴이 세계 여러 전통 음악의 리듬과 놀랍도록 일치한다는 것을 보였습니다. 이 '가장 고르게 흩어 놓은 리듬'을 \(E(k, n)\), <b>유클리드 리듬</b><span class="en">(Euclidean rhythm)</span>이라 부릅니다. 같은 절차가 입자 가속기의 타이밍 신호를 고르게 배분하는 비요르클룬드 알고리즘으로도 알려져 있습니다.</p>
+    <div class="formula">
+      $$\text{칸 } i \text{에서 친다} \iff \Big\lfloor \tfrac{(i+1)k}{n} \Big\rfloor - \Big\lfloor \tfrac{ik}{n} \Big\rfloor = 1, \qquad T_{\text{주기}} = \operatorname{lcm}(n_1, n_2, \dots, n_m)$$
+      <div class="where">왼쪽은 화면에 직선을 그리는 브레젠험 방식으로 쓴 것이고, 비요르클룬드 알고리즘의 결과는 이것을 회전한 것과 같습니다. 길이가 \(n_1, n_2, \dots\)인 고리를 같은 빠르기로 겹치면, 모두 처음으로 함께 돌아오기까지 최소공배수만큼의 칸이 걸립니다.</div>
+    </div>
+    <figure class="diagram">
+      <svg viewBox="0 0 800 230" role="img" aria-label="유클리드 리듬 E(3,8)과 E(5,8)을 원 위에 그린 모습">
+        <g>
+          <circle cx="200" cy="110" r="70" fill="none" class="s-line"/>
+          <polygon points="200,40 249.5,159.5 130,110" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+          <g fill="var(--text-faint)"><circle cx="249.5" cy="60.5" r="4"/><circle cx="270" cy="110" r="4"/><circle cx="200" cy="180" r="4"/><circle cx="150.5" cy="159.5" r="4"/><circle cx="150.5" cy="60.5" r="4"/></g>
+          <g fill="var(--accent)"><circle cx="200" cy="40" r="8"/><circle cx="249.5" cy="159.5" r="8"/><circle cx="130" cy="110" r="8"/></g>
+          <text x="200" y="214" text-anchor="middle" class="t-mono">E(3,8) = x..x..x.</text>
+          <text x="200" y="114" text-anchor="middle" class="t-dim">트레실로</text>
+        </g>
+        <g>
+          <circle cx="600" cy="110" r="70" fill="none" class="s-line"/>
+          <polygon points="600,40 670,110 649.5,159.5 550.5,159.5 530,110" fill="var(--accent-2-soft)" stroke="var(--accent-2)" stroke-width="2"/>
+          <g fill="var(--text-faint)"><circle cx="649.5" cy="60.5" r="4"/><circle cx="600" cy="180" r="4"/><circle cx="550.5" cy="60.5" r="4"/></g>
+          <g fill="var(--accent-2)"><circle cx="600" cy="40" r="8"/><circle cx="670" cy="110" r="8"/><circle cx="649.5" cy="159.5" r="8"/><circle cx="550.5" cy="159.5" r="8"/><circle cx="530" cy="110" r="8"/></g>
+          <text x="600" y="214" text-anchor="middle" class="t-mono">E(5,8) = x.xx.xx.</text>
+          <text x="600" y="114" text-anchor="middle" class="t-dim">친키요</text>
+        </g>
+      </svg>
+      <figcaption><b>그림 3-2.</b> 여덟 칸 원 위의 유클리드 리듬. 시계 방향으로 돌며 위(12시)가 첫 칸입니다. 타격을 이은 다각형이 원 안에서 가장 '둥글게' 퍼지도록 놓인 것이 유클리드 리듬입니다. 트레실로(3+3+2)와 친키요는 쿠바 음악의 기본 리듬입니다.</figcaption>
+    </figure>
+    <p>유클리드 리듬의 진짜 재미는 <b>겹치기</b>에 있습니다. 길이가 다른 고리를 같은 빠르기로 겹치면 고리마다 다른 때에 처음으로 돌아오고, 그 어긋남이 끝없이 바뀌는 무늬를 만듭니다. 8칸·5칸·7칸·11칸 고리를 겹치면 모두 함께 처음으로 돌아오기까지 \(\operatorname{lcm}(8,5,7,11) = 3080\)칸, 104 BPM의 16분음표로 7분이 넘게 걸립니다. 같은 패턴이 되풀이되는데도 7분 동안 같은 순간이 한 번도 없습니다. 이 생각은 <a href="endless.html">10장</a>의 길이가 다른 테이프 루프로 이어집니다.</p>
+
+    <div class="sim" id="sim-rh-euclid">
+      <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>유클리드 고리 겹치기</h3></div>
+      <div class="sim-body side">
+        <div class="sim-view"><canvas id="rh-eu-cv"></canvas><div class="rh-pat" id="rh-eu-pat"></div></div>
+        <div class="sim-controls">
+          <div class="ctrl"><span>미리 만든 조합</span><div class="seg" id="rh-eu-pre"><button data-value="tresillo" class="on">트레실로</button><button data-value="cinquillo">친키요</button><button data-value="bell12">12칸 벨</button><button data-value="bossa">보사노바</button><button data-value="poly">어긋나는 고리</button></div></div>
+          <div class="ctrl"><span>고칠 고리</span><div class="seg" id="rh-eu-ring"><button data-value="0" class="on">1</button><button data-value="1">2</button><button data-value="2">3</button><button data-value="3">4</button></div></div>
+          <label class="ctrl"><span>악기</span><select id="rh-eu-inst"></select></label>
+          <label class="check"><input type="checkbox" id="rh-eu-on" checked> 이 고리 켜기</label>
+          <label class="ctrl"><span>타격 k <output id="rh-eu-k-out"></output></span><input type="range" id="rh-eu-k" min="0" max="8" step="1" value="3"></label>
+          <label class="ctrl"><span>칸 n <output id="rh-eu-n-out"></output></span><input type="range" id="rh-eu-n" min="2" max="16" step="1" value="8"></label>
+          <label class="ctrl"><span>회전 <output id="rh-eu-rot-out"></output></span><input type="range" id="rh-eu-rot" min="0" max="7" step="1" value="0"></label>
+          <label class="ctrl"><span>템포 <output id="rh-eu-bpm-out"></output></span><input type="range" id="rh-eu-bpm" min="70" max="140" step="1" value="104"></label>
+          <div class="btn-row"><button class="btn primary" id="rh-eu-play">▶ 재생</button></div>
+        </div>
+      </div>
+      <div class="sim-readout">
+        <div class="stat"><span class="k">모두 함께 돌아오는 주기</span><span class="v" id="rh-eu-lcm">—</span></div>
+        <div class="stat"><span class="k">마디로</span><span class="v" id="rh-eu-bars">—</span></div>
+        <div class="stat"><span class="k">시간으로</span><span class="v" id="rh-eu-time">—</span></div>
+      </div>
+      <div class="sim-note">원 하나가 고리 하나이고, 한 칸은 16분음표입니다. 굵은 점이 타격, 점을 이은 다각형이 그 리듬의 모양, 테두리 점이 지금 칸입니다. 고리마다 길이가 다르면 서로 다른 때에 처음으로 돌아옵니다 · 보사노바의 '클라베'(x..x..x...x..x..)는 E(5,16)을 6칸 회전한 것입니다. 회전은 패턴을 앞으로 당깁니다. '벨(음높이)'은 칠 때마다 C장조 5음을 차례로 냅니다.</div>
+    </div>
+  </section>
+
+  <!-- =============================================================== 3 -->
+  <section id="variation">
+    <h2>틀과 변주: 필인 짓기</h2>
+    <p>확률 그리드는 마디마다 다르지만, 그 다름이 너무 고르게 퍼져 있으면 오히려 '늘 비슷하게 어수선한' 소리가 됩니다. 사람 드러머는 반대로 합니다. 대부분의 마디는 <b>거의 똑같이</b> 치고, 정해진 자리에서만 <b>크게</b> 바꿉니다. 그 자리가 4마디·8마디 프레이즈의 끝이고, 거기서 치는 장식이 <b>필인</b><span class="en">(Fill-in)</span>입니다. 필인 뒤 다음 마디 첫 박에 크래시 심벌을 치면 "여기서 새 단락이 시작된다"는 신호가 됩니다.</p>
+    <p>생성기에서는 이렇게 나눕니다. 시드로 <b>기본 틀</b> 한 마디를 정해 두고, 마디마다 아주 낮은 확률로 몇 칸만 바꾸고(뼈대는 건드리지 않음), 프레이즈 마지막 마디의 끝 1–2박을 비워 필인으로 채웁니다. 경험칙으로 흔히 "같음 85%, 다름 15%"를 말하는데, 법칙은 아니지만 출발점으로 좋습니다.</p>
+    <figure class="diagram rh-wide">
+      <svg viewBox="0 0 800 170" role="img" aria-label="4마디 프레이즈에서 필인과 크래시의 자리">
+        <g>
+          <rect x="20" y="40" width="170" height="70" rx="8" class="f-surface"/><rect x="200" y="40" width="170" height="70" rx="8" class="f-surface"/><rect x="380" y="40" width="170" height="70" rx="8" class="f-surface"/><rect x="560" y="40" width="170" height="70" rx="8" class="f-surface"/>
+          <rect x="645" y="40" width="85" height="70" rx="8" fill="var(--gn-mel)" opacity=".25"/>
+        </g>
+        <g fill="var(--gn-drum)">
+          <rect x="30" y="58" width="12" height="12" rx="2"/><rect x="72" y="80" width="12" height="12" rx="2"/><rect x="114" y="58" width="12" height="12" rx="2"/><rect x="156" y="80" width="12" height="12" rx="2"/>
+          <rect x="210" y="58" width="12" height="12" rx="2"/><rect x="252" y="80" width="12" height="12" rx="2"/><rect x="294" y="58" width="12" height="12" rx="2"/><rect x="336" y="80" width="12" height="12" rx="2"/>
+          <rect x="390" y="58" width="12" height="12" rx="2"/><rect x="432" y="80" width="12" height="12" rx="2"/><rect x="474" y="58" width="12" height="12" rx="2"/><rect x="495" y="58" width="12" height="12" rx="2" fill="var(--accent-2)"/><rect x="516" y="80" width="12" height="12" rx="2"/>
+          <rect x="570" y="58" width="12" height="12" rx="2"/><rect x="612" y="80" width="12" height="12" rx="2"/>
+        </g>
+        <g fill="var(--gn-mel)"><rect x="652" y="86" width="9" height="9" rx="2" opacity=".45"/><rect x="666" y="84" width="9" height="11" rx="2" opacity=".6"/><rect x="680" y="81" width="9" height="14" rx="2" opacity=".75"/><rect x="694" y="78" width="9" height="17" rx="2" opacity=".88"/><rect x="708" y="74" width="9" height="21" rx="2"/></g>
+        <path d="M740 75 H 770" class="s-acc" fill="none"/><path d="M762 69 L 772 75 L 762 81" class="s-acc" fill="none"/>
+        <text x="776" y="62" class="t-acc" text-anchor="end">크래시!</text>
+        <g class="t-mono" font-size="12" text-anchor="middle"><text x="105" y="30">1마디 · 틀</text><text x="285" y="30">2마디 · 틀</text><text x="465" y="30">3마디 · 작은 변주</text><text x="645" y="30">4마디 · 필인</text></g>
+        <text x="400" y="140" text-anchor="middle" class="t-dim">대부분은 같게, 3마디의 청록 칸처럼 가끔 한 칸만 다르게, 4마디 끝에서 크게 바꾸고, 다음 1박에 크래시</text>
+      </svg>
+      <figcaption><b>그림 3-3.</b> 4마디 프레이즈의 리듬 설계. 변주는 '어디서' 하느냐가 '얼마나' 하느냐보다 중요합니다. 프레이즈 끝의 변화는 기대된 변화라서 산만하지 않고, 오히려 구조를 또렷하게 만듭니다.</figcaption>
+    </figure>
+
+    <div class="sim" id="sim-rh-fill">
+      <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>틀 · 변주 · 필인</h3></div>
+      <div class="sim-body side">
+        <div class="sim-view"><canvas id="rh-fl-cv"></canvas></div>
+        <div class="sim-controls">
+          <div class="ctrl"><span>기본 틀</span><div class="seg" id="rh-fl-style"><button data-value="lofi" class="on">로파이</button><button data-value="synthwave">신스웨이브</button><button data-value="house">하우스</button><button data-value="chip">칩튠</button></div></div>
+          <div class="ctrl"><span>필인 종류</span><div class="seg" id="rh-fl-type"><button data-value="snare" class="on">스네어 롤</button><button data-value="toms">탐 내려가기</button><button data-value="chip">칩 잡음</button></div></div>
+          <div class="ctrl"><span>필인 길이</span><div class="seg" id="rh-fl-len"><button data-value="0.5">½박</button><button data-value="1" class="on">1박</button><button data-value="2">2박</button></div></div>
+          <label class="ctrl"><span>마디마다 바뀌는 칸의 비율 <output id="rh-fl-v-out"></output></span><input type="range" id="rh-fl-v" min="0" max="0.5" step="0.01" value="0.06"></label>
+          <div class="btn-row"><button class="btn primary" id="rh-fl-play">▶ 재생</button><button class="btn" id="rh-fl-dice">🎲 새 틀</button></div>
+        </div>
+      </div>
+      <div class="sim-readout">
+        <div class="stat"><span class="k">프레이즈의 몇째 마디</span><span class="v" id="rh-fl-pos">—</span></div>
+        <div class="stat"><span class="k">기본 틀과 다른 칸</span><span class="v" id="rh-fl-diff">—</span></div>
+        <div class="stat"><span class="k">이번 마디 타격</span><span class="v" id="rh-fl-n">—</span></div>
+      </div>
+      <div class="sim-note">회색 테두리 칸이 기본 틀, 채운 칸이 이번 마디에 실제로 치는 칸입니다. 청록은 변주로 더한 칸, 빨간 점선은 변주로 뺀 칸, 자홍은 필인, 갈색은 크래시입니다. 오른쪽 위 네 칸이 프레이즈의 위치입니다 · 해 볼 것: 비율 0 → 매 마디 똑같다가 4마디째만 필인. 0.3 이상 → 틀이 흐려져 어수선해짐. 뼈대(확률 1인 칸)는 변주에서 빼지 않습니다. 모델: 기본 틀은 GN.drumBar 한 마디(시드 고정), 필인은 GN.drumBar의 fill 사건.</div>
+    </div>
+  </section>
+
+  <!-- =============================================================== 4 -->
+  <section id="feel">
+    <h2>미세 타이밍과 그루브</h2>
+    <p>같은 칸에 같은 악기를 쳐도 느낌이 전혀 다른 연주가 있습니다. 차이는 칸 '사이'에 있습니다. 가장 대표적인 것이 <b>스윙</b><span class="en">(Swing)</span>입니다. 둘씩 짝을 이루는 칸에서 앞 칸을 길게, 뒤 칸을 짧게 칩니다. 짝 안에서 앞 칸이 차지하는 비율을 \(s\)라 하면, \(s = 0.5\)는 곧은 박, \(s \approx 0.667\)은 셋잇단음표처럼 '쿵–짝'하는 박입니다. 로파이·힙합은 16분음표에 55–62%쯤의 약한 스윙을 거는 일이 많습니다.</p>
+    <div class="formula">
+      $$\delta = (2s - 1)\,\Delta_{16}, \qquad \Delta_{16} = \frac{60}{4 \cdot \text{BPM}}\ \text{초}$$
+      <div class="where">\(\delta\)는 짝의 뒤 칸(엇박 16분음표)이 늦어지는 시간입니다. 90 BPM에서 \(\Delta_{16} \approx 167\) ms이므로 \(s = 0.6\)이면 약 33 ms, \(s = 0.667\)이면 약 56 ms 늦습니다.</div>
+    </div>
+    <figure class="diagram">
+      <svg viewBox="0 0 800 180" role="img" aria-label="곧은 16분음표와 스윙한 16분음표의 위치 비교">
+        <text x="20" y="52" class="t">곧은 박 s = 0.5</text><text x="20" y="122" class="t">스윙 s = 0.62</text>
+        <line x1="160" y1="60" x2="760" y2="60" class="s-axis"/><line x1="160" y1="130" x2="760" y2="130" class="s-axis"/>
+        <g fill="var(--gn-drum)"><circle cx="160" cy="60" r="8"/><circle cx="310" cy="60" r="6"/><circle cx="460" cy="60" r="8"/><circle cx="610" cy="60" r="6"/></g>
+        <g fill="var(--gn-mel)"><circle cx="160" cy="130" r="8"/><circle cx="346" cy="130" r="6"/><circle cx="460" cy="130" r="8"/><circle cx="646" cy="130" r="6"/></g>
+        <g stroke="var(--text-faint)" stroke-dasharray="3 3"><line x1="310" y1="72" x2="310" y2="142"/><line x1="610" y1="72" x2="610" y2="142"/></g>
+        <path d="M310 154 H 346" class="s-acc" fill="none"/><text x="328" y="172" text-anchor="middle" class="t-acc">δ</text>
+        <path d="M610 154 H 646" class="s-acc" fill="none"/><text x="628" y="172" text-anchor="middle" class="t-acc">δ</text>
+        <g class="t-mono" font-size="11" text-anchor="middle"><text x="160" y="36">1</text><text x="310" y="36">e</text><text x="460" y="36">&amp;</text><text x="610" y="36">a</text></g>
+        <text x="760" y="36" text-anchor="end" class="t-dim">한 박 = 16분음표 넷</text>
+      </svg>
+      <figcaption><b>그림 3-4.</b> 한 박 안의 16분음표 넷(1 e &amp; a). 스윙은 짝수 번째(e, a)만 δ만큼 늦춥니다. 정박(1, &amp;)은 그대로입니다.</figcaption>
+    </figure>
+    <p>스윙은 '모든 엇박을 같은 양만큼' 미는 규칙이지만, 실제 그루브는 <b>악기마다 다르게</b> 밉니다. 스네어를 격자보다 10–30 ms 늦게 치면 느긋하게 뒤로 기대는 '레이드백'이 되고, 하이햇을 살짝 앞에 두면 몸이 앞으로 쏠리는 느낌이 납니다. 힙합 프로듀서들은 박자 보정(퀀타이즈)을 일부러 끄고 손으로 친 어긋남을 살리거나, 악기마다 다른 양만큼 밀어 '취한 듯한' 그루브를 만들기도 합니다. 생성기에서는 이 어긋남을 <b>악기별 오프셋</b>으로 정해 두면 됩니다. 무작위가 아니라 일정하게 밀린다는 점이 <a href="chance.html#human">2장의 휴머나이즈</a>와 다릅니다.</p>
+
+    <div class="sim" id="sim-rh-feel">
+      <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>스윙과 밀고 당기기</h3></div>
+      <div class="sim-body side">
+        <div class="sim-view"><canvas id="rh-fe-cv"></canvas></div>
+        <div class="sim-controls">
+          <div class="ctrl"><span>미리 만든 느낌</span><div class="seg" id="rh-fe-pre"><button data-value="machine" class="on">기계</button><button data-value="swing">스윙</button><button data-value="laid">레이드백</button><button data-value="push">앞당김</button></div></div>
+          <label class="ctrl"><span>16분음 스윙 s <output id="rh-fe-sw-out"></output></span><input type="range" id="rh-fe-sw" min="0.5" max="0.72" step="0.01" value="0.5"></label>
+          <label class="ctrl"><span>킥 <output id="rh-fe-k-out"></output></span><input type="range" id="rh-fe-k" min="-30" max="40" step="1" value="0"></label>
+          <label class="ctrl"><span>스네어 <output id="rh-fe-s-out"></output></span><input type="range" id="rh-fe-s" min="-30" max="40" step="1" value="0"></label>
+          <label class="ctrl"><span>하이햇 <output id="rh-fe-h-out"></output></span><input type="range" id="rh-fe-h" min="-30" max="40" step="1" value="0"></label>
+          <div class="btn-row"><button class="btn primary" id="rh-fe-play">▶ 재생</button></div>
+        </div>
+      </div>
+      <div class="sim-readout">
+        <div class="stat"><span class="k">짝 안의 길이 비</span><span class="v" id="rh-fe-ratio">—</span></div>
+        <div class="stat"><span class="k">엇박 16분음 지연 δ</span><span class="v" id="rh-fe-d">—</span></div>
+        <div class="stat"><span class="k">스네어</span><span class="v" id="rh-fe-sn">—</span></div>
+      </div>
+      <div class="sim-note">그림은 한 마디 안에서 격자(회색 눈금)와 실제로 친 자리(점)입니다. 오른쪽 숫자가 양수면 늦게, 음수면 일찍 칩니다 · 90 BPM, 2마디 패턴(킥·스네어·16분 하이햇·베이스·건반). 스윙은 16분음표 짝에, 오프셋은 그 위에 악기마다 더합니다. 해 볼 것: 스윙 0.5에서 스네어만 +25 ms → 같은 패턴이 느긋해집니다. 하이햇 −20 ms·킥 −10 ms → 서두르는 느낌.</div>
+    </div>
+  </section>
+
+  <!-- =============================================================== 5 -->
+  <section id="evolve">
+    <h2>고르고 교배하기: 리듬의 진화</h2>
+    <p>규칙을 말로 적기 어려운 '좋은 리듬'은 어떻게 만들까요? 한 가지 방법은 규칙 대신 <b>사람의 취향</b>을 쓰는 것입니다. <b>유전 알고리즘</b><span class="en">(Genetic algorithm)</span>은 후보 여러 개(개체군)를 두고, 좋은 것을 고르고(선택), 둘을 섞고(교배), 가끔 무작위로 바꾸는(돌연변이) 일을 세대마다 되풀이합니다. 무엇이 '좋은지'를 숫자 공식 대신 사람이 듣고 고르면 <b>대화형 유전 알고리즘</b>이 됩니다. 1990년대 초 존 바일스의 GenJam은 사람의 평가를 적합도로 삼아 재즈 즉흥 프레이즈를 진화시킨 대표적인 예입니다.</p>
+    <div class="formula">
+      $$c_j = \begin{cases} a_j & j \lt \kappa \\ b_j & j \ge \kappa \end{cases} \qquad \text{그 뒤 칸마다 확률 } \mu \text{로 뒤집기}, \quad \mathbb{E}[\text{뒤집힌 칸}] = 48\mu$$
+      <div class="where">부모 \(a, b\)의 같은 줄을 자르는 자리 \(\kappa\)(1–15)에서 앞은 \(a\), 뒤는 \(b\)를 이어 붙입니다(한 점 교배). 이 시뮬레이터의 패턴은 킥·스네어·하이햇 3줄 × 16칸 = 48칸이므로, \(\mu = 0.05\)면 자식마다 평균 2.4칸이 바뀝니다.</div>
+    </div>
+    <figure class="diagram rh-wide">
+      <svg viewBox="0 0 800 190" role="img" aria-label="한 점 교배와 돌연변이 그림">
+        <g class="t" font-size="12"><text x="20" y="44">부모 A</text><text x="20" y="94">부모 B</text><text x="20" y="160">자식</text></g>
+        <g transform="translate(110,28)">
+          <g fill="var(--gn-bass)"><rect x="0" y="0" width="30" height="24" rx="4"/><rect x="105" y="0" width="30" height="24" rx="4"/><rect x="210" y="0" width="30" height="24" rx="4"/><rect x="280" y="0" width="30" height="24" rx="4"/><rect x="420" y="0" width="30" height="24" rx="4"/><rect x="525" y="0" width="30" height="24" rx="4"/></g>
+          <g fill="var(--gn-mel)"><rect x="0" y="50" width="30" height="24" rx="4"/><rect x="70" y="50" width="30" height="24" rx="4"/><rect x="245" y="50" width="30" height="24" rx="4"/><rect x="350" y="50" width="30" height="24" rx="4"/><rect x="455" y="50" width="30" height="24" rx="4"/><rect x="560" y="50" width="30" height="24" rx="4"/></g>
+          <line x1="206" y1="-8" x2="206" y2="84" stroke="var(--accent)" stroke-width="2" stroke-dasharray="5 4"/>
+          <text x="206" y="-12" text-anchor="middle" class="t-acc">자르는 자리 κ = 6</text>
+          <g fill="var(--gn-bass)"><rect x="0" y="116" width="30" height="24" rx="4"/><rect x="105" y="116" width="30" height="24" rx="4"/></g>
+          <g fill="var(--gn-mel)"><rect x="245" y="116" width="30" height="24" rx="4"/><rect x="350" y="116" width="30" height="24" rx="4"/><rect x="455" y="116" width="30" height="24" rx="4"/><rect x="560" y="116" width="30" height="24" rx="4"/></g>
+          <rect x="595" y="116" width="30" height="24" rx="4" fill="var(--accent-2)"/>
+          <text x="640" y="133" class="t-mono" font-size="11">← 돌연변이</text>
+          <g fill="none" stroke="var(--border)"><rect x="0" y="0" width="625" height="24" rx="4"/><rect x="0" y="50" width="625" height="24" rx="4"/><rect x="0" y="116" width="625" height="24" rx="4"/></g>
+        </g>
+      </svg>
+      <figcaption><b>그림 3-5.</b> 한 줄의 한 점 교배. 자식의 앞 여섯 칸은 부모 A에서, 나머지는 부모 B에서 오고, 낮은 확률로 한 칸이 뒤집힙니다. 실제로는 킥·스네어·하이햇 줄마다 자르는 자리를 따로 뽑습니다.</figcaption>
+    </figure>
+    <p>아래 개체군에는 무작위 패턴 여섯 개가 있습니다. 하나씩 들어 보고(▶) 마음에 드는 것에 ♥를 누른 뒤 '다음 세대'를 누르세요. 고른 패턴 가운데 첫째는 그대로 살아남고(엘리트 보존), 나머지 다섯은 고른 패턴끼리 교배해 태어납니다. 몇 세대만 지나도 여섯 패턴이 모두 '내 취향'으로 수렴하는 것이 들립니다.</p>
+
+    <div class="sim" id="sim-rh-evolve">
+      <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>리듬 진화실</h3></div>
+      <div class="sim-body">
+        <div class="sim-view"><div class="rh-pop" id="rh-ev-pop"></div></div>
+      </div>
+      <div class="sim-controls" style="padding:12px 16px">
+        <label class="ctrl"><span>돌연변이 확률 μ <output id="rh-ev-mu-out"></output></span><input type="range" id="rh-ev-mu" min="0" max="0.2" step="0.01" value="0.05"></label>
+        <div class="btn-row"><button class="btn primary" id="rh-ev-play">▶ 재생</button><button class="btn" id="rh-ev-next">🧬 다음 세대</button><button class="btn" id="rh-ev-reset">처음부터</button></div>
+      </div>
+      <div class="sim-msg" id="rh-ev-msg">패턴을 들어 보고(▶) 마음에 드는 것에 ♥를 누르세요. 하나 이상 고른 뒤 '다음 세대'.</div>
+      <div class="sim-readout">
+        <div class="stat"><span class="k">세대</span><span class="v" id="rh-ev-gen">—</span></div>
+        <div class="stat"><span class="k">고른 패턴</span><span class="v" id="rh-ev-sel">—</span></div>
+        <div class="stat"><span class="k">다양성(평균 해밍 거리)</span><span class="v" id="rh-ev-div">—</span></div>
+        <div class="stat"><span class="k">듣는 중</span><span class="v" id="rh-ev-cur">—</span></div>
+      </div>
+      <div class="sim-note">카드의 세 줄은 위에서부터 킥(파랑)·스네어(자홍)·하이햇(회색)입니다. 재생 중에 다른 카드의 ▶를 누르면 다음 마디부터 그 패턴으로 바뀝니다 · 다양성은 여섯 패턴 사이의 다른 칸 수 평균을 48칸에 대한 비율로 나타낸 것입니다. 세대가 지날수록 줄어드는 것이 수렴입니다. 사람이 일일이 들어야 하므로 한 세대에 여섯 개 이상은 힘듭니다(적합도 병목).</div>
+    </div>
+    <div class="callout deep">
+      <p><b>더 알아보기 · 적합도 병목.</b> 대화형 진화의 가장 큰 약점은 사람입니다. 컴퓨터는 1초에 수천 세대를 돌릴 수 있지만, 사람은 패턴 하나를 듣는 데 몇 초가 걸리고 금방 지칩니다. 바일스는 이것을 '적합도 병목'이라 불렀습니다. 그래서 실제 시스템은 사람의 선택을 흉내 내는 평가 모델을 따로 학습시키거나, 사람에게는 가끔만 묻습니다. 데이터로 '좋음'을 배운다는 생각은 3부의 AI 작곡(<a href="tokens.html">12장</a>)으로 이어집니다.</p>
+    </div>
+  </section>
+
+  <section class="keypoints" id="summary">
+    <h2>핵심 정리</h2>
+    <ol>
+      <li>장르의 드럼 패턴은 칸마다 칠 확률이 적힌 그리드다. 확률 1인 <b>뼈대</b>가 장르를 지키고, 0.1–0.85인 <b>살</b>이 마디마다 달라지는 변화를 만든다. 에너지로 살의 확률을 한꺼번에 바꾼다.</li>
+      <li>독립적으로 지은 두 마디가 같을 확률은 \(\prod_i (p_i^2 + (1-p_i)^2)\). 확률이 0.5에 가까운 칸이 많을수록 변화가 크다.</li>
+      <li>유클리드 리듬 \(E(k,n)\)은 \(k\)번의 타격을 \(n\)칸에 가장 고르게 흩어 놓은 것으로, 트레실로 \(E(3,8)\)·친키요 \(E(5,8)\)처럼 전통 리듬과 겹친다. 길이가 다른 고리를 겹치면 \(\operatorname{lcm}\)만큼 지나야 처음으로 돌아온다.</li>
+      <li>좋은 변주는 대부분 같게, 정해진 자리(프레이즈 끝)에서 크게 바꾼다. 필인과 다음 마디의 크래시가 단락을 알린다.</li>
+      <li>스윙은 엇박 16분음표를 \((2s-1)\Delta_{16}\)만큼 늦추고, 악기별 오프셋(레이드백 스네어 등)이 그루브의 개성을 만든다. 말로 적기 어려운 취향은 대화형 유전 알고리즘으로 고르고 교배해 찾을 수 있다.</li>
+    </ol>
+  </section>
+
+  <section class="quiz-sec" id="quiz">
+    <h2>확인 퀴즈</h2>
+    <div class="quiz">
+      <div class="quiz-q"><p>확률이 모두 0.5인 칸 16개로 된 줄에서, 독립적으로 지은 두 마디가 똑같을 확률은?</p><div class="opts">
+        <button class="opt">1/2</button><button class="opt">1/16</button><button class="opt" data-correct>1/65,536</button><button class="opt">0</button>
+      </div><div class="quiz-exp">칸마다 같을 확률은 \(0.5^2 + 0.5^2 = 0.5\). 16칸이면 \(0.5^{16} = 1/65{,}536\)이다.</div></div>
+      <div class="quiz-q"><p>유클리드 리듬 \(E(3,8)\)은?</p><div class="opts">
+        <button class="opt" data-correct>x..x..x.</button><button class="opt">x.x.x...</button><button class="opt">xxx.....</button><button class="opt">x..x.x..</button>
+      </div><div class="quiz-exp">8칸에 3번을 가장 고르게 놓으면 간격이 3·3·2가 된다. 쿠바 음악의 트레실로다.</div></div>
+      <div class="quiz-q"><p>16분음표 한 칸 빠르기가 같은 고리 셋(3칸·4칸·5칸)을 겹쳤다. 셋이 함께 처음으로 돌아오는 것은 몇 칸 뒤인가?</p><div class="opts">
+        <button class="opt">12칸</button><button class="opt">20칸</button><button class="opt" data-correct>60칸</button><button class="opt">5칸</button>
+      </div><div class="quiz-exp">\(\operatorname{lcm}(3,4,5) = 60\). 60칸은 16분음표로 3.75마디다.</div></div>
+      <div class="quiz-q"><p>90 BPM에서 16분음표 스윙 \(s = 0.667\)일 때 엇박 16분음표는 대략 얼마나 늦어지는가?</p><div class="opts">
+        <button class="opt">약 17 ms</button><button class="opt" data-correct>약 56 ms</button><button class="opt">약 111 ms</button><button class="opt">늦어지지 않는다</button>
+      </div><div class="quiz-exp">\(\Delta_{16} = 60/(4\cdot 90) \approx 0.1667\)초, \(\delta = (2\cdot 0.667 - 1)\times 0.1667 \approx 0.0556\)초 ≈ 56 ms. 짝 안의 길이 비가 2:1인 셋잇단 느낌이다.</div></div>
+      <div class="quiz-q"><p>대화형 유전 알고리즘의 '적합도'는 무엇이고, 가장 큰 약점은?</p><div class="opts">
+        <button class="opt">칸의 개수 · 계산이 느리다</button>
+        <button class="opt" data-correct>사람이 듣고 고른 선택 · 사람이 평가할 수 있는 양이 적다(적합도 병목)</button>
+        <button class="opt">무작위 수 · 재현할 수 없다</button>
+        <button class="opt">템포 · 박자가 바뀐다</button>
+      </div><div class="quiz-exp">사람의 취향을 적합도로 쓰므로 규칙을 말로 적지 않아도 되지만, 사람이 들을 수 있는 후보 수와 세대 수가 적다. 그래서 평가 모델을 학습시켜 사람을 돕게 하기도 한다.</div></div>
+    </div>
+  </section>
+</main>
+<script>
+/* ------------------------------------------------------------ 공통: 한 번에 재생기 하나만 */
+const RH = { cur: null, play(pl) { if (RH.cur && RH.cur !== pl && RH.cur.running) RH.cur.stop(); RH.cur = pl; } };
+const rhMono = () => getComputedStyle(document.body).getPropertyValue("--mono");
+const rhFont = () => getComputedStyle(document.body).getPropertyValue("--font");
+const DNAME = (k) => GN.DRUM_NAMES[k] || k;
+/** 고리(링) 패턴: 비요르클룬드 알고리즘 */
+function bjorklund(k, n) {
+  if (k <= 0) return Array(n).fill(0);
+  if (k >= n) return Array(n).fill(1);
+  let a = [...Array(k)].map(() => [1]), b = [...Array(n - k)].map(() => [0]);
+  while (b.length > 1) {
+    const m = Math.min(a.length, b.length), na = [];
+    for (let i = 0; i < m; i++) na.push(a[i].concat(b[i]));
+    const rest = a.length > m ? a.slice(m) : b.slice(m);
+    a = na; b = rest;
+  }
+  return a.concat(b).flat();
+}
+
+/* ------------------------------------------------------------ 1. 장르의 확률 그리드 */
+(function () {
+  const STY = { lofi: { bpm: 82, sw: 0.6 }, house: { bpm: 122, sw: 0.53 }, synthwave: { bpm: 104, sw: 0.5 }, chip: { bpm: 140, sw: 0.5 }, bossa: { bpm: 118, sw: 0.5 }, halftime: { bpm: 140, sw: 0.5 } };
+  const K = GN.key(9, "minor"), BED = GN.progChords(["i", "VI", "III", "VII"], K), KL = GN.key(0, "major"), BEDL = GN.progChords("lofi", KL);
+  let style = "lofi", E = 0.6, seed = 8, nowStep = -1;
+  const el = document.getElementById("rh-tp-grid"), bed = MB.check("rh-tp-bed", () => {});
+  const effP = (S, name, p) => (E < ((S.minE && S.minE[name]) || 0) ? 0 : p >= 0.999 ? 1 : MB.clamp(p * (0.3 + 1.25 * E), 0, 1));
+  function render() {
+    const S = GN.DRUMS[style];
+    el.innerHTML = Object.entries(S.rows).map(([name, row]) => {
+      const off = E < ((S.minE && S.minE[name]) || 0);
+      return `<div class="row${off ? " off" : ""}"><span class="lab">${DNAME(name)}</span><div class="cells" style="--n:16">${row.map((p, i) => {
+        const q = effP(S, name, p);
+        return `<span class="cell p${i % 4 === 0 ? " beat" : ""}" data-k="${name}" data-i="${i}" style="--p:${q.toFixed(3)}" data-p="${q > 0 && q < 0.995 ? Math.round(q * 100) : ""}"></span>`;
+      }).join("")}</div></div>`;
+    }).join("");
+    nowStep = -1; stats();
+  }
+  function stats() {
+    const S = GN.DRUMS[style]; let ex = 0, same = 1, hb = 0;
+    const h = (p) => (p <= 0 || p >= 1 ? 0 : -p * Math.log2(p) - (1 - p) * Math.log2(1 - p));
+    Object.entries(S.rows).forEach(([name, row]) => row.forEach((p) => { const q = effP(S, name, p); ex += q; same *= q * q + (1 - q) * (1 - q); hb += h(q); }));
+    MB.stat("rh-tp-e1", ex.toFixed(1) + "번");
+    MB.stat("rh-tp-same", same >= 0.01 ? (same * 100).toFixed(1) + "%" : "약 " + Math.round(1 / same).toLocaleString("en-US") + "분의 1");
+    MB.stat("rh-tp-h", hb.toFixed(1) + " 비트");
+  }
+  function mark(evs) {
+    el.querySelectorAll(".cell.hit").forEach((c) => c.classList.remove("hit"));
+    evs.forEach((e) => { if (!e.drum) return; const c = el.querySelector(`.cell[data-k="${e.drum}"][data-i="${e.step}"]`); if (c) c.classList.add("hit"); });
+  }
+  function now(step) {
+    if (step === nowStep) return;
+    el.querySelectorAll(".cell.now").forEach((c) => c.classList.remove("now"));
+    if (step >= 0) el.querySelectorAll(`.cell[data-i="${step}"]`).forEach((c) => c.classList.add("now"));
+    nowStep = step;
+  }
+  const gen = (bar) => {
+    const S = GN.DRUMS[style], r = GN.rng(seed).fork("tp:" + style + ":" + bar);
+    const evs = GN.drumBar(style, r, { energy: E }).map((e) => Object.assign(e, { track: "drums", step: Math.round(e.t * 4) }));
+    if (bed()) {
+      if (style === "chip") {
+        const ch = GN.progChords("chip", KL)[bar % 4];
+        GN.bassBar("bounce", ch, ch, r, { oct: 3, energy: 0.7 }).forEach((n) => evs.push(Object.assign(n, { inst: "chipTri", track: "bass" })));
+        GN.compBar("chipArp", ch, GN.voice(ch, { range: [60, 76], style: "triad" }), r, { energy: 0.6 }).forEach((n) => evs.push(Object.assign(n, { inst: "pulse12", track: "keys" })));
+      } else if (style === "lofi" || style === "bossa") {
+        const ch = BEDL[bar % 4];
+        GN.compBar("lofi", ch, GN.voice(ch, { range: [53, 72] }), r, { energy: 0.6 }).forEach((n) => evs.push(Object.assign(n, { inst: "ep", track: "keys" })));
+        evs.push({ t: 0, d: 1.6, m: 36 + ch.root, vel: 0.6, inst: "sub", track: "bass" }, { t: 2.5, d: 1.2, m: 36 + ch.root, vel: 0.5, inst: "sub", track: "bass" });
+      } else {
+        const ch = BED[bar % 4];
+        GN.voice(ch, { range: [52, 71] }).forEach((m) => evs.push({ t: 0, d: 3.9, m, vel: 0.5, inst: "warmPad", track: "keys" }));
+        GN.bassBar(style === "house" ? "offbeat" : style === "synthwave" ? "octave" : "lofi", ch, BED[(bar + 1) % 4], r, { oct: 2, energy: 0.7 }).forEach((n) => evs.push(Object.assign(n, { inst: "synthBass", track: "bass" })));
+      }
+    }
+    return evs;
+  };
+  const pl = GN.player({ bpm: () => STY[style].bpm, beatsPerBar: 4, swing: () => STY[style].sw, swingUnit: 0.25, generate: gen,
+    bus: () => { const b = GN.bus({ reverb: { time: 1.4, mix: 0.14 }, gain: 0.9 }); b.track("drums", { gain: 0.55, rev: 0.05 }); b.track("keys", { gain: 0.5, rev: 0.3 }); b.track("bass", { gain: 0.5, rev: 0 }); return b; },
+    onBar: (bar, evs) => { mark(evs); MB.stat("rh-tp-n", evs.filter((e) => e.drum).length + "번"); },
+    onFrame: (p) => now(Math.floor(p.beat * 4)),
+    onStart: () => GN.btn("#rh-tp-play", true), onStop: () => { GN.btn("#rh-tp-play", false); now(-1); mark([]); MB.stat("rh-tp-n", "—"); } });
+  MB.seg("rh-tp-style", (v) => { style = v; render(); });
+  MB.range("rh-tp-e", (v) => v.toFixed(2), (v) => { E = v; render(); });
+  document.getElementById("rh-tp-dice").addEventListener("click", () => { seed = GN.newSeed(); });
+  document.getElementById("rh-tp-play").addEventListener("click", () => { MB.ctx(); RH.play(pl); pl.toggle(); });
+  render();
+})();
+
+/* ------------------------------------------------------------ 2. 유클리드 고리 겹치기 */
+(function () {
+  const INSTS = [["kick", "킥"], ["snare", "스네어"], ["clap", "클랩"], ["hat", "하이햇"], ["openhat", "오픈 햇"], ["rim", "림"], ["cowbell", "카우벨"], ["shaker", "셰이커"], ["tomL", "로우 탐"], ["tomH", "하이 탐"], ["bell", "벨(음높이)"]];
+  const ARP = [72, 74, 76, 79, 81];
+  const R = (inst, k, n, rot, on = true) => ({ inst, k, n, rot, on });
+  const PRE = {
+    tresillo: [R("kick", 3, 8, 0), R("snare", 2, 16, 4), R("hat", 8, 16, 0), R("bell", 5, 16, 2, false)],
+    cinquillo: [R("rim", 5, 8, 0), R("kick", 2, 8, 0), R("shaker", 16, 16, 0), R("bell", 3, 8, 1)],
+    bell12: [R("cowbell", 7, 12, 0), R("kick", 4, 12, 0), R("shaker", 12, 12, 0), R("tomL", 3, 12, 2)],
+    bossa: [R("rim", 5, 16, 6), R("kick", 4, 16, 0), R("shaker", 16, 16, 0), R("bell", 3, 16, 0, false)],
+    poly: [R("kick", 3, 8, 0), R("snare", 2, 5, 1), R("hat", 5, 7, 0), R("bell", 3, 11, 0)],
+  };
+  let rings = PRE.tresillo.map((x) => Object.assign({}, x)), sel = 0, bpm = 104, g = -1;
+  const COLORS = () => [GN.color("bass"), GN.color("melody"), GN.color("drums"), GN.color("arp")];
+  const pat = (rg) => { const base = bjorklund(rg.k, rg.n); return base.map((_, i) => base[(i + rg.rot) % rg.n]); };
+  const gcd = (a, b) => (b ? gcd(b, a % b) : a), lcm = (a, b) => (a / gcd(a, b)) * b;
+  const instSel = document.getElementById("rh-eu-inst");
+  instSel.innerHTML = INSTS.map(([k, n]) => `<option value="${k}">${n}</option>`).join("");
+  const kR = MB.range("rh-eu-k", null, (v) => { rings[sel].k = v; refresh(); });
+  const nR = MB.range("rh-eu-n", null, (v) => { const rg = rings[sel]; rg.n = v; rg.k = Math.min(rg.k, v); rg.rot = Math.min(rg.rot, v - 1); syncInputs(); refresh(); });
+  const rotR = MB.range("rh-eu-rot", null, (v) => { rings[sel].rot = v; refresh(); });
+  MB.range("rh-eu-bpm", (v) => v + " BPM", (v) => { bpm = v; refresh(); });
+  const onC = document.getElementById("rh-eu-on");
+  onC.addEventListener("change", () => { rings[sel].on = onC.checked; refresh(); });
+  instSel.addEventListener("change", () => { rings[sel].inst = instSel.value; refresh(); });
+  const ringSeg = MB.seg("rh-eu-ring", (v) => { sel = +v; syncInputs(); view.redraw(); });
+  MB.seg("rh-eu-pre", (v) => { rings = PRE[v].map((x) => Object.assign({}, x)); syncInputs(); refresh(); });
+  function syncInputs() {
+    const rg = rings[sel];
+    document.getElementById("rh-eu-k").max = rg.n; document.getElementById("rh-eu-rot").max = Math.max(0, rg.n - 1);
+    nR.set(rg.n, false); kR.set(rg.k, false); rotR.set(rg.rot, false);
+    instSel.value = rg.inst; onC.checked = rg.on;
+  }
+  const view = MB.canvas("#rh-eu-cv", (ctx, w, h) => {
+    const P = MB.palette(), C = COLORS(), cx = w / 2, cy = h / 2, Rr = Math.min(w, h) / 2 - 16;
+    rings.forEach((rg, j) => {
+      const r = Rr * (1 - 0.22 * j), p = pat(rg), col = C[j], cur = g >= 0 ? g % rg.n : -1;
+      ctx.globalAlpha = rg.on ? 1 : 0.25;
+      ctx.strokeStyle = j === sel ? P.text : P.grid; ctx.lineWidth = j === sel ? 1.6 : 1;
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+      const pos = (i) => { const a = -Math.PI / 2 + (2 * Math.PI * i) / rg.n; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; };
+      const on = p.map((v, i) => (v ? i : -1)).filter((i) => i >= 0);
+      if (on.length > 1) { ctx.beginPath(); on.forEach((i, q) => { const [x, y] = pos(i); q ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.closePath(); ctx.fillStyle = col; ctx.globalAlpha *= 0.12; ctx.fill(); ctx.globalAlpha = rg.on ? 0.55 : 0.2; ctx.strokeStyle = col; ctx.lineWidth = 1.4; ctx.stroke(); ctx.globalAlpha = rg.on ? 1 : 0.25; }
+      for (let i = 0; i < rg.n; i++) {
+        const [x, y] = pos(i);
+        ctx.fillStyle = p[i] ? col : P.faint; ctx.beginPath(); ctx.arc(x, y, p[i] ? 6 : 2.6, 0, Math.PI * 2); ctx.fill();
+        if (i === cur && rg.on) { ctx.strokeStyle = P.accent; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(x, y, 9.5, 0, Math.PI * 2); ctx.stroke(); }
+      }
+      ctx.globalAlpha = 1;
+    });
+    const L = cycle();
+    ctx.fillStyle = P.text; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = "700 15px " + rhMono();
+    ctx.fillText(L ? L.toLocaleString("en-US") : "—", cx, cy - 7);
+    ctx.fillStyle = P.dim; ctx.font = "11px " + rhFont(); ctx.fillText("칸마다 함께 돌아옴", cx, cy + 11);
+  }, { aspect: 0.78, minHeight: 260, maxHeight: 400 });
+  function cycle() { const ns = rings.filter((r) => r.on && r.k > 0).map((r) => r.n); return ns.length ? ns.reduce(lcm, 1) : 0; }
+  function refresh() {
+    const C = COLORS();
+    document.getElementById("rh-eu-pat").innerHTML = rings.map((rg, j) => `<div style="${rg.on ? "" : "opacity:.45"}"><b style="color:${C[j]}">${j + 1} ${INSTS.find((x) => x[0] === rg.inst)[1]}</b><span>E(${rg.k},${rg.n})${rg.rot ? " 회전 " + rg.rot : ""}</span><code>${pat(rg).map((v) => (v ? "x" : ".")).join("")}</code></div>`).join("");
+    const L = cycle(), sec = (L * 60) / bpm / 4;
+    MB.stat("rh-eu-lcm", L ? L.toLocaleString("en-US") + "칸" : "—");
+    MB.stat("rh-eu-bars", L ? (L / 16).toLocaleString("en-US", { maximumFractionDigits: 2 }) + "마디" : "—");
+    MB.stat("rh-eu-time", L ? (sec >= 60 ? Math.floor(sec / 60) + "분 " + Math.round(sec % 60) + "초" : sec.toFixed(1) + "초") : "—");
+    view.redraw();
+  }
+  const gen = (bar) => {
+    const evs = [];
+    for (let i = 0; i < 16; i++) {
+      const gg = bar * 16 + i;
+      rings.forEach((rg, j) => {
+        if (!rg.on || !rg.k) return;
+        const p = pat(rg), s = gg % rg.n; if (!p[s]) return;
+        const first = s === p.indexOf(1);
+        if (rg.inst === "bell") { const idx = p.slice(0, s).filter(Boolean).length; evs.push({ t: i * 0.25, d: 0.5, m: ARP[idx % ARP.length], vel: 0.55, inst: "kalimba", track: "bell" }); }
+        else evs.push({ t: i * 0.25, drum: rg.inst, vel: first ? 0.78 : 0.62, kit: "std", track: "drums" });
+      });
+    }
+    return evs;
+  };
+  const pl = GN.player({ bpm: () => bpm, beatsPerBar: 4, generate: gen,
+    bus: () => { const b = GN.bus({ reverb: { time: 1.3, mix: 0.12 }, gain: 0.9 }); b.track("drums", { gain: 0.55, rev: 0.06 }); b.track("bell", { gain: 0.65, rev: 0.25 }); return b; },
+    onFrame: (p) => { const gg = p.bar * 16 + Math.floor(p.beat * 4); if (gg !== g) { g = gg; view.redraw(); } },
+    onStart: () => GN.btn("#rh-eu-play", true), onStop: () => { GN.btn("#rh-eu-play", false); g = -1; view.redraw(); } });
+  document.getElementById("rh-eu-play").addEventListener("click", () => { MB.ctx(); RH.play(pl); pl.toggle(); });
+  syncInputs(); refresh();
+})();
+
+/* ------------------------------------------------------------ 3. 틀 · 변주 · 필인 */
+(function () {
+  const STY = { lofi: { bpm: 82, sw: 0.6 }, synthwave: { bpm: 104, sw: 0.5 }, house: { bpm: 122, sw: 0.53 }, chip: { bpm: 140, sw: 0.5 } };
+  const MUTE = ["snare", "hat", "openhat", "rim", "clap", "shaker"], ORDER = ["kick", "snare", "clap", "rim", "hat", "openhat", "shaker", "tomH", "tomM", "tomL", "crash"];
+  const K = GN.key(0, "major"), BASS = GN.progChords(["I", "vi", "IV", "V"], K);
+  let style = "lofi", ftype = "snare", flen = 1, vari = 0.06, seed = 21, base = [], cur = null, shown = 0;
+  const key = (d, s) => d + ":" + s;
+  function makeBase() { base = GN.drumBar(style, GN.rng(seed).fork("base:" + style), { energy: 0.72 }).map((e) => ({ drum: e.drum, step: Math.round(e.t * 4), vel: e.vel })); }
+  function barOf(bar) {
+    const S = GN.DRUMS[style], r = GN.rng(seed).fork("v:" + style + ":" + bar);
+    const m = new Map(base.map((e) => [key(e.drum, e.step), Object.assign({}, e, { kind: "base" })]));
+    const backbone = new Set(); Object.entries(S.rows).forEach(([nm, row]) => row.forEach((p, i) => { if (p >= 0.999) backbone.add(key(nm, i)); }));
+    const removed = [];
+    Object.keys(S.rows).forEach((nm) => {
+      if (((S.minE && S.minE[nm]) || 0) > 0.72) return;
+      for (let i = 0; i < 16; i++) {
+        if (!r.chance(vari)) continue;
+        const k = key(nm, i);
+        if (m.has(k)) { if (!backbone.has(k)) { removed.push(m.get(k)); m.delete(k); } }
+        else m.set(k, { drum: nm, step: i, vel: 0.28 + 0.2 * r(), kind: "add" });
+      }
+    });
+    const fill = bar % 4 === 3;
+    if (fill) {
+      const from = 16 - Math.round(flen * 4);
+      [...m.keys()].forEach((k) => { const e = m.get(k); if (e.step >= from && MUTE.includes(e.drum)) m.delete(k); });
+      GN.drumBar(style, r.fork("fill"), { energy: 0.8, fill: true, fillBeats: flen, fillType: ftype }).filter((e) => e.fill).forEach((e) => { const st = Math.round(e.t * 4); m.set(key(e.drum, st), { drum: e.drum, step: st, vel: e.vel, kind: "fill" }); });
+    }
+    if (bar % 4 === 0 && bar > 0) m.set(key("crash", 0), { drum: "crash", step: 0, vel: 0.55, kind: "crash" });
+    const baseKeys = new Set(base.map((e) => key(e.drum, e.step)));
+    let changed = 0; m.forEach((e, k) => { if (!baseKeys.has(k)) changed++; }); baseKeys.forEach((k) => { if (!m.has(k)) changed++; });
+    return { bar, list: [...m.values()], removed: base.filter((e) => !m.has(key(e.drum, e.step))), changed, fill };
+  }
+  const view = MB.canvas("#rh-fl-cv", (ctx, w, h) => {
+    const P = MB.palette(); if (!cur) return;
+    const rows = ORDER.filter((d) => base.some((e) => e.drum === d) || cur.list.some((e) => e.drum === d));
+    const top = 40, lw = 58, cw = (w - lw - 10) / 16, rh = Math.min(26, (h - top - 12) / Math.max(1, rows.length));
+    ctx.font = "11px " + rhFont(); ctx.textBaseline = "middle";
+    // 프레이즈 위치
+    for (let k = 0; k < 4; k++) { const x = w - 10 - (4 - k) * 30, on = cur.bar % 4 === k; ctx.fillStyle = on ? (k === 3 ? GN.color("melody") : P.accent) : P.surface; ctx.fillRect(x, 6, 26, 20); ctx.fillStyle = on ? "#fff" : P.dim; ctx.textAlign = "center"; ctx.fillText(k === 3 ? "필" : String(k + 1), x + 13, 16); }
+    ctx.fillStyle = P.dim; ctx.textAlign = "left"; ctx.fillText((shown + 1) + "마디" + (cur.fill ? " · 필인" : ""), 6, 16);
+    rows.forEach((d, ri) => {
+      const y = top + ri * rh;
+      ctx.fillStyle = P.dim; ctx.textAlign = "left"; ctx.fillText(DNAME(d), 6, y + rh / 2);
+      for (let i = 0; i < 16; i++) {
+        const x = lw + i * cw, inBase = base.some((e) => e.drum === d && e.step === i), act = cur.list.find((e) => e.drum === d && e.step === i), rem = cur.removed.some((e) => e.drum === d && e.step === i);
+        ctx.fillStyle = i % 4 === 0 ? P.surface : P.bg; ctx.fillRect(x + 1, y + 2, cw - 2, rh - 4);
+        if (act) { ctx.fillStyle = act.kind === "add" ? P.accent2 : act.kind === "fill" ? GN.color("melody") : act.kind === "crash" ? GN.color("fx") : GN.color("drums"); ctx.globalAlpha = 0.35 + 0.65 * MB.clamp(act.vel, 0, 1); ctx.fillRect(x + 2, y + 3, cw - 4, rh - 6); ctx.globalAlpha = 1; }
+        if (inBase) { ctx.strokeStyle = P.dim; ctx.lineWidth = 1.2; ctx.setLineDash([]); ctx.strokeRect(x + 1.5, y + 2.5, cw - 3, rh - 5); }
+        if (rem) { ctx.strokeStyle = P.bad; ctx.lineWidth = 1.6; ctx.setLineDash([3, 2]); ctx.strokeRect(x + 1.5, y + 2.5, cw - 3, rh - 5); ctx.setLineDash([]); }
+      }
+    });
+  }, { aspect: 0.5, minHeight: 210, maxHeight: 300 });
+  function preview(bar) { shown = bar; cur = barOf(bar); view.redraw(); MB.stat("rh-fl-pos", (bar % 4 + 1) + " / 4" + (cur.fill ? " · 필인" : "")); MB.stat("rh-fl-diff", cur.changed + "칸"); MB.stat("rh-fl-n", cur.list.length + "번"); }
+  const gen = (bar) => {
+    const b = barOf(bar), evs = b.list.map((e) => ({ t: e.step * 0.25, drum: e.drum, vel: e.vel, kit: GN.DRUMS[style].kit, track: "drums" }));
+    const ch = BASS[bar % 4];
+    evs.push({ t: 0, d: 1.8, m: 36 + ch.root, vel: 0.6, inst: style === "chip" ? "chipTri" : "sub", track: "bass" }, { t: 2, d: 1.8, m: 36 + ch.root, vel: 0.5, inst: style === "chip" ? "chipTri" : "sub", track: "bass" });
+    evs.rec = b;
+    return evs;
+  };
+  const pl = GN.player({ bpm: () => STY[style].bpm, beatsPerBar: 4, swing: () => STY[style].sw, swingUnit: 0.25, generate: gen,
+    bus: () => { const b = GN.bus({ reverb: { time: 1.3, mix: 0.12 }, gain: 0.9 }); b.track("drums", { gain: 0.56, rev: 0.06 }); b.track("bass", { gain: 0.5, rev: 0 }); return b; },
+    onBar: (bar, evs) => { if (evs.rec) { shown = bar; cur = evs.rec; view.redraw(); MB.stat("rh-fl-pos", (bar % 4 + 1) + " / 4" + (cur.fill ? " · 필인" : "")); MB.stat("rh-fl-diff", cur.changed + "칸"); MB.stat("rh-fl-n", cur.list.length + "번"); } },
+    onStart: () => GN.btn("#rh-fl-play", true), onStop: () => { GN.btn("#rh-fl-play", false); preview(3); } });
+  MB.seg("rh-fl-style", (v) => { style = v; makeBase(); if (!pl.running) preview(3); });
+  MB.seg("rh-fl-type", (v) => { ftype = v; if (!pl.running) preview(3); });
+  MB.seg("rh-fl-len", (v) => { flen = +v; if (!pl.running) preview(3); });
+  MB.range("rh-fl-v", (v) => Math.round(v * 100) + "%", (v) => { vari = v; if (!pl.running) preview(shown); });
+  document.getElementById("rh-fl-dice").addEventListener("click", () => { seed = GN.newSeed(); makeBase(); if (!pl.running) preview(3); });
+  document.getElementById("rh-fl-play").addEventListener("click", () => { MB.ctx(); RH.play(pl); pl.toggle(); });
+  makeBase(); preview(3);
+})();
+
+/* ------------------------------------------------------------ 4. 스윙과 밀고 당기기 */
+(function () {
+  const PAT = { kick: [0, 7, 10], snare: [4, 12], hat: [...Array(16).keys()] }, BPM = 90, spb = 60 / BPM;
+  const K = GN.key(0, "major"), CH = GN.progChords(["Imaj7", "vi7", "IVmaj7", "V7"], K);
+  const PRE = { machine: [0.5, 0, 0, 0], swing: [0.62, 0, 0, 0], laid: [0.58, 0, 22, 6], push: [0.5, -10, -12, -18] };
+  let sw = 0.5, off = { kick: 0, snare: 0, hat: 0 };
+  const swR = MB.range("rh-fe-sw", (v) => v.toFixed(2), (v) => { sw = v; update(); });
+  const kR = MB.range("rh-fe-k", (v) => MB.signed(v, 0) + " ms", (v) => { off.kick = v; update(); });
+  const sR = MB.range("rh-fe-s", (v) => MB.signed(v, 0) + " ms", (v) => { off.snare = v; update(); });
+  const hR = MB.range("rh-fe-h", (v) => MB.signed(v, 0) + " ms", (v) => { off.hat = v; update(); });
+  MB.seg("rh-fe-pre", (v) => { const [s, k, sn, h] = PRE[v]; sw = s; off = { kick: k, snare: sn, hat: h }; swR.set(s, false); kR.set(k, false); sR.set(sn, false); hR.set(h, false); update(); });
+  const pos = (inst, step) => GN.swingTime(step * 0.25, sw, 0.25) + off[inst] / 1000 / spb;
+  const view = MB.canvas("#rh-fe-cv", (ctx, w, h) => {
+    const P = MB.palette(), lw = 64, rw = 62, x0 = lw, x1 = w - rw, X = (b) => x0 + (b / 4) * (x1 - x0), rows = ["kick", "snare", "hat"], rh = (h - 44) / 3;
+    ctx.font = "11px " + rhMono(); ctx.textBaseline = "middle";
+    for (let s = 0; s <= 16; s++) { ctx.strokeStyle = P.grid; ctx.lineWidth = s % 4 === 0 ? 1.4 : 0.6; ctx.beginPath(); ctx.moveTo(X(s / 4), 24); ctx.lineTo(X(s / 4), h - 10); ctx.stroke(); }
+    ctx.fillStyle = P.dim; ctx.textAlign = "center"; for (let b = 0; b < 4; b++) ctx.fillText(String(b + 1), X(b), 12);
+    rows.forEach((inst, ri) => {
+      const y = 30 + ri * rh + rh / 2, col = inst === "kick" ? GN.color("bass") : inst === "snare" ? GN.color("melody") : GN.color("drums");
+      ctx.fillStyle = P.text; ctx.textAlign = "left"; ctx.font = "12px " + rhFont(); ctx.fillText(DNAME(inst), 6, y);
+      ctx.font = "11px " + rhMono();
+      PAT[inst].forEach((s) => {
+        const nx = X(s * 0.25), ax = X(pos(inst, s));
+        ctx.strokeStyle = P.faint; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(nx, y - 9); ctx.lineTo(nx, y + 9); ctx.stroke();
+        if (Math.abs(ax - nx) > 0.5) { ctx.strokeStyle = col; ctx.globalAlpha = 0.5; ctx.beginPath(); ctx.moveTo(nx, y); ctx.lineTo(ax, y); ctx.stroke(); ctx.globalAlpha = 1; }
+        ctx.fillStyle = col; ctx.beginPath(); ctx.arc(ax, y, inst === "hat" ? (s % 2 ? 3.5 : 4.5) : 6, 0, Math.PI * 2); ctx.fill();
+      });
+      const ms = Math.round(off[inst]);
+      ctx.fillStyle = P.dim; ctx.textAlign = "right"; ctx.fillText(MB.signed(ms, 0) + "ms", w - 6, y);
+    });
+  }, { aspect: 0.36, minHeight: 180, maxHeight: 250 });
+  function update() {
+    const d = (2 * sw - 1) * (spb / 4) * 1000;
+    MB.stat("rh-fe-ratio", Math.round(sw * 100) + " : " + Math.round((1 - sw) * 100));
+    MB.stat("rh-fe-d", d.toFixed(0) + " ms");
+    MB.stat("rh-fe-sn", off.snare === 0 ? "격자 그대로" : Math.abs(off.snare) + " ms " + (off.snare > 0 ? "늦게" : "일찍"));
+    view.redraw();
+  }
+  const gen = (bar) => {
+    const evs = [], ch = CH[bar % 4];
+    PAT.kick.forEach((s) => evs.push({ t: pos("kick", s), drum: "kick", vel: s ? 0.66 : 0.8, kit: "std", track: "drums" }));
+    PAT.snare.forEach((s) => evs.push({ t: pos("snare", s), drum: "snare", vel: 0.68, kit: "std", track: "drums" }));
+    PAT.hat.forEach((s) => evs.push({ t: pos("hat", s), drum: "hat", vel: s % 4 === 0 ? 0.55 : s % 2 === 0 ? 0.42 : 0.28, kit: "std", track: "drums" }));
+    [0, 10].forEach((s) => evs.push({ t: pos("kick", s), d: s ? 1.2 : 1.6, m: 36 + ch.root, vel: 0.62, inst: "sub", track: "bass" }));
+    const V = GN.voice(ch, { range: [55, 72] });
+    [0, 11].forEach((s, j) => V.forEach((m) => evs.push({ t: GN.swingTime(s * 0.25, sw, 0.25), d: j ? 1 : 1.6, m, vel: j ? 0.42 : 0.52, inst: "ep", track: "keys" })));
+    evs.forEach((e) => { e.t = Math.max(0, e.t); });
+    return evs;
+  };
+  const pl = GN.player({ bpm: BPM, beatsPerBar: 4, generate: gen,
+    bus: () => { const b = GN.bus({ reverb: { time: 1.3, mix: 0.14 }, gain: 0.9 }); b.track("drums", { gain: 0.55, rev: 0.05 }); b.track("bass", { gain: 0.5, rev: 0 }); b.track("keys", { gain: 0.55, rev: 0.25 }); return b; },
+    onStart: () => GN.btn("#rh-fe-play", true), onStop: () => GN.btn("#rh-fe-play", false) });
+  document.getElementById("rh-fe-play").addEventListener("click", () => { MB.ctx(); RH.play(pl); pl.toggle(); });
+  update();
+})();
+
+/* ------------------------------------------------------------ 5. 리듬 진화실 */
+(function () {
+  const ROWS = ["kick", "snare", "hat"], DEN = { kick: 0.28, snare: 0.2, hat: 0.5 };
+  let seed = 44, gen = 1, pop = [], sel = new Set(), cur = 0, mu = 0.05;
+  const el = document.getElementById("rh-ev-pop"), msg = document.getElementById("rh-ev-msg");
+  const clone = (p) => ({ kick: p.kick.slice(), snare: p.snare.slice(), hat: p.hat.slice() });
+  function randPat(r) { const p = {}; ROWS.forEach((k) => { p[k] = [...Array(16)].map(() => (r.chance(DEN[k]) ? 1 : 0)); }); p.kick[0] = 1; return p; }
+  function init() { const r = GN.rng(seed).fork("init"); pop = [...Array(6)].map(() => randPat(r)); gen = 1; sel.clear(); cur = 0; render(); msg.textContent = "패턴을 들어 보고(▶) 마음에 드는 것에 ♥를 누르세요. 하나 이상 고른 뒤 '다음 세대'."; }
+  const ham = (a, b) => ROWS.reduce((s, k) => s + a[k].reduce((x, v, i) => x + (v !== b[k][i] ? 1 : 0), 0), 0);
+  function render() {
+    el.innerHTML = pop.map((p, i) => `<div class="rh-card${sel.has(i) ? " sel" : ""}${i === cur ? " cur" : ""}" data-i="${i}">
+      <div class="mini">${ROWS.map((k) => `<div class="r ${k[0]}">${p[k].map((v) => `<i class="${v ? "on" : ""}"></i>`).join("")}</div>`).join("")}</div>
+      <div class="act"><span>#${i + 1}</span><button class="btn pv" data-i="${i}" aria-label="${i + 1}번 패턴 듣기">▶</button><button class="btn lk${sel.has(i) ? " on" : ""}" data-i="${i}" aria-pressed="${sel.has(i)}" aria-label="${i + 1}번 패턴 고르기">♥</button></div></div>`).join("");
+    let d = 0, c = 0; for (let i = 0; i < pop.length; i++) for (let j = i + 1; j < pop.length; j++) { d += ham(pop[i], pop[j]); c++; }
+    MB.stat("rh-ev-gen", gen + "세대");
+    MB.stat("rh-ev-sel", sel.size + " / 6");
+    MB.stat("rh-ev-div", Math.round((d / c / 48) * 100) + "%");
+    MB.stat("rh-ev-cur", "#" + (cur + 1));
+  }
+  el.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-i]"); if (!b) return;
+    const i = +b.dataset.i;
+    if (b.classList.contains("pv")) { cur = i; render(); if (!pl.running) { MB.ctx(); RH.play(pl); pl.start(); } }
+    else { if (sel.has(i)) sel.delete(i); else sel.add(i); render(); }
+  });
+  function next() {
+    const parents = [...sel].sort((a, b) => a - b).map((i) => pop[i]);
+    if (!parents.length) { msg.textContent = "먼저 마음에 드는 패턴에 ♥를 하나 이상 눌러 주세요."; return; }
+    const r = GN.rng(seed).fork("gen:" + gen), kids = [clone(parents[0])];
+    while (kids.length < 6) {
+      const a = r.pick(parents), b = r.pick(parents), c = {};
+      ROWS.forEach((k) => { const cut = r.int(1, 15); c[k] = a[k].slice(0, cut).concat(b[k].slice(cut)).map((v) => (r.chance(mu) ? 1 - v : v)); });
+      kids.push(c);
+    }
+    pop = kids; gen++; sel.clear(); cur = 0; render();
+    msg.textContent = gen + "세대: 1번은 고른 패턴의 첫째를 그대로 남긴 것(엘리트), 2–6번은 고른 패턴끼리 교배하고 돌연변이한 자식입니다.";
+  }
+  const gen_ = (bar) => {
+    const p = pop[cur], evs = [];
+    for (let s = 0; s < 16; s++) {
+      if (p.kick[s]) evs.push({ t: s * 0.25, drum: "kick", vel: s === 0 ? 0.8 : 0.66, kit: "std", track: "drums" });
+      if (p.snare[s]) evs.push({ t: s * 0.25, drum: "snare", vel: s % 4 === 0 ? 0.7 : 0.52, kit: "std", track: "drums" });
+      if (p.hat[s]) evs.push({ t: s * 0.25, drum: "hat", vel: s % 2 ? 0.32 : 0.5, kit: "std", track: "drums" });
+    }
+    return evs;
+  };
+  const pl = GN.player({ bpm: 96, beatsPerBar: 4, generate: gen_,
+    bus: () => { const b = GN.bus({ reverb: { time: 1.2, mix: 0.1 }, gain: 0.9 }); b.track("drums", { gain: 0.6, rev: 0.05 }); return b; },
+    onStart: () => GN.btn("#rh-ev-play", true), onStop: () => GN.btn("#rh-ev-play", false) });
+  MB.range("rh-ev-mu", (v) => v.toFixed(2), (v) => { mu = v; });
+  document.getElementById("rh-ev-next").addEventListener("click", next);
+  document.getElementById("rh-ev-reset").addEventListener("click", () => { seed = GN.newSeed(); init(); });
+  document.getElementById("rh-ev-play").addEventListener("click", () => { MB.ctx(); RH.play(pl); pl.toggle(); });
+  init();
+})();
+</script>
+</body>
+</html>

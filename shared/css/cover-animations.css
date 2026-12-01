@@ -237,4 +237,10 @@
 .en-baton { animation: en-baton 2.4s ease-in-out infinite; }
 @keyframes en-baton { 0%, 100% { transform: rotate(0deg); } 25% { transform: rotate(48deg); } 50% { transform: rotate(-38deg); } 75% { transform: rotate(18deg); } }
 
+/* generative: the playhead sweeps one bar (2.4 s, cv-sweep); each note lifts and brightens as it passes, the die wobbles. */
+.gnc-note { animation: gnc-note 2.4s ease-out infinite; }
+@keyframes gnc-note { 0% { opacity: 1; transform: translateY(-1.2px); } 14%, 100% { opacity: .62; transform: none; } }
+.gnc-die { transform-box: fill-box; transform-origin: center; animation: gnc-die 2.4s ease-in-out infinite; }
+@keyframes gnc-die { 0%, 60%, 100% { transform: none; } 70% { transform: rotate(-16deg) translateY(-2px); } 82% { transform: rotate(10deg); } }
+
 @media (prefers-reduced-motion: reduce) { .cover-art * { animation: none !important; } .cover-art { transition: none; } }

@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<title>GenBook · 생성 음악 교과서</title>
+<meta name="description" content="규칙과 우연, 그리고 AI로 배경음악을 짓는 인터랙티브 생성 음악 교과서. 확률 분포와 마르코프 체인, 리듬·화성·선율 생성기, 문법과 오토마타, 기계음 음색과 로파이 처리, 레이어와 곡 구조, 장르 레시피, 끝없는 앰비언트와 게임의 적응형 음악, 토큰·신경망·오디오 코덱·확산 모델, 평가와 저작권까지 브라우저의 생성 엔진으로 직접 지어 듣는다.">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/gen.css">
+<script src="js/common.js"></script>
+<script src="js/gen.js"></script>
+<style>
+  .paths { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  .path { padding: 18px 20px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--bg-elev); }
+  .path h3 { margin: 0 0 6px; font-size: 17px; }
+  .path p { margin: 0 0 10px; color: var(--text-dim); font-size: 14.5px; }
+  .path .steps { display: flex; flex-wrap: wrap; gap: 6px; }
+  .path .steps a { font-family: var(--mono); font-size: 12px; padding: 3px 9px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+  .path .steps a:hover { text-decoration: none; filter: brightness(1.1); }
+  .hero-badges { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 18px; }
+  .hero-badges span { font-size: 13px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); color: var(--text-dim); background: var(--bg-elev); }
+  .hero-gen { border-radius: 20px; border: 1px solid var(--border); background: var(--bg-elev); box-shadow: var(--shadow); overflow: hidden; min-width: 0; }
+  .hero-gen canvas { display: block; background: var(--canvas-bg); }
+  .hero-gen .gn-pick { padding: 12px 14px 4px; }
+  .hero-gen .ctl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; padding: 8px 14px 4px; font-size: 13px; color: var(--text-dim); }
+  .hero-gen .ctl label { display: grid; gap: 4px; min-width: 0; }
+  .hero-gen .foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 14px 14px; font-size: 13px; color: var(--text-dim); }
+  .hero-gen .foot b { color: var(--text); }
+  .feat { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+  .feat a { display: block; padding: 16px 18px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--bg-elev); color: var(--text); }
+  .feat a:hover { border-color: var(--accent); text-decoration: none; }
+  .feat a b { display: block; font-size: 16px; margin-bottom: 4px; }
+  .feat a span { color: var(--text-dim); font-size: 14px; }
+  .feat a small { display: block; font-family: var(--mono); color: var(--accent); font-size: 11.5px; margin-bottom: 6px; letter-spacing: .06em; }
+  .myth { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
+  .myth div { padding: 16px 18px; border-radius: var(--radius); background: var(--bg-elev); border: 1px solid var(--border); font-size: 14.5px; color: var(--text-dim); }
+  .myth div b { display: block; color: var(--text); font-size: 15.5px; margin-bottom: 6px; }
+  .myth div b::before { content: "오해 · "; color: var(--bad); }
+  .myth div a { font-size: 13px; }
+  .chain { overflow-x: auto; }
+  .chain svg { min-width: 760px; }
+</style>
+<!-- Cloudflare Web Analytics -->
+<!-- End Cloudflare Web Analytics -->
+<link rel="stylesheet" href="../shared/css/book-shell.css">
+<script defer src="../shared/js/book-shell.js" data-book="generative"></script>
+</head>
+<body data-root="">
+
+<section class="home-hero">
+  <div class="inner">
+    <div>
+      <div class="eyebrow">Interactive Generative Music Textbook</div>
+      <h1>규칙과 우연, 그리고 AI가<br><span class="grad">짓는 배경음악</span></h1>
+      <p>기계음만으로 배경음악을 만들 수 있을까? 악기도 결국 주파수이고, 음악은 그 숫자를 고르는 결정의 연속입니다. GenBook은 그 결정을 <b>확률 분포·마르코프 체인·문법과 오토마타</b>에 맡기는 법에서 출발해, 음색과 편곡을 입혀 <b>로파이·앰비언트·칩튠 BGM</b>을 짓고, 게임처럼 <b>상황에 반응하는 음악</b>을 만든 뒤, 같은 일을 데이터에서 배우는 <b>AI 작곡</b>의 원리까지 이어 갑니다. 모든 장에 브라우저가 그 자리에서 음악을 짓는 생성기가 있습니다. 녹음된 음원은 하나도 없습니다.</p>
+      <div class="cta">
+        <a class="primary" href="chapters/machine.html">1장부터 시작하기 →</a>
+        <a class="ghost" href="chapters/genres.html">장르 레시피</a>
+        <a class="ghost" href="chapters/studio.html">BGM 스튜디오</a>
+      </div>
+      <div class="hero-badges">
+        <span>17개 챕터</span><span>6가지 장르 엔진</span><span>시드로 재현</span><span>WAV 내보내기</span><span>브라우저에서 학습하는 신경망</span>
+      </div>
+    </div>
+    <div class="hero-gen" id="hero">
+      <div id="hero-genre"></div>
+      <canvas id="hero-roll"></canvas>
+      <div class="ctl">
+        <label><span>에너지 <output id="hero-e-out"></output></span><input type="range" id="hero-e" min="0.1" max="1" step="0.05" value="0.75"></label>
+        <label><span>시드</span><span class="gn-seed"><input id="hero-seed" value="2026" aria-label="시드"><button class="btn gn-dice" id="hero-dice" aria-label="새 시드">🎲</button></span></label>
+      </div>
+      <div class="foot">
+        <button class="btn primary" id="hero-play">▶ 재생</button>
+        <span id="hero-msg">장르를 고르고 재생해 보세요</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="home-section">
+  <h2>생성 음악을 이루는 층</h2>
+  <p class="sub">이 책은 배경음악 엔진을 한 층씩 쌓습니다. <b>우연</b>을 다스리는 확률에서 출발해, <b>리듬·화성·선율</b>을 짓는 생성기를 만들고, <b>문법과 오토마타</b>로 구조를 키운 뒤, <b>음색·편곡·장르</b>로 BGM을 완성하고, <b>끝없이 흐르고 상황에 반응</b>하게 만듭니다. 마지막으로 같은 일을 <b>데이터에서 배우는 AI</b>를 해부합니다. 목차가 바로 이 층입니다.</p>
+  <figure class="diagram chain">
+    <svg viewBox="0 0 1100 230" role="img" aria-label="생성 음악을 이루는 층">
+      <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/></marker></defs>
+      <g transform="translate(15,30)"><rect width="120" height="120" rx="12" class="f-surface"/>
+        <g fill="var(--accent)"><rect x="18" y="62" width="12" height="26" rx="2"/><rect x="34" y="40" width="12" height="48" rx="2"/><rect x="50" y="28" width="12" height="60" rx="2"/><rect x="66" y="48" width="12" height="40" rx="2"/><rect x="82" y="70" width="12" height="18" rx="2"/></g>
+        <text x="60" y="106" text-anchor="middle" class="t-mono" style="font-size:11px">p · T · H</text>
+        <text x="60" y="146" text-anchor="middle" class="t">시드와 확률</text><text x="60" y="164" text-anchor="middle" class="t-mono">Ch.01–02</text></g>
+      <path d="M140 90 H170" class="s-acc" marker-end="url(#arr)"/>
+      <g transform="translate(178,30)"><rect width="120" height="120" rx="12" class="f-surface"/>
+        <g><rect x="14" y="30" width="8" height="8" rx="2" fill="var(--gn-drum)"/><rect x="40" y="30" width="8" height="8" rx="2" fill="var(--gn-drum)"/><rect x="66" y="30" width="8" height="8" rx="2" fill="var(--gn-drum)"/><rect x="92" y="30" width="8" height="8" rx="2" fill="var(--gn-drum)"/>
+          <text x="60" y="62" text-anchor="middle" class="t-mono" style="fill:var(--gn-comp);font-size:12px">I–V–vi–IV</text>
+          <path d="M14 92 l12 -8 l12 4 l12 -12 l12 6 l12 -4 l12 10 l12 -6" fill="none" stroke="var(--gn-mel)" stroke-width="2.4" stroke-linecap="round"/></g>
+        <text x="60" y="146" text-anchor="middle" class="t">리듬·화성·선율</text><text x="60" y="164" text-anchor="middle" class="t-mono">Ch.03–05</text></g>
+      <path d="M303 90 H333" class="s-acc" marker-end="url(#arr)"/>
+      <g transform="translate(341,30)"><rect width="120" height="120" rx="12" class="f-surface"/>
+        <g fill="var(--accent-2)"><rect x="56" y="26" width="8" height="8"/><rect x="48" y="38" width="8" height="8"/><rect x="64" y="38" width="8" height="8"/><rect x="40" y="50" width="8" height="8"/><rect x="72" y="50" width="8" height="8"/><rect x="32" y="62" width="8" height="8"/><rect x="48" y="62" width="8" height="8"/><rect x="64" y="62" width="8" height="8"/><rect x="80" y="62" width="8" height="8"/></g>
+        <text x="60" y="96" text-anchor="middle" class="t-mono" style="font-size:11px">A → AB · 규칙 90</text>
+        <text x="60" y="146" text-anchor="middle" class="t">문법·오토마타</text><text x="60" y="164" text-anchor="middle" class="t-mono">Ch.06</text></g>
+      <path d="M466 90 H496" class="s-acc" marker-end="url(#arr)"/>
+      <g transform="translate(504,30)"><rect width="120" height="120" rx="12" class="f-surface"/>
+        <path d="M14 60 Q24 30 34 60 T54 60" fill="none" stroke="var(--text-dim)" stroke-width="2"/><path d="M58 60 L68 34 L68 86 L78 34 L78 86 L88 34 L88 86 L98 60" fill="none" stroke="var(--gn-pad)" stroke-width="2"/>
+        <text x="60" y="106" text-anchor="middle" class="t-mono" style="font-size:11px">사인 → 패드</text>
+        <text x="60" y="146" text-anchor="middle" class="t">기계음 · 음색</text><text x="60" y="164" text-anchor="middle" class="t-mono">Ch.07</text></g>
+      <path d="M629 90 H659" class="s-acc" marker-end="url(#arr)"/>
+      <g transform="translate(667,30)"><rect width="120" height="120" rx="12" class="f-surface"/>
+        <g><rect x="14" y="26" width="92" height="12" rx="3" fill="var(--gn-drum)" opacity=".75"/><rect x="34" y="42" width="72" height="12" rx="3" fill="var(--gn-bass)" opacity=".75"/><rect x="14" y="58" width="92" height="12" rx="3" fill="var(--gn-comp)" opacity=".75"/><rect x="54" y="74" width="52" height="12" rx="3" fill="var(--gn-mel)" opacity=".85"/></g>
+        <text x="60" y="106" text-anchor="middle" class="t-mono" style="font-size:11px">인트로 · A · B</text>
+        <text x="60" y="146" text-anchor="middle" class="t">편곡 · 장르</text><text x="60" y="164" text-anchor="middle" class="t-mono">Ch.08–09</text></g>
+      <path d="M792 90 H822" class="s-acc" marker-end="url(#arr)"/>
+      <g transform="translate(830,30)"><rect width="120" height="120" rx="12" class="f-surface"/>
+        <circle cx="44" cy="58" r="24" fill="none" stroke="var(--gn-tex)" stroke-width="2.4" stroke-dasharray="6 4"/><circle cx="76" cy="58" r="16" fill="none" stroke="var(--gn-arp)" stroke-width="2.4" stroke-dasharray="4 3"/>
+        <text x="60" y="104" text-anchor="middle" class="t-mono" style="font-size:11px">루프 · 게임 상태</text>
+        <text x="60" y="146" text-anchor="middle" class="t">끝없이 · 반응하며</text><text x="60" y="164" text-anchor="middle" class="t-mono">Ch.10–11</text></g>
+      <path d="M955 90 H985" class="s-acc" marker-end="url(#arr)"/>
+      <g transform="translate(990,30)"><rect width="100" height="120" rx="12" class="f-acc2-soft"/>
+        <text x="50" y="46" text-anchor="middle" class="t-mono">토큰</text><text x="50" y="64" text-anchor="middle" class="t-mono">신경망</text><text x="50" y="82" text-anchor="middle" class="t-mono">코덱·확산</text><text x="50" y="100" text-anchor="middle" class="t-mono">저작권</text>
+        <text x="50" y="146" text-anchor="middle" class="t">AI 작곡</text><text x="50" y="164" text-anchor="middle" class="t-mono">Ch.12–16</text></g>
+      <text x="550" y="222" text-anchor="middle" class="t-dim">시드에서 난수가 나오고 → 규칙이 음을 고르고 → 구조가 자라고 → 소리를 입고 → 곡이 되고 → 흐르고 반응하고 → 데이터에서 배운다</text>
+    </svg>
+    <figcaption><b>그림 0-1.</b> 생성 음악을 이루는 층. 각 블록이 해당 챕터와 연결됩니다.</figcaption>
+  </figure>
+</section>
+
+<section class="home-section" style="padding-top:0">
+  <h2>대표 실험</h2>
+  <p class="sub">책 곳곳에 브라우저가 그 자리에서 음악을 짓는 생성기가 있습니다. 먼저 이것들부터 만져 보세요.</p>
+  <div class="feat" id="feat">
+    <a href="chapters/machine.html#sim-mc-dice"><small>CH.01 · 역사</small><b>주사위 왈츠</b><span>주사위 여덟 번으로 168만 가지 왈츠 중 하나를 고릅니다. 왜 어떤 눈이 나와도 곡이 될까요?</span></a>
+    <a href="chapters/harmony.html#sim-hm-cadence"><small>CH.04 · 화성</small><b>끝을 정한 코드 진행</b><span>마지막 화음을 먼저 정하고 거꾸로 확률을 계산해, 반드시 종지로 끝나는 진행을 뽑습니다.</span></a>
+    <a href="chapters/endless.html#sim-ed-loops"><small>CH.10 · 앰비언트</small><b>테이프 루프 기계</b><span>길이가 서로 다른 루프를 겹치면 같은 순간이 몇 시간 동안 다시 오지 않습니다.</span></a>
+    <a href="chapters/adaptive.html#sim-ad-game"><small>CH.11 · 게임</small><b>반응하는 숲</b><span>작은 게임 속에서 위험이 다가오면 레이어가 더해지고, 별을 주우면 조성에 맞춘 소리가 납니다.</span></a>
+    <a href="chapters/neural.html#sim-nn-train"><small>CH.13 · AI</small><b>브라우저에서 학습하는 작곡가</b><span>작은 신경망이 동요와 민요를 배우며 손실이 줄고, 생성하는 선율이 점점 그럴듯해집니다.</span></a>
+    <a href="chapters/audio.html#sim-au-diffuse"><small>CH.14 · AI</small><b>확산으로 드럼 짓기</b><span>잡음에서 출발해 한 걸음씩 다듬으면 드럼 패턴이 나타납니다. 너무 잘 배운 모델은 학습한 것을 베낍니다.</span></a>
+  </div>
+</section>
+
+<section class="home-section" style="padding-top:0">
+  <h2>이런 오해, 한 번쯤 해 보셨죠?</h2>
+  <p class="sub">이 책을 다 읽고 나면 아래 문장들이 왜 틀렸는지 설명할 수 있게 됩니다.</p>
+  <div class="myth">
+    <div><b>음을 무작위로 뽑으면 신비로운 음악이 된다</b>열두 음을 같은 확률로 뽑으면 잡음에 가깝습니다. 음악은 확률 분포를 '설계'하는 데서 시작합니다. <a href="chapters/chance.html">2장 →</a></div>
+    <div><b>온도를 높일수록 창의적이다</b>온도를 높이면 분포가 평평해져 무작위에 가까워질 뿐입니다. 새로움과 그럴듯함 사이의 균형점이 있습니다. <a href="chapters/chance.html">2장</a> · <a href="chapters/tokens.html">12장 →</a></div>
+    <div><b>배경음악은 같은 루프를 반복하면 된다</b>같은 4마디가 계속되면 몇 분 안에 귀가 지칩니다. 레이어를 넣고 빼고, 형식을 세우는 '반복 속의 변화'가 필요합니다. <a href="chapters/arrange.html">8장 →</a></div>
+    <div><b>게임 음악은 긴 곡 하나를 틀어 두는 것이다</b>플레이어가 언제 무엇을 할지 모르므로, 음악은 상태에 따라 층을 바꾸고 마디에 맞춰 갈아탑니다. <a href="chapters/adaptive.html">11장 →</a></div>
+    <div><b>AI는 곡을 통째로 기억해 붙여 넣는다</b>언어 모델은 다음 토큰의 확률을 배웁니다. 다만 데이터가 적거나 너무 잘 맞추면 실제로 학습한 곡을 베끼기도 합니다. <a href="chapters/tokens.html">12장</a> · <a href="chapters/audio.html">14장 →</a></div>
+    <div><b>AI로 만든 음악은 누구나 마음대로 써도 된다</b>서비스 약관, 학습 데이터 소송, 사람의 창작 기여 여부에 따라 권리와 책임이 달라집니다. <a href="chapters/ethics.html">15장 →</a></div>
+  </div>
+</section>
+
+<section class="home-section" style="padding-top:0">
+  <h2>챕터</h2>
+  <p class="sub">앞에서부터 차례로 읽어도 좋고, 궁금한 장만 골라 읽어도 됩니다. 모든 장에 소리를 짓는 시뮬레이터와 확인 퀴즈가 있습니다. 상단 스피커 버튼으로 언제든 소리를 끌 수 있습니다.</p>
+  <div class="ch-grid" id="ch-grid"></div>
+</section>
+
+<section class="home-section" style="padding-top:0">
+  <h2>추천 학습 경로</h2>
+  <p class="sub">목적에 맞게 골라 읽으세요.</p>
+  <div class="paths">
+    <div class="path"><h3>🎲 알고리즘 작곡이 궁금해요</h3><p>시드와 확률, 리듬·화성·선율 생성기, 문법과 셀룰러 오토마타.</p><div class="steps"><a href="chapters/machine.html">01</a><a href="chapters/chance.html">02</a><a href="chapters/harmony.html">04</a><a href="chapters/melody.html">05</a><a href="chapters/grammar.html">06</a></div></div>
+    <div class="path"><h3>🎧 배경음악을 만들고 싶어요</h3><p>기계음으로 음색 만들기, 레이어와 곡 구조, 장르 레시피, 스튜디오에서 WAV까지.</p><div class="steps"><a href="chapters/sound.html">07</a><a href="chapters/arrange.html">08</a><a href="chapters/genres.html">09</a><a href="chapters/studio.html">16</a></div></div>
+    <div class="path"><h3>🎮 게임·앱 음악을 만들어요</h3><p>끝나지 않는 앰비언트, 상태에 반응하는 레이어와 전환, 스팅어.</p><div class="steps"><a href="chapters/rhythm.html">03</a><a href="chapters/endless.html">10</a><a href="chapters/adaptive.html">11</a><a href="chapters/studio.html">16</a></div></div>
+    <div class="path"><h3>🤖 AI 음악이 궁금해요</h3><p>토큰과 언어 모델, 브라우저에서 학습하는 신경망, 오디오 코덱과 확산, 평가와 저작권.</p><div class="steps"><a href="chapters/tokens.html">12</a><a href="chapters/neural.html">13</a><a href="chapters/audio.html">14</a><a href="chapters/ethics.html">15</a></div></div>
+    <div class="path"><h3>📖 읽고 점검하고 싶어요</h3><p>용어집, 장르·생성 방식·온도 맞히기 청음 퀴즈.</p><div class="steps"><a href="chapters/ethics.html">15</a><a href="chapters/glossary.html">17</a></div></div>
+  </div>
+</section>
+
+<section class="home-section" style="padding-top:0">
+  <h2>함께 읽으면 좋은 책</h2>
+  <p class="sub">소리 합성·시퀀서·선율의 통계를 더 깊이 알고 싶다면 음악 기초 교과서를, 여러 악기가 함께 울리는 원리가 궁금하다면 합주 교과서를 옆에 펴 두세요. 이 책의 소리 엔진도 MusicBook과 같습니다.</p>
+  <div class="paths">
+    <div class="path"><h3>MusicBook — 음악 기초</h3><p>신시사이저와 DSP, 스텝 시퀀서, 선율과 알고리즘 작곡의 기초. 이 책이 딛고 선 바닥입니다.</p><div class="steps"><a href="../fundamentals/">음악 기초 →</a><a href="../fundamentals/chapters/synthesis.html">합성</a><a href="../fundamentals/chapters/sequencer.html">시퀀서</a><a href="../fundamentals/chapters/melody.html">선율</a></div></div>
+    <div class="path"><h3>EnsembleBook · DrumBook · PianoBook</h3><p>역할 나누기와 마스킹은 합주에서, 그루브는 드럼에서, 보이싱과 반주 패턴은 피아노에서 더 깊이 다룹니다.</p><div class="steps"><a href="../ensemble/">합주 →</a><a href="../drums/">드럼 →</a><a href="../piano/">피아노 →</a><a href="../">음악 서가 →</a></div></div>
+  </div>
+</section>
+
+<script>
+(function () {
+  document.getElementById("ch-grid").innerHTML = MB.CHAPTERS.map((c) =>
+    `<a class="ch-card" href="chapters/${c.slug}.html"><span class="num">CHAPTER ${c.num}</span><h3>${c.title}</h3><p>${c.desc}</p><div class="tags">${c.tags.map((t) => t === "sim" ? '<span class="t-sim">시뮬레이터</span>' : `<span>${t}</span>`).join("")}</div></a>`).join("");
+
+  // 히어로: 브라우저가 지금 짓는 배경음악. 새 마디가 롤 오른쪽에서 들어온다.
+  let genre = "lofi", seed = 2026, energy = 0.75, B = null;
+  const make = () => (B = GN.band(genre, { seed, energy: () => energy }));
+  make();
+  const roll = GN.roll("#hero-roll", { live: true, bars: 4, aspect: 0.48, minHeight: 220, maxHeight: 300 });
+  const msg = document.getElementById("hero-msg");
+  const say = (bar) => { msg.innerHTML = `<b>${B.name}</b> · ${B.key.name} · ${B.bpm} BPM` + (bar != null ? ` · ${bar + 1}마디 <b>${B.chordAt(bar).name}</b>` : ` · ${B.romans.join("–")}`); };
+  GN.pick("#hero-genre", GN.GENRE_KEYS, { sel: genre, onChange: (g) => { genre = g; make(); say(); } });
+  GN.seedUI("#hero-seed", "#hero-dice", (v) => { seed = v; make(); say(); });
+  MB.range("hero-e", (v) => v.toFixed(2), (v) => { energy = v; });
+  const lv = GN.live(() => B, {
+    onGenerate: (bar, evs) => roll.push(bar, evs, B.chordAt(bar).name),
+    onBar: (bar) => say(bar), onFrame: (p) => roll.at(p.pos),
+    onStart: () => GN.btn("#hero-play", true), onStop: () => { GN.btn("#hero-play", false); roll.clear(); say(); },
+  });
+  document.getElementById("hero-play").addEventListener("click", () => { MB.ctx(); lv.toggle(); });
+  say();
+})();
+</script>
+</body>
+</html>

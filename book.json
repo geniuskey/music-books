@@ -1,7 +1,7 @@
 {
   "id": "musicbooks",
   "title": "MusicBooks",
-  "description": "음악 기초부터 기타·피아노·드럼·베이스, 그리고 합주와 오케스트라까지, 직접 듣고 연주하며 배우는 음악 교과서 서가.",
+  "description": "음악 기초부터 기타·피아노·드럼·베이스, 합주와 오케스트라, 그리고 규칙·확률·AI로 배경음악을 짓는 생성 음악까지, 직접 듣고 연주하고 만들며 배우는 음악 교과서 서가.",
   "url": "https://music.euiyun.com/",
   "repo": "https://github.com/geniuskey/music-books",
   "field": "music",
@@ -13,18 +13,20 @@
     "piano/book.json",
     "drums/book.json",
     "bass/book.json",
-    "ensemble/book.json"
+    "ensemble/book.json",
+    "generative/book.json"
   ],
   "coverTitles": {
     "musicbook": "음악 기초",
     "guitarbook": "기타",
     "pianobook": "피아노",
     "drumbook": "드럼",
-    "ensemblebook": "합주"
+    "ensemblebook": "합주",
+    "genbook": "생성 음악"
   },
   "map": {
     "title": "듣고 연주하며 배우는 음악",
-    "desc": "음·화음·리듬의 기초에서 기타·피아노·드럼·베이스 연주로, 그리고 여러 악기가 함께하는 합주로 이어집니다.",
+    "desc": "음·화음·리듬의 기초에서 기타·피아노·드럼·베이스 연주로, 여러 악기가 함께하는 합주로, 그리고 규칙과 AI로 음악을 짓는 생성 음악으로 이어집니다.",
     "groups": [
       {
         "id": "fundamentals",
@@ -43,6 +45,12 @@
         "name": "합주",
         "en": "Ensemble",
         "desc": "여러 악기를 함께 듣고 편성·배치·편곡하기"
+      },
+      {
+        "id": "generative",
+        "name": "생성·AI",
+        "en": "Generative",
+        "desc": "규칙·확률·AI로 배경음악을 짓고 게임처럼 반응하게 하기"
       }
     ],
     "links": [
@@ -90,6 +98,21 @@
         "bassbook",
         "ensemblebook",
         "리듬 섹션의 저음에서 오케스트라의 베이스 성부로"
+      ],
+      [
+        "musicbook",
+        "genbook",
+        "합성·시퀀서·선율의 통계를 생성 알고리즘으로"
+      ],
+      [
+        "drumbook",
+        "genbook",
+        "그루브를 확률 그리드와 변주 규칙으로"
+      ],
+      [
+        "ensemblebook",
+        "genbook",
+        "역할·레이어·텍스처를 자동 편곡으로"
       ]
     ]
   }

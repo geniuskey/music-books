@@ -1,0 +1,620 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<title>끝나지 않는 음악 · GenBook</title>
+<meta name="description" content="끝을 정하지 않고 흐르는 음악은 어떻게 지을까. 길이가 다른 테이프 루프와 최소공배수, 조금씩 어긋나는 위상, 1/f로 표류하는 파라미터, 마르코프 상태 사이를 흐르는 곡, 집중·휴식용 음악의 설계 원칙을 직접 듣고 조절한다.">
+<link rel="stylesheet" href="../css/style.css">
+<link rel="stylesheet" href="../css/gen.css">
+<script src="../js/common.js"></script>
+<script src="../js/gen.js"></script>
+<style>
+  .ed-wide { overflow-x: auto; }
+  .ed-wide svg { min-width: 680px; }
+  .ed-loops { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); padding: 12px 16px; border-top: 1px solid var(--border); }
+  .ed-loop { display: grid; gap: 6px; padding: 8px 10px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface); font-size: 13px; min-width: 0; }
+  .ed-loop .hd { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .ed-loop .hd b { font-family: var(--mono); color: var(--c); }
+  .ed-loop select { font: inherit; font-size: 13px; padding: 4px 6px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg-elev); color: var(--text); width: 100%; }
+  .ed-loop output { font-family: var(--mono); font-weight: 600; }
+  .ed-tl { display: flex; flex-wrap: wrap; gap: 3px; padding: 8px 12px 12px; background: var(--canvas-bg); }
+  .ed-tl span { font: 600 11px var(--mono); padding: 3px 6px; border-radius: 5px; color: #fff; background: var(--c); opacity: .78; }
+  .ed-tl span.now { opacity: 1; outline: 2px solid var(--text); outline-offset: 1px; }
+  .ed-tl span.next { opacity: .35; }
+  .ed-pi { display: grid; grid-template-columns: auto repeat(4, minmax(0, 1fr)); gap: 2px 8px; padding: 8px 12px 12px; background: var(--canvas-bg); font-size: 12.5px; font-family: var(--mono); color: var(--text-dim); }
+  .ed-pi b { color: var(--text); font-weight: 600; }
+</style>
+<!-- Cloudflare Web Analytics -->
+<!-- End Cloudflare Web Analytics -->
+<link rel="stylesheet" href="../../shared/css/book-shell.css">
+<script defer src="../../shared/js/book-shell.js" data-book="generative"></script>
+</head>
+<body data-chapter="endless">
+<main class="chapter">
+  <header class="chapter-hero">
+    <div class="eyebrow">Chapter 10</div>
+    <h1>끝나지 않는 음악</h1>
+    <p class="lead">카페의 배경음악, 공부할 때 틀어 두는 라이브 스트림, 게임 속 마을의 음악은 언제 끝날지 정해져 있지 않습니다. 3분짜리 곡을 계속 되풀이하면 금방 티가 나고, 그렇다고 매 순간 새 곡을 지으면 산만해집니다. 끝나지 않는 음악의 비결은 <b>천천히, 그러나 멈추지 않고 변하는 것</b>입니다. 이 장에서는 그 방법을 다섯 가지로 나눠 봅니다. 길이가 서로 다른 루프를 겹치기, 같은 패턴을 조금씩 어긋나게 하기, 파라미터를 1/f 잡음처럼 표류시키기, 곡의 상태 사이를 확률로 흐르게 하기, 그리고 이 모든 것을 '집중을 방해하지 않게' 다듬기입니다.</p>
+    <ul class="objectives">
+      <li>길이가 다른 루프를 겹치면 같은 배치가 <b>최소공배수</b> 뒤에야 돌아온다는 것을 계산하고 듣는다.</li>
+      <li>같은 패턴을 두 목소리가 아주 조금 다른 빠르기로 연주할 때 생기는 <b>위상 어긋남</b>을 이해한다.</li>
+      <li>에너지·밝기·잔향 같은 파라미터를 <b>1/f 잡음</b>으로 천천히 표류시키고, 조를 5도권 위에서 옮긴다.</li>
+      <li>곡의 구간을 <b>마르코프 상태</b>로 보고, 전이 행렬에서 정상 분포 \(\pi = \pi P\)를 구해 관측 빈도와 비교한다.</li>
+      <li>집중·휴식용 음악을 낮은 놀람·좁은 셈여림·일정한 템포·완만한 아크로 설계하고, 건강 효과 주장을 비판적으로 본다.</li>
+    </ul>
+  </header>
+
+  <!-- =============================================================== 1 -->
+  <section id="loops">
+    <h2>길이가 다른 루프</h2>
+    <p>1978년 브라이언 이노는 「Music for Airports」에서 단순하지만 강력한 방법을 썼습니다. 짧은 음 몇 개를 녹음한 테이프를 저마다 <b>다른 길이의 고리</b>로 이어 동시에 돌린 것입니다. 고리마다 한 바퀴 도는 시간이 다르니, 음들이 겹치는 모양이 매번 달라집니다. 같은 배치가 다시 오려면 모든 고리가 동시에 처음 자리로 돌아와야 하고, 그 시간은 고리 길이들의 <b>최소공배수</b>입니다.</p>
+    <div class="formula">
+      $$T_{\text{반복}} = \operatorname{lcm}(L_1, L_2, \ldots, L_n)$$
+      <div class="where">길이를 공통 단위(여기서는 0.5초)의 정수로 바꿔 계산합니다. 17.5·21·23.5·27·31.5초는 0.5초 단위로 35·42·47·54·63이고, 최소공배수는 \(2 \cdot 3^3 \cdot 5 \cdot 7 \cdot 47 = 88\,830\), 곧 44,415초(약 12시간 20분)입니다. 길이의 비가 무리수라면(예: \(1 : \sqrt 2\)) 같은 배치는 영원히 정확히 돌아오지 않습니다.</div>
+    </div>
+    <figure class="diagram ed-wide">
+      <svg viewBox="0 0 800 200" role="img" aria-label="길이 3, 4, 5인 루프가 12와 60에서 맞물리는 모습">
+        <g font-size="12">
+          <text x="20" y="44" class="t-mono">L = 3</text><text x="20" y="94" class="t-mono">L = 4</text><text x="20" y="144" class="t-mono">L = 5</text>
+          <line x1="80" y1="40" x2="780" y2="40" class="s-line"/><line x1="80" y1="90" x2="780" y2="90" class="s-line"/><line x1="80" y1="140" x2="780" y2="140" class="s-line"/>
+          <g fill="var(--gn-mel)"><circle cx="80" cy="40" r="5"/><circle cx="115" cy="40" r="5"/><circle cx="150" cy="40" r="5"/><circle cx="185" cy="40" r="5"/><circle cx="220" cy="40" r="5"/><circle cx="255" cy="40" r="5"/><circle cx="290" cy="40" r="5"/><circle cx="325" cy="40" r="5"/><circle cx="360" cy="40" r="5"/><circle cx="395" cy="40" r="5"/><circle cx="430" cy="40" r="5"/><circle cx="465" cy="40" r="5"/><circle cx="500" cy="40" r="5"/><circle cx="535" cy="40" r="5"/><circle cx="570" cy="40" r="5"/><circle cx="605" cy="40" r="5"/><circle cx="640" cy="40" r="5"/><circle cx="675" cy="40" r="5"/><circle cx="710" cy="40" r="5"/><circle cx="745" cy="40" r="5"/><circle cx="780" cy="40" r="5"/></g>
+          <g fill="var(--gn-arp)"><circle cx="80" cy="90" r="5"/><circle cx="126.7" cy="90" r="5"/><circle cx="173.3" cy="90" r="5"/><circle cx="220" cy="90" r="5"/><circle cx="266.7" cy="90" r="5"/><circle cx="313.3" cy="90" r="5"/><circle cx="360" cy="90" r="5"/><circle cx="406.7" cy="90" r="5"/><circle cx="453.3" cy="90" r="5"/><circle cx="500" cy="90" r="5"/><circle cx="546.7" cy="90" r="5"/><circle cx="593.3" cy="90" r="5"/><circle cx="640" cy="90" r="5"/><circle cx="686.7" cy="90" r="5"/><circle cx="733.3" cy="90" r="5"/><circle cx="780" cy="90" r="5"/></g>
+          <g fill="var(--gn-pad)"><circle cx="80" cy="140" r="5"/><circle cx="138.3" cy="140" r="5"/><circle cx="196.7" cy="140" r="5"/><circle cx="255" cy="140" r="5"/><circle cx="313.3" cy="140" r="5"/><circle cx="371.7" cy="140" r="5"/><circle cx="430" cy="140" r="5"/><circle cx="488.3" cy="140" r="5"/><circle cx="546.7" cy="140" r="5"/><circle cx="605" cy="140" r="5"/><circle cx="663.3" cy="140" r="5"/><circle cx="721.7" cy="140" r="5"/><circle cx="780" cy="140" r="5"/></g>
+          <path d="M220 24 V156 M360 24 V156 M500 24 V156 M640 24 V156" stroke="var(--text-faint)" stroke-dasharray="3 4" fill="none"/>
+          <path d="M80 18 V162 M780 18 V162" stroke="var(--accent)" stroke-width="2.4" fill="none"/>
+          <text x="80" y="182" text-anchor="middle" class="t-acc">0</text><text x="780" y="182" text-anchor="middle" class="t-acc">60 = lcm(3, 4, 5)</text>
+          <text x="430" y="182" text-anchor="middle" class="t-dim">점선: 둘만 맞물리는 12의 배수</text>
+        </g>
+      </svg>
+      <figcaption><b>그림 10-1.</b> 길이 3·4·5인 루프. 둘씩은 자주 맞물리지만(3과 4는 12마다) 셋이 모두 처음 자리로 돌아오는 것은 60에서 처음입니다. 루프를 하나 더할 때마다, 특히 서로소인 길이를 더할 때마다 반복 주기가 곱으로 늘어납니다.</figcaption>
+    </figure>
+    <p>아래 루프 기계는 다섯 개의 고리를 돌립니다. 고리마다 음 하나와 길이(4–40초)를 정해 주세요. 기본값은 이 책이 고른 길이로, 같은 배치가 다시 오기까지 12시간이 넘게 걸립니다.</p>
+
+    <div class="sim" id="sim-ed-loops">
+      <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>테이프 루프 기계</h3></div>
+      <div class="sim-body side">
+        <div class="sim-view"><canvas id="ed-lp-cv"></canvas></div>
+        <div class="sim-controls">
+          <div class="ctrl"><span>음색</span><div class="seg" id="ed-lp-tone"><button data-value="choir" class="on">보이스</button><button data-value="glassPad">유리</button><button data-value="musicbox">오르골</button></div></div>
+          <div class="btn-row"><button class="btn primary" id="ed-lp-play">▶ 재생</button><button class="btn" id="ed-lp-irr">무리수 비로</button><button class="btn" id="ed-lp-same">모두 10초로</button></div>
+        </div>
+      </div>
+      <div class="ed-loops" id="ed-lp-ctl"></div>
+      <div class="sim-readout">
+        <div class="stat"><span class="k">같은 배치가 돌아오기까지</span><span class="v" id="ed-lp-lcm">—</span></div>
+        <div class="stat"><span class="k">지금까지 들은 시간</span><span class="v" id="ed-lp-el">—</span></div>
+        <div class="stat"><span class="k">울린 음</span><span class="v" id="ed-lp-n">—</span></div>
+      </div>
+      <div class="sim-note">고리마다 점이 한 바퀴 돌아 맨 위(12시)에 닿을 때 음이 울립니다. 재생 중에 길이를 바꾸면 다음 바퀴부터 반영됩니다. '모두 10초로'를 누르면 다섯 음이 10초마다 똑같이 되풀이되고, '무리수 비로'는 길이를 \(10\sqrt 2\)·\(10\sqrt 3\)… 에 가장 가까운 0.5초 단위로 바꿉니다 · 음은 5초 남짓 잔향 속에서 길게 겹칩니다. 헤드폰으로 들으면 고리마다 좌우 자리가 조금씩 다릅니다.</div>
+    </div>
+    <div class="callout tip">
+      <p><b>들어 보기 · 같은 순간은 없다.</b> 2–3분 들어 보면 같은 음들인데도 겹치는 모양이 계속 바뀌는 것이 들립니다. 이노가 말한 '작곡가가 곡이 아니라 시스템을 짓는다'는 생각이 바로 이것입니다. 이 시스템에는 음표가 다섯 개뿐이지만, 최소공배수가 만드는 반복 주기는 하루를 넘길 수도 있습니다. 음 하나를 빼면(체크 해제) 주기가 어떻게 줄어드는지도 확인해 보세요.</p>
+    </div>
+  </section>
+
+  <!-- =============================================================== 2 -->
+  <section id="phase">
+    <h2>어긋나는 위상</h2>
+    <p>1960년대 중반 미국의 작곡가 스티브 라이히는 같은 녹음을 두 대의 테이프 기계로 동시에 틀다가, 두 기계의 속도가 아주 조금 달라 소리가 서서히 어긋나는 것을 듣고 이를 작곡 기법으로 삼았습니다. 이른바 <b>위상 음악</b><span class="en">(Phasing)</span>입니다. 같은 패턴을 두 목소리가 연주하되 한쪽이 조금 빠르면, 처음에는 한 목소리처럼 들리다가 메아리처럼 갈라지고, 곧 두 패턴이 엇갈려 만드는 새로운 리듬과 선율이 나타납니다. 한 바퀴를 다 어긋나면 다시 하나로 돌아옵니다.</p>
+    <div class="formula">
+      $$o(n) = n\,\frac{\delta}{1+\delta}, \qquad T_{12} = 12\,s\,\frac{1+\delta}{\delta}$$
+      <div class="where">B 목소리가 A보다 \(\delta\)만큼 빠를 때(\(\delta = 0.01\)이면 1%), B가 \(n\)음을 연주하는 동안 앞서 나간 칸 수가 \(o(n)\)입니다. 한 칸의 길이를 \(s\)라 하면 12음 패턴을 한 바퀴 다 어긋나는 데 \(T_{12}\)가 걸립니다. \(s\) = 0.1초, \(\delta\) = 1%이면 약 121초입니다.</div>
+    </div>
+    <figure class="diagram ed-wide">
+      <svg viewBox="0 0 800 210" role="img" aria-label="같은 패턴을 연주하는 두 목소리가 시간에 따라 어긋나는 모습">
+        <g font-size="12">
+          <text x="20" y="40" class="t">처음</text><text x="20" y="110" class="t">조금 뒤</text><text x="20" y="180" class="t">더 뒤</text>
+          <g fill="var(--gn-mel)"><rect x="120" y="22" width="40" height="12" rx="3"/><rect x="170" y="22" width="40" height="12" rx="3"/><rect x="220" y="22" width="40" height="12" rx="3"/><rect x="270" y="22" width="40" height="12" rx="3"/><rect x="320" y="22" width="40" height="12" rx="3"/><rect x="370" y="22" width="40" height="12" rx="3"/></g>
+          <g fill="var(--gn-arp)"><rect x="120" y="40" width="40" height="12" rx="3"/><rect x="170" y="40" width="40" height="12" rx="3"/><rect x="220" y="40" width="40" height="12" rx="3"/><rect x="270" y="40" width="40" height="12" rx="3"/><rect x="320" y="40" width="40" height="12" rx="3"/><rect x="370" y="40" width="40" height="12" rx="3"/></g>
+          <g fill="var(--gn-mel)"><rect x="120" y="92" width="40" height="12" rx="3"/><rect x="170" y="92" width="40" height="12" rx="3"/><rect x="220" y="92" width="40" height="12" rx="3"/><rect x="270" y="92" width="40" height="12" rx="3"/><rect x="320" y="92" width="40" height="12" rx="3"/><rect x="370" y="92" width="40" height="12" rx="3"/></g>
+          <g fill="var(--gn-arp)"><rect x="104" y="110" width="40" height="12" rx="3"/><rect x="154" y="110" width="40" height="12" rx="3"/><rect x="204" y="110" width="40" height="12" rx="3"/><rect x="254" y="110" width="40" height="12" rx="3"/><rect x="304" y="110" width="40" height="12" rx="3"/><rect x="354" y="110" width="40" height="12" rx="3"/></g>
+          <g fill="var(--gn-mel)"><rect x="120" y="162" width="40" height="12" rx="3"/><rect x="170" y="162" width="40" height="12" rx="3"/><rect x="220" y="162" width="40" height="12" rx="3"/><rect x="270" y="162" width="40" height="12" rx="3"/><rect x="320" y="162" width="40" height="12" rx="3"/><rect x="370" y="162" width="40" height="12" rx="3"/></g>
+          <g fill="var(--gn-arp)"><rect x="95" y="180" width="40" height="12" rx="3"/><rect x="145" y="180" width="40" height="12" rx="3"/><rect x="195" y="180" width="40" height="12" rx="3"/><rect x="245" y="180" width="40" height="12" rx="3"/><rect x="295" y="180" width="40" height="12" rx="3"/><rect x="345" y="180" width="40" height="12" rx="3"/></g>
+          <text x="440" y="34" class="t-dim">A와 B가 겹쳐 한 목소리</text><text x="440" y="50" class="t-mono">어긋남 0칸</text>
+          <text x="440" y="104" class="t-dim">메아리처럼 갈라진다</text><text x="440" y="120" class="t-mono">어긋남 ≈ 0.3칸</text>
+          <text x="440" y="174" class="t-dim">한 칸 어긋나 새 리듬이 생긴다</text><text x="440" y="190" class="t-mono">어긋남 = 1칸 → … 12칸에서 다시 하나</text>
+        </g>
+      </svg>
+      <figcaption><b>그림 10-2.</b> 위상 어긋남. 위(A)는 일정한 빠르기, 아래(B)는 조금 빨라서 시간이 갈수록 앞으로 밀립니다. 정수 칸만큼 어긋난 순간마다 두 패턴이 맞물려 새로운 결합 선율이 들립니다.</figcaption>
+    </figure>
+    <p>아래 시뮬레이터의 12음 패턴은 이 책이 지은 것입니다. 두 목소리를 왼쪽(A)과 오른쪽(B)에 두었습니다. '맞물리면 잠시 머물기'를 켜면 정수 칸만큼 어긋날 때마다 네 바퀴 동안 같은 빠르기로 연주해, 어긋나는 구간과 맞물린 구간이 번갈아 나옵니다.</p>
+
+    <div class="sim" id="sim-ed-phase">
+      <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>위상 어긋남 실험</h3></div>
+      <div class="sim-body side">
+        <div class="sim-view"><canvas id="ed-ph-cv"></canvas></div>
+        <div class="sim-controls">
+          <label class="ctrl"><span>B가 더 빠른 정도 δ <output id="ed-ph-d-out"></output></span><input type="range" id="ed-ph-d" min="0.5" max="3" step="0.1" value="1.5"></label>
+          <label class="check"><input type="checkbox" id="ed-ph-lock" checked> 맞물리면 잠시(네 바퀴) 머물기</label>
+          <div class="ctrl"><span>음색</span><div class="seg" id="ed-ph-tone"><button data-value="mallet" class="on">말렛</button><button data-value="piano">피아노</button><button data-value="kalimba">칼림바</button></div></div>
+          <div class="btn-row"><button class="btn primary" id="ed-ph-play">▶ 재생</button></div>
+        </div>
+      </div>
+      <div class="sim-readout">
+        <div class="stat"><span class="k">어긋남</span><span class="v" id="ed-ph-o">—</span></div>
+        <div class="stat"><span class="k">다음 맞물림까지</span><span class="v" id="ed-ph-next">—</span></div>
+        <div class="stat"><span class="k">12칸 한 바퀴</span><span class="v" id="ed-ph-cyc">—</span></div>
+      </div>
+      <div class="sim-note">두 줄은 같은 12음 패턴이고, 밝은 칸이 지금 울리는 음입니다. 아래 줄(B)은 어긋난 만큼 오른쪽으로 밀려 그려집니다. 한 칸 = 16분음표(150 BPM, 0.1초) · 해 볼 것: δ를 3%로 올리면 어긋나는 과정이 빨리 지나가 '흔들리는' 소리가 길게 들리고, 0.5%로 내리면 거의 정지한 듯 천천히 변합니다.</div>
+    </div>
+  </section>
+
+  <!-- =============================================================== 3 -->
+  <section id="drift">
+    <h2>천천히 표류하는 파라미터</h2>
+    <p>루프와 위상은 '같은 재료를 다르게 겹치는' 방법입니다. 이 책의 BGM 엔진처럼 마디마다 음을 짓는 생성기라면, 재료를 짓는 파라미터 자체를 천천히 움직여 곡이 끝없이 변하게 할 수 있습니다. 에너지가 조금 오르면 레이어가 하나 들어오고, 밝기가 내려가면 고역이 먹먹해지고, 잔향이 늘면 공간이 넓어집니다.</p>
+    <p>어떻게 움직일지가 문제입니다. 백색 잡음처럼 마디마다 아무렇게나 바꾸면 산만하고, 사인파처럼 규칙적으로 바꾸면 금방 들킵니다. 그 사이에 <b>1/f 잡음</b>(분홍 잡음)이 있습니다. 느린 변화는 크고 빠른 변화는 작아서, 가까운 값끼리는 비슷하고 멀리 떨어진 값은 자유롭습니다. 1975년 보스와 클라크는 여러 음악과 말소리의 음량·음높이 변동이 대략 1/f 스펙트럼을 따른다고 보고했습니다(<a href="../../fundamentals/chapters/melody.html">MusicBook의 선율 장</a>에도 1/f 선율이 있습니다).</p>
+    <div class="formula">
+      $$S(f) \propto \frac{1}{f^{\beta}}, \qquad \beta = 0\ (\text{백색}),\quad \beta = 1\ (\text{분홍, }1/f),\quad \beta = 2\ (\text{갈색, 랜덤 워크})$$
+      <div class="where">\(S(f)\)는 변동의 세기 스펙트럼입니다. 이 장의 엔진은 보스–매카트니 방식(행 \(k\)를 \(2^k\) 걸음마다 새로 뽑아 더하기)으로 1/f 잡음을 만들고(<code>GN.pink</code>), 그 값을 에너지·밝기·잔향에 각각 다른 시드로 연결합니다. 조는 16마디마다 35%의 확률로 5도권을 따라 한 칸(완전5도 위나 아래) 옮깁니다. 이웃한 조는 공통음이 여섯 개라 옮겨도 덜 튑니다.</div>
+    </div>
+
+    <div class="sim" id="sim-ed-drift">
+      <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>표류하는 엔진</h3></div>
+      <div class="sim-body">
+        <div class="sim-view"><canvas id="ed-dr-cv"></canvas><canvas id="ed-dr-roll"></canvas></div>
+      </div>
+      <div class="sim-controls" style="padding:12px 16px">
+        <div class="ctrl"><span>장르</span><div class="seg" id="ed-dr-genre"><button data-value="ambient" class="on">앰비언트</button><button data-value="lofi">로파이</button><button data-value="piano">피아노</button></div></div>
+        <label class="ctrl"><span>표류 속도 <output id="ed-dr-sp-out"></output></span><input type="range" id="ed-dr-sp" min="0.25" max="4" step="0.25" value="1"></label>
+        <div class="ctrl"><span>시드</span><div class="gn-seed"><input id="ed-dr-seed" value="1975" aria-label="시드"><button class="btn gn-dice" id="ed-dr-dice" aria-label="새 시드">🎲</button></div></div>
+        <div class="btn-row"><button class="btn primary" id="ed-dr-play">▶ 재생</button></div>
+      </div>
+      <div class="sim-readout">
+        <div class="stat"><span class="k">조</span><span class="v" id="ed-dr-key">—</span></div>
+        <div class="stat"><span class="k">에너지</span><span class="v" id="ed-dr-e">—</span></div>
+        <div class="stat"><span class="k">밝기(저역 통과)</span><span class="v" id="ed-dr-lp">—</span></div>
+        <div class="stat"><span class="k">잔향 양</span><span class="v" id="ed-dr-wet">—</span></div>
+      </div>
+      <div class="sim-note">위 그래프는 앞으로 48마디와 지난 16마디의 파라미터입니다. 모두 시드에서 나온 결정적 값이라 <b>미래도 미리 그릴 수 있습니다</b>. 세로 막대는 조가 바뀌는 자리입니다 · 표류 속도 1은 잡음 표본 하나가 2마디를 차지하는 빠르기, 4는 반 마디입니다. 에너지가 문턱을 넘나들며 레이어가 저절로 들어오고 빠집니다(<a href="arrange.html">8장</a>).</div>
+    </div>
+  </section>
+
+  <!-- =============================================================== 4 -->
+  <section id="states">
+    <h2>상태 사이를 흐르는 곡</h2>
+    <p>표류는 연속적인 변화입니다. 곡에는 이것과 다른, '구간이 바뀌는' 변화도 필요합니다. 8장의 형식은 인트로–A–B–A′–아웃트로로 처음과 끝이 있었습니다. 끝없는 음악에서는 구간을 <b>상태</b>로 보고, 한 구간이 끝날 때마다 다음 구간을 확률로 고를 수 있습니다. 이것이 상태 위의 <b>마르코프 연쇄</b>입니다. 이 책은 네 상태를 씁니다. <b>잔잔</b>(에너지 0.3), <b>쌓임</b>(0.45에서 0.8로 오름), <b>절정</b>(0.92), <b>풀림</b>(0.5에서 0.35로 내림).</p>
+    <figure class="diagram">
+      <svg viewBox="0 0 800 250" role="img" aria-label="잔잔·쌓임·절정·풀림 네 상태와 전이">
+        <defs><marker id="ed-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--text-dim)"/></marker></defs>
+        <g font-size="13">
+          <circle cx="150" cy="125" r="44" fill="var(--gn-pad)" opacity=".3" stroke="var(--gn-pad)" stroke-width="2"/><text x="150" y="122" text-anchor="middle" class="t">잔잔</text><text x="150" y="140" text-anchor="middle" class="t-mono">E 0.30</text>
+          <circle cx="400" cy="50" r="40" fill="var(--gn-comp)" opacity=".3" stroke="var(--gn-comp)" stroke-width="2"/><text x="400" y="47" text-anchor="middle" class="t">쌓임</text><text x="400" y="65" text-anchor="middle" class="t-mono">0.45→0.8</text>
+          <circle cx="650" cy="125" r="44" fill="var(--gn-mel)" opacity=".3" stroke="var(--gn-mel)" stroke-width="2"/><text x="650" y="122" text-anchor="middle" class="t">절정</text><text x="650" y="140" text-anchor="middle" class="t-mono">E 0.92</text>
+          <circle cx="400" cy="200" r="40" fill="var(--gn-arp)" opacity=".3" stroke="var(--gn-arp)" stroke-width="2"/><text x="400" y="197" text-anchor="middle" class="t">풀림</text><text x="400" y="215" text-anchor="middle" class="t-mono">0.5→0.35</text>
+          <path d="M190 105 Q 280 50 358 50" fill="none" stroke="var(--text-dim)" stroke-width="2" marker-end="url(#ed-arr)"/><text x="262" y="62" class="t-mono">0.5</text>
+          <path d="M440 50 Q 560 50 616 92" fill="none" stroke="var(--text-dim)" stroke-width="3.2" marker-end="url(#ed-arr)"/><text x="548" y="44" class="t-mono">0.8</text>
+          <path d="M616 158 Q 560 200 442 200" fill="none" stroke="var(--text-dim)" stroke-width="2.4" marker-end="url(#ed-arr)"/><text x="548" y="214" class="t-mono">0.6</text>
+          <path d="M358 200 Q 260 200 188 148" fill="none" stroke="var(--text-dim)" stroke-width="2.4" marker-end="url(#ed-arr)"/><text x="250" y="214" class="t-mono">0.6</text>
+          <path d="M120 92 C 90 40 60 90 108 112" fill="none" stroke="var(--text-faint)" stroke-width="2" marker-end="url(#ed-arr)"/><text x="72" y="62" class="t-mono">0.5</text>
+          <path d="M688 100 C 740 60 760 130 694 140" fill="none" stroke="var(--text-faint)" stroke-width="2" marker-end="url(#ed-arr)"/><text x="748" y="96" class="t-mono">0.4</text>
+        </g>
+      </svg>
+      <figcaption><b>그림 10-3.</b> 네 상태의 전이 그래프('기승전결' 프리셋의 주요 화살표). 화살표의 숫자가 다음 8마디에 그 상태로 갈 확률이고, 굵을수록 확률이 큽니다. 같은 상태에 머무는 고리도 있습니다.</figcaption>
+    </figure>
+    <p>오래 흐르게 두면 각 상태에 머무는 시간의 비율이 하나의 값으로 수렴합니다. 이것이 <b>정상 분포</b><span class="en">(Stationary distribution)</span> \(\pi\)입니다. 전이 행렬 \(P\)(행: 지금 상태, 열: 다음 상태)를 계속 곱하면 구할 수 있습니다.</p>
+    <div class="formula">
+      $$\pi = \pi P, \qquad \sum_i \pi_i = 1, \qquad \pi^{(k+1)} = \pi^{(k)} P \;\xrightarrow{k\to\infty}\; \pi$$
+      <div class="where">\(\pi_i\)는 오래 들었을 때 상태 \(i\)에 있는 시간의 비율입니다. 아무 분포에서 출발해도 \(P\)를 거듭 곱하면(거듭제곱 반복) 같은 \(\pi\)에 다가갑니다(모든 상태가 서로 오갈 수 있고 주기가 없을 때). '절정'의 비율을 줄이고 싶으면 절정으로 가는 확률을 낮추거나 절정에서 나가는 확률을 높이면 됩니다.</div>
+    </div>
+
+    <div class="sim" id="sim-ed-states">
+      <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>상태 사이를 흐르는 곡</h3></div>
+      <div class="sim-body side">
+        <div class="sim-view"><canvas id="ed-st-cv"></canvas><div class="ed-tl" id="ed-st-tl"></div><div class="ed-pi" id="ed-st-pi"></div></div>
+        <div class="sim-controls">
+          <div class="ctrl"><span>전이 행렬 프리셋</span><div class="seg" id="ed-st-pre"><button data-value="arc" class="on">기승전결</button><button data-value="flat">고르게</button><button data-value="calm">잔잔 위주</button></div></div>
+          <div class="ctrl"><span>장르</span><div class="seg" id="ed-st-genre"><button data-value="lofi" class="on">로파이</button><button data-value="synthwave">신스웨이브</button><button data-value="house">하우스</button></div></div>
+          <div class="ctrl"><span>시드</span><div class="gn-seed"><input id="ed-st-seed" value="88" aria-label="시드"><button class="btn gn-dice" id="ed-st-dice" aria-label="새 시드">🎲</button></div></div>
+          <div class="btn-row"><button class="btn primary" id="ed-st-play">▶ 재생</button></div>
+        </div>
+      </div>
+      <div class="sim-readout">
+        <div class="stat"><span class="k">지금 상태</span><span class="v" id="ed-st-now">—</span></div>
+        <div class="stat"><span class="k">다음 상태로 갈 확률</span><span class="v" id="ed-st-row">—</span></div>
+      </div>
+      <div class="sim-note">행렬의 칸을 누르면 그 전이의 무게가 0 → 1 → 2 → 3 → 4 → 0으로 바뀌고, 행마다 무게를 확률로 정규화합니다(행 = 지금, 열 = 다음). 8마디마다 다음 상태를 시드로 뽑습니다. 아래 줄은 지금까지 지나온 상태와 다음 상태, 그 아래 표는 정상 분포 \(\pi\)와 지금까지 관측한 빈도입니다. 오래 들을수록 둘이 가까워집니다 · 행렬을 바꾸면 이미 정한 다음 상태부터 새로 뽑습니다.</div>
+    </div>
+  </section>
+
+  <!-- =============================================================== 5 -->
+  <section id="focus">
+    <h2>집중·휴식용 음악의 설계</h2>
+    <p>'공부할 때 듣는 음악'이나 '수면 음악'은 끝나지 않는 음악의 가장 큰 쓰임새입니다. 이런 음악은 주의를 끌지 않는 것이 목표라서, 지금까지의 설계 원칙을 거꾸로 적용합니다.</p>
+    <ul>
+      <li><b>놀람을 줄인다</b> — 다음 음을 예측하기 쉽게, 곧 엔트로피가 낮게. 필인·크래시·라이저 같은 전환 신호를 빼고, 선율은 성기게 둡니다.</li>
+      <li><b>가사를 뺀다</b> — 읽기·쓰기처럼 언어를 쓰는 일을 할 때 들리는 말소리는 기억을 방해한다는 '관계없는 말소리 효과'가 여러 실험에서 확인되었습니다. 그래서 집중용 음악은 대부분 연주곡입니다.</li>
+      <li><b>템포와 셈여림을 좁게</b> — 60–80 BPM 안팎의 일정한 템포, 갑자기 커지지 않는 좁은 셈여림.</li>
+      <li><b>스펙트럼을 부드럽게</b> — 날카로운 고역을 깎아 1/f에 가까운 완만한 기울기로. 장시간 들어도 피로가 덜합니다.</li>
+      <li><b>시간의 아크</b> — 25분 집중과 짧은 휴식을 되풀이하는 포모도로 기법처럼, 처음 몇 분은 천천히 시작하고(워밍업), 가운데는 평탄하게, 끝은 서서히 낮춥니다. 수면 음악은 30분에 걸쳐 템포·밝기·음량을 함께 줄여 꺼지듯 끝냅니다.</li>
+    </ul>
+    <div class="callout warn">
+      <p><b>주의 · 건강 효과 주장.</b> '집중력 몇 % 향상', '알파파 유도' 같은 문구를 단 음악이 많습니다. 음악이 기분과 각성 수준에 영향을 준다는 연구는 많지만, 효과의 크기는 사람·과제·음악에 따라 크게 다릅니다. 두 귀에 조금 다른 주파수를 들려주는 바이노럴 비트도 체계적 문헌 검토에서 결과가 일관되지 않다는 결론이 나옵니다. 이 책의 집중 모드는 '방해하지 않는 소리'를 만드는 설계 연습이지 치료 도구가 아닙니다.</p>
+    </div>
+
+    <div class="sim" id="sim-ed-focus">
+      <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>25분 집중 세션</h3></div>
+      <div class="sim-body side">
+        <div class="sim-view"><canvas id="ed-fc-cv"></canvas></div>
+        <div class="sim-controls">
+          <div class="ctrl"><span>장르</span><div class="seg" id="ed-fc-genre"><button data-value="lofi" class="on">로파이</button><button data-value="piano">피아노</button><button data-value="ambient">앰비언트</button></div></div>
+          <div class="ctrl"><span>미리 듣기 빠르기</span><div class="seg" id="ed-fc-sp"><button data-value="1">실제(25분)</button><button data-value="10">×10</button><button data-value="30" class="on">×30</button></div></div>
+          <label class="ctrl"><span>템포 <output id="ed-fc-bpm-out"></output></span><input type="range" id="ed-fc-bpm" min="55" max="90" step="1" value="72"></label>
+          <label class="ctrl"><span>밝기 <output id="ed-fc-br-out"></output></span><input type="range" id="ed-fc-br" min="0.5" max="1.5" step="0.05" value="1"></label>
+          <label class="ctrl"><span>놀람 줄이기 <output id="ed-fc-sr-out"></output></span><input type="range" id="ed-fc-sr" min="0" max="1" step="0.05" value="0.5"></label>
+          <div class="btn-row"><button class="btn primary" id="ed-fc-play">▶ 세션 시작</button></div>
+        </div>
+      </div>
+      <div class="sim-readout">
+        <div class="stat"><span class="k">세션 시각</span><span class="v" id="ed-fc-t">—</span></div>
+        <div class="stat"><span class="k">초당 음</span><span class="v" id="ed-fc-rate">—</span></div>
+        <div class="stat"><span class="k">피치 엔트로피(최근 8마디)</span><span class="v" id="ed-fc-h">—</span></div>
+        <div class="stat"><span class="k">실효 음량</span><span class="v" id="ed-fc-db">—</span></div>
+      </div>
+      <div class="sim-note">그래프는 25분 동안의 에너지(실선)와 밝기(점선) 계획입니다. 미리 듣기 ×30이면 세션 시계가 30배 빨리 흘러 50초 만에 아크 전체를 들을 수 있습니다(음악의 템포는 그대로). 놀람 줄이기 0.25 이상이면 필인을 빼고, 0.7 이상이면 드럼을 빼며, 클수록 선율이 성겨집니다 · 구간 전환 신호는 늘 끕니다. 세션이 끝나면 저절로 멈춥니다.</div>
+    </div>
+  </section>
+
+  <section class="keypoints" id="summary">
+    <h2>핵심 정리</h2>
+    <ol>
+      <li>길이가 다른 루프를 겹치면 같은 배치는 길이의 <b>최소공배수</b> \(\operatorname{lcm}(L_1, \ldots, L_n)\) 뒤에야 돌아온다. 음표 몇 개로도 몇 시간짜리 '반복 없는 반복'을 만들 수 있고, 비가 무리수면 정확히는 돌아오지 않는다.</li>
+      <li>같은 패턴을 \(\delta\)만큼 빠른 목소리와 함께 연주하면 칸 수 \(o(n) = n\delta/(1+\delta)\)만큼 어긋나며, 정수 칸마다 새로운 결합 선율이 생긴다(<b>위상 음악</b>).</li>
+      <li>에너지·밝기·잔향을 <b>1/f 잡음</b>으로 움직이면 가까운 마디끼리는 비슷하고 멀리 가면 자유로운, 자연스러운 표류가 된다. 조는 5도권의 이웃으로 옮기면 덜 튄다.</li>
+      <li>구간을 <b>마르코프 상태</b>로 두면 끝없는 형식이 된다. 오래 들었을 때 상태의 비율은 정상 분포 \(\pi = \pi P\)로 수렴하고, 전이 확률로 그 비율을 설계할 수 있다.</li>
+      <li>집중·휴식용 음악은 낮은 놀람(엔트로피), 가사 없음, 일정한 템포, 좁은 셈여림, 부드러운 스펙트럼, 완만한 시간 아크로 설계한다. 건강 효과를 내세우는 주장은 근거를 따져 본다.</li>
+    </ol>
+  </section>
+
+  <section class="quiz-sec" id="quiz">
+    <h2>확인 퀴즈</h2>
+    <div class="quiz">
+      <div class="quiz-q"><p>길이 6초·8초·10초인 루프 셋을 동시에 출발시켰다. 세 루프가 처음으로 다시 함께 출발하는 시각은?</p><div class="opts">
+        <button class="opt">24초</button><button class="opt">48초</button><button class="opt" data-correct>120초</button><button class="opt">480초</button>
+      </div><div class="quiz-exp">\(\operatorname{lcm}(6, 8, 10) = 2^3 \cdot 3 \cdot 5 = 120\)초. 곱(480)은 공약수를 여러 번 센 값이다.</div></div>
+      <div class="quiz-q"><p>두 목소리가 같은 12음 패턴을 연주하고, B가 A보다 2% 빠르다. 한 칸이 0.1초일 때 B가 한 바퀴(12칸) 앞서는 데 걸리는 시간은 대략?</p><div class="opts">
+        <button class="opt">약 6초</button><button class="opt" data-correct>약 61초</button><button class="opt">약 120초</button><button class="opt">약 600초</button>
+      </div><div class="quiz-exp">\(T_{12} = 12 \cdot 0.1 \cdot 1.02/0.02 \approx 61\)초. 빠르기 차이가 두 배가 되면 한 바퀴 도는 시간은 거의 절반이 된다.</div></div>
+      <div class="quiz-q"><p>파라미터를 마디마다 백색 잡음으로 바꾸지 않고 1/f 잡음으로 바꾸는 이유는?</p><div class="opts">
+        <button class="opt">계산이 더 빠르기 때문</button>
+        <button class="opt" data-correct>가까운 값끼리는 비슷하고 먼 값은 자유로워, 매끄럽지만 예측하기 어려운 변화가 되기 때문</button>
+        <button class="opt">항상 같은 값으로 돌아오기 때문</button>
+        <button class="opt">값의 범위가 무한대이기 때문</button>
+      </div><div class="quiz-exp">백색 잡음은 마디마다 제멋대로라 산만하고, 사인파 같은 규칙적 변화는 금방 들킨다. 1/f 잡음은 느린 변화가 크고 빠른 변화가 작아 그 사이의 자연스러운 표류를 만든다.</div></div>
+      <div class="quiz-q"><p>상태 전이 행렬에서 '절정'으로 가는 확률을 모두 낮추면 정상 분포에서 무엇이 달라지는가?</p><div class="opts">
+        <button class="opt">아무것도 달라지지 않는다</button>
+        <button class="opt" data-correct>오래 들었을 때 절정에 머무는 시간의 비율 \(\pi_{\text{절정}}\)이 줄어든다</button>
+        <button class="opt">곡의 템포가 느려진다</button>
+        <button class="opt">처음 상태가 바뀐다</button>
+      </div><div class="quiz-exp">정상 분포 \(\pi = \pi P\)는 전이 확률로 정해진다. 들어오는 확률이 작아지면 그 상태의 장기 비율도 작아진다. 출발 상태와는 상관없이 같은 \(\pi\)로 수렴한다.</div></div>
+      <div class="quiz-q"><p>책을 읽으며 들을 배경음악을 만든다. 이 장의 원칙에 가장 어긋나는 선택은?</p><div class="opts">
+        <button class="opt">필인과 크래시를 뺀다</button>
+        <button class="opt">템포를 70 BPM 안팎으로 일정하게 둔다</button>
+        <button class="opt" data-correct>또렷한 가사가 있는 노래를 넣고 8마디마다 크게 변화를 준다</button>
+        <button class="opt">고역을 조금 깎아 부드럽게 한다</button>
+      </div><div class="quiz-exp">가사는 언어 과제를 방해하기 쉽고(관계없는 말소리 효과), 잦고 큰 변화는 놀람을 키워 주의를 빼앗는다. 집중용 음악은 예측 가능하고 고르게 설계한다.</div></div>
+    </div>
+  </section>
+</main>
+<script>
+/* ------------------------------------------------------------ 공통: 한 번에 재생기 하나만 */
+const ED = { cur: null, play(pl) { if (ED.cur && ED.cur !== pl && ED.cur.running) ED.cur.stop(); ED.cur = pl; } };
+const edGcd = (a, b) => { while (b) { const t = b; b = a % b; a = t; } return a; };
+const edLcm = (a, b) => (a / edGcd(a, b)) * b;
+function edDur(s) {
+  if (!isFinite(s)) return "—";
+  if (s < 3600) return Math.floor(s / 60) + "분 " + Math.round(s % 60) + "초";
+  if (s < 86400) return Math.floor(s / 3600) + "시간 " + Math.round((s % 3600) / 60) + "분";
+  if (s < 86400 * 365) return (s / 86400).toFixed(1) + "일";
+  return (s / (86400 * 365.25)).toFixed(1) + "년";
+}
+const edClock = (s) => { s = Math.max(0, Math.floor(s)); return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); };
+
+/* ------------------------------------------------------------ 1. 테이프 루프 기계 */
+(function () {
+  const NOTES = [53, 57, 60, 62, 64, 67, 69, 71, 72, 74, 76, 79];
+  const COLS = ["gn-mel", "gn-arp", "gn-pad", "gn-comp", "gn-bass"];
+  const loops = [{ m: 57, L: 17.5, on: true }, { m: 60, L: 21, on: true }, { m: 64, L: 23.5, on: true }, { m: 67, L: 27, on: true }, { m: 72, L: 31.5, on: true }];
+  let tone = "choir", bus = null, timer = 0, t0 = 0, count = 0, running = false;
+  const nextT = [], lastHit = [];
+  const ctl = document.getElementById("ed-lp-ctl");
+  ctl.innerHTML = loops.map((l, i) => `<div class="ed-loop" style="--c:var(--${COLS[i]})"><div class="hd"><b>고리 ${i + 1}</b><label class="check"><input type="checkbox" id="ed-lp-on${i}" checked> 켬</label></div>
+    <select id="ed-lp-m${i}" aria-label="고리 ${i + 1}의 음">${NOTES.map((m) => `<option value="${m}"${m === l.m ? " selected" : ""}>${MB.noteName(m)}</option>`).join("")}</select>
+    <label><span>길이 <output id="ed-lp-L${i}-out"></output></span><input type="range" id="ed-lp-L${i}" min="4" max="40" step="0.5" value="${l.L}"></label></div>`).join("");
+  const Ls = loops.map((l, i) => MB.range("ed-lp-L" + i, (v) => v.toFixed(1) + "초", (v) => { l.L = v; lcm(); }));
+  loops.forEach((l, i) => {
+    document.getElementById("ed-lp-m" + i).addEventListener("change", (e) => { l.m = +e.target.value; });
+    MB.check("ed-lp-on" + i, (v) => { l.on = v; lcm(); });
+  });
+  function lcm() {
+    const on = loops.filter((l) => l.on);
+    if (!on.length) { MB.stat("ed-lp-lcm", "—"); return; }
+    let x = 1; on.forEach((l) => { x = edLcm(x, Math.round(l.L * 2)); });
+    MB.stat("ed-lp-lcm", edDur(x / 2) + " (" + (x / 2).toLocaleString("en-US") + "초)");
+  }
+  const getBus = () => {
+    if (bus) return bus;
+    bus = GN.bus({ reverb: { time: 5, mix: 0.38, damp: 0.5, pre: 0.03 }, delay: { time: 1.1, fb: 0.32, mix: 0.1, lp: 2600 }, gain: 0.85 });
+    loops.forEach((l, i) => bus.track("l" + i, { gain: 0.8, pan: (i - 2) * 0.3, rev: 0.55, dly: 0.2 }));
+    return bus;
+  };
+  function tick() {
+    const ctx = MB.ctx(), now = ctx.currentTime;
+    loops.forEach((l, i) => {
+      while (nextT[i] < now + 0.3) {
+        if (l.on) {
+          MB.play(l.m, { inst: tone, when: nextT[i], dur: tone === "musicbox" ? 1.5 : 3.4, vel: tone === "musicbox" ? 0.5 : 0.6, dest: getBus().track("l" + i).input });
+          lastHit[i] = nextT[i]; count++;
+        }
+        nextT[i] += l.L;
+      }
+    });
+  }
+  const api = {
+    get running() { return running; },
+    start() {
+      const ctx = MB.ctx(); getBus(); t0 = ctx.currentTime + 0.1; count = 0;
+      loops.forEach((l, i) => { nextT[i] = t0 + i * 0.7; lastHit[i] = -1; });
+      running = true; tick(); timer = setInterval(tick, 25); GN.btn("#ed-lp-play", true);
+    },
+    stop() { running = false; clearInterval(timer); MB.stopAll(); GN.btn("#ed-lp-play", false); },
+  };
+  function draw(ctx, w, h) {
+    const P = MB.palette(), cx = Math.min(w * 0.42, h * 0.55), cy = h / 2, R0 = Math.min(cx, cy) - 12;
+    const now = running ? MB.ctx().currentTime : 0;
+    ctx.font = "12px " + getComputedStyle(document.body).getPropertyValue("--mono");
+    loops.forEach((l, i) => {
+      const r = R0 * (1 - i * 0.17), col = MB.color(COLS[i]);
+      ctx.strokeStyle = col; ctx.globalAlpha = l.on ? 0.55 : 0.15; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1;
+      const ph = running ? (((now - (nextT[i] - l.L)) / l.L) % 1 + 1) % 1 : 0, a = -Math.PI / 2 + ph * Math.PI * 2;
+      const glow = running && lastHit[i] > 0 && now - lastHit[i] < 0.6 && now >= lastHit[i];
+      ctx.fillStyle = col; ctx.globalAlpha = l.on ? 1 : 0.25; ctx.beginPath(); ctx.arc(cx + r * Math.cos(a), cy + r * Math.sin(a), glow ? 8 : 5, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+      ctx.fillStyle = l.on ? P.text : P.faint; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      ctx.fillText(`${i + 1} · ${MB.noteName(l.m)} · ${l.L.toFixed(1)}초`, cx + R0 + 22, 22 + i * 22);
+    });
+    ctx.strokeStyle = P.accent; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx, cy - R0 - 10); ctx.lineTo(cx, cy - R0 * 0.25); ctx.stroke();
+    if (running) MB.stat("ed-lp-el", edClock(now - t0));
+    MB.stat("ed-lp-n", count + "개");
+  }
+  const view = MB.canvas("#ed-lp-cv", draw, { aspect: 0.62, minHeight: 230, maxHeight: 320 });
+  MB.loop(view.canvas, () => { if (running) view.redraw(); });
+  MB.seg("ed-lp-tone", (v) => { tone = v; });
+  document.getElementById("ed-lp-play").addEventListener("click", () => { MB.ctx(); ED.play(api); running ? api.stop() : api.start(); });
+  document.getElementById("ed-lp-same").addEventListener("click", () => { Ls.forEach((g) => g.set(10)); });
+  document.getElementById("ed-lp-irr").addEventListener("click", () => { [Math.SQRT2, Math.sqrt(3), Math.sqrt(5), Math.sqrt(7), Math.sqrt(11)].forEach((q, i) => Ls[i].set(Math.min(40, Math.round(q * 10 * 2) / 2))); });
+  lcm(); view.redraw();
+})();
+
+/* ------------------------------------------------------------ 2. 위상 어긋남 실험 */
+(function () {
+  const PAT = [72, 67, 76, 74, 69, 76, 79, 74, 72, 69, 74, 76], S = 0.1;
+  let delta = 0.015, lockMode = true, tone = "mallet", bus = null, timer = 0, running = false;
+  let tA = 0, iA = 0, tB = 0, iB = 0, o = 0, lock = 0;
+  const hist = { A: [], B: [] };
+  const getBus = () => { if (bus) return bus; bus = GN.bus({ reverb: { time: 1.4, mix: 0.16 }, gain: 0.85 }); bus.track("A", { gain: 0.7, pan: -0.55, rev: 0.2 }); bus.track("B", { gain: 0.7, pan: 0.55, rev: 0.2 }); return bus; };
+  function tick() {
+    const now = MB.ctx().currentTime, B = getBus();
+    while (tA < now + 0.15) { MB.play(PAT[iA % 12], { inst: tone, when: tA, dur: 0.09, vel: 0.62, dest: B.track("A").input }); hist.A.push({ t: tA, i: iA % 12 }); iA++; tA += S; }
+    while (tB < now + 0.15) {
+      MB.play(PAT[iB % 12], { inst: tone, when: tB, dur: 0.09, vel: 0.62, dest: B.track("B").input }); hist.B.push({ t: tB, i: iB % 12, o });
+      let d = lock > 0 ? 0 : delta / (1 + delta);
+      if (lock > 0) lock--;
+      else if (lockMode) { const k = Math.floor(o + 1e-9) + 1; if (o + d >= k - 1e-9) { d = k - o; lock = 48; } }
+      o += d; iB++; tB += S * (1 - d);
+    }
+    ["A", "B"].forEach((k) => { while (hist[k].length > 40) hist[k].shift(); });
+  }
+  const api = {
+    get running() { return running; },
+    start() { const ctx = MB.ctx(); getBus(); tA = tB = ctx.currentTime + 0.1; iA = iB = 0; o = 0; lock = 0; hist.A.length = hist.B.length = 0; running = true; tick(); timer = setInterval(tick, 20); GN.btn("#ed-ph-play", true); },
+    stop() { running = false; clearInterval(timer); MB.stopAll(); GN.btn("#ed-ph-play", false); view.redraw(); },
+  };
+  const cur = (k, now) => { let x = null; for (const h of hist[k]) if (h.t <= now) x = h; return x; };
+  function draw(ctx, w, h) {
+    const P = MB.palette(), now = running ? MB.ctx().currentTime : 0, a = cur("A", now), b = cur("B", now);
+    const oo = b ? b.o : 0, cw = (w - 40) / 12, y1 = 34, y2 = 98, ch = 40;
+    const lo = Math.min(...PAT), hi = Math.max(...PAT);
+    ctx.font = "12px " + getComputedStyle(document.body).getPropertyValue("--font");
+    ctx.fillStyle = P.dim; ctx.textAlign = "left"; ctx.textBaseline = "bottom"; ctx.fillText("A (왼쪽)", 20, y1 - 6); ctx.fillText("B (오른쪽, 어긋난 만큼 밀어 그림)", 20, y2 - 6);
+    for (let j = 0; j < 12; j++) {
+      const hh = 8 + ((PAT[j] - lo) / (hi - lo)) * (ch - 10);
+      ctx.fillStyle = GN.color("melody"); ctx.globalAlpha = a && a.i === j ? 1 : 0.3; ctx.fillRect(20 + j * cw + 2, y1 + ch - hh, cw - 4, hh);
+      const xb = 20 + ((((j + oo) % 12) + 12) % 12) * cw;
+      ctx.fillStyle = GN.color("arp"); ctx.globalAlpha = b && b.i === j ? 1 : 0.3; ctx.fillRect(xb + 2, y2 + ch - hh, cw - 4, hh);
+    }
+    ctx.globalAlpha = 1;
+    const cx = w / 2, cy = y2 + ch + 52, R = 34;
+    ctx.strokeStyle = P.grid; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
+    const ang = (oo % 12) / 12 * Math.PI * 2;
+    ctx.strokeStyle = P.accent; ctx.beginPath(); ctx.arc(cx, cy, R, -Math.PI / 2, -Math.PI / 2 + ang); ctx.stroke(); ctx.lineWidth = 1;
+    ctx.fillStyle = P.text; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = "600 13px " + getComputedStyle(document.body).getPropertyValue("--mono");
+    ctx.fillText((oo % 12).toFixed(2) + "칸", cx, cy);
+    const step = delta / (1 + delta);
+    MB.stat("ed-ph-o", (oo % 12).toFixed(2) + "칸" + (lock > 0 && running ? " · 맞물려 머무는 중" : ""));
+    const left = lock > 0 && running ? lock * S : ((1 - ((oo % 1) + 1e-9) % 1) / step) * S;
+    MB.stat("ed-ph-next", running ? left.toFixed(1) + "초" : "—");
+    MB.stat("ed-ph-cyc", (12 * S * (1 + delta) / delta).toFixed(0) + "초" + (lockMode ? " + 머묾 " + (12 * 4.8).toFixed(0) + "초" : ""));
+  }
+  const view = MB.canvas("#ed-ph-cv", draw, { aspect: 0.52, minHeight: 240, maxHeight: 300 });
+  MB.loop(view.canvas, () => { if (running) view.redraw(); });
+  MB.range("ed-ph-d", (v) => v.toFixed(1) + "%", (v) => { delta = v / 100; view.redraw(); });
+  MB.check("ed-ph-lock", (v) => { lockMode = v; if (!v) lock = 0; view.redraw(); });
+  MB.seg("ed-ph-tone", (v) => { tone = v; });
+  document.getElementById("ed-ph-play").addEventListener("click", () => { MB.ctx(); ED.play(api); running ? api.stop() : api.start(); });
+})();
+
+/* ------------------------------------------------------------ 3. 표류하는 엔진 */
+(function () {
+  let genre = "ambient", seed = 1975, speed = 1, probe = null, P1 = [], P2 = [], P3 = [], keys = [], cache = new Map(), head = -1, lv = null;
+  const roll = GN.roll("#ed-dr-roll", { live: true, bars: 4, aspect: 0.3, minHeight: 160 });
+  const N = 900;
+  function setup() {
+    probe = GN.band(genre, { seed });
+    const R = GN.rng(seed);
+    P1 = GN.pink(R.fork("energy"), N, 6); P2 = GN.pink(R.fork("bright"), N, 6); P3 = GN.pink(R.fork("wet"), N, 6);
+    keys = [0]; for (let b = 0; b < 200; b++) { const r = R.fork("key:" + b); keys.push(keys[b] + (r.chance(0.35) ? (r.chance(0.5) ? 1 : -1) : 0)); }
+    cache = new Map();
+  }
+  const pinkAt = (arr, bar) => { const u = Math.max(0, bar * speed / 2), i = Math.floor(u), f = u - i; return (arr[Math.min(N - 1, i)] || 0) * (1 - f) + (arr[Math.min(N - 1, i + 1)] || 0) * f; };
+  const energyAt = (bar) => MB.clamp(0.55 + 0.45 * pinkAt(P1, bar) * 1.6, 0.12, 1);
+  const lpAt = (bar) => 1800 * Math.pow(2, 2.6 * MB.clamp((pinkAt(P2, bar) * 1.6 + 1) / 2, 0, 1));
+  const baseMix = () => (GN.GENRES[genre].fx.reverb || {}).mix || 0.2;
+  const wetAt = (bar) => baseMix() * (0.65 + 0.7 * MB.clamp((pinkAt(P3, bar) * 1.6 + 1) / 2, 0, 1));
+  const kIdx = (bar) => keys[Math.min(keys.length - 1, Math.floor(Math.max(0, bar) / 16))];
+  const rootOf = (k) => (((probe.root + 7 * k) % 12) + 12) % 12;
+  function bandFor(bar) {
+    const k = kIdx(bar);
+    if (cache.has(k)) return cache.get(k);
+    const B = GN.band(genre, { seed, root: rootOf(k), mode: probe.mode, prog: probe.progKey, bpm: probe.bpm, energy: energyAt });
+    const W = Object.create(B);
+    W.bar = (b, info) => { const bus = lv && lv.bus; if (bus) { bus.setLofi({ lp: lpAt(b) }); bus.setReverb({ mix: wetAt(b) }); } return B.bar(b, info); };
+    cache.set(k, W);
+    return W;
+  }
+  function draw(ctx, w, h) {
+    const P = MB.palette(), pos = head >= 0 ? head : 0, b0 = pos - 16, b1 = pos + 48, X = (b) => 8 + ((b - b0) / (b1 - b0)) * (w - 16), top = 18, bot = h - 18, Y = (v) => bot - v * (bot - top);
+    ctx.font = "11px " + getComputedStyle(document.body).getPropertyValue("--mono");
+    let prevK = null;
+    for (let b = Math.floor(b0); b <= b1; b++) {
+      if (b < 0) continue;
+      const k = kIdx(b);
+      if (b % 16 === 0 && k !== prevK && prevK !== null) { ctx.fillStyle = P.accent2; ctx.globalAlpha = 0.25; ctx.fillRect(X(b) - 1.5, top, 3, bot - top); ctx.globalAlpha = 1; ctx.fillStyle = P.accent2; ctx.textAlign = "left"; ctx.textBaseline = "top"; ctx.fillText(MB.pcName(rootOf(k), [5, 10, 3, 8, 1].includes(rootOf(k))), X(b) + 3, top); }
+      prevK = k;
+    }
+    const line = (fn, col, dash) => { ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.setLineDash(dash || []); ctx.beginPath(); let st = false; for (let b = Math.max(0, Math.floor(b0)); b <= b1; b += 0.25) { const x = X(b), y = Y(fn(b)); st ? ctx.lineTo(x, y) : ctx.moveTo(x, y); st = true; } ctx.stroke(); ctx.setLineDash([]); };
+    line(energyAt, P.accent); line((b) => Math.log2(lpAt(b) / 1800) / 2.6, P.accent2, [5, 3]); line((b) => wetAt(b) / (baseMix() * 1.35), GN.color("pad"), [2, 3]);
+    ctx.strokeStyle = P.text; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(X(pos), top - 6); ctx.lineTo(X(pos), bot + 4); ctx.stroke();
+    ctx.fillStyle = P.dim; ctx.textAlign = "left"; ctx.textBaseline = "top"; ctx.fillText("— 에너지   - - 밝기   ··· 잔향", 10, 2);
+    ctx.textAlign = "right"; ctx.fillText((Math.max(0, Math.floor(pos)) + 1) + "마디", w - 8, 2);
+  }
+  const view = MB.canvas("#ed-dr-cv", draw, { aspect: 0.3, minHeight: 170, maxHeight: 240 });
+  function readout(bar) {
+    const b = Math.max(0, bar), k = kIdx(b), K = GN.key(rootOf(k), probe.mode);
+    MB.stat("ed-dr-key", K.name + (k ? ` (5도 ${k > 0 ? "+" : ""}${k})` : ""));
+    MB.stat("ed-dr-e", energyAt(b).toFixed(2)); MB.stat("ed-dr-lp", (lpAt(b) / 1000).toFixed(1) + " kHz"); MB.stat("ed-dr-wet", wetAt(b).toFixed(2));
+  }
+  MB.seg("ed-dr-genre", (v) => { genre = v; setup(); view.redraw(); readout(0); });
+  MB.range("ed-dr-sp", (v) => "×" + v, (v) => { speed = v; view.redraw(); });
+  GN.seedUI("#ed-dr-seed", "#ed-dr-dice", (v) => { seed = v; setup(); view.redraw(); readout(0); });
+  lv = GN.live(() => bandFor(lv ? lv.nextBar : 0), {
+    onGenerate: (bar, evs) => roll.push(bar, evs, bandFor(bar).chordAt(bar).name),
+    onBar: (bar) => readout(bar),
+    onFrame: (p) => { head = p.pos; roll.at(p.pos); view.redraw(); },
+    onStart: () => GN.btn("#ed-dr-play", true), onStop: () => { GN.btn("#ed-dr-play", false); head = -1; roll.clear(); view.redraw(); },
+  });
+  document.getElementById("ed-dr-play").addEventListener("click", () => { MB.ctx(); ED.play(lv); lv.toggle(); });
+  setup(); readout(0); view.redraw();
+})();
+
+/* ------------------------------------------------------------ 4. 상태 사이를 흐르는 곡 */
+(function () {
+  const ST = [{ name: "잔잔", col: "gn-pad" }, { name: "쌓임", col: "gn-comp" }, { name: "절정", col: "gn-mel" }, { name: "풀림", col: "gn-arp" }];
+  const PRE = { arc: [[2, 2, 0, 0], [0, 1, 4, 0], [0, 0, 2, 3], [3, 1, 0, 1]], flat: [[1, 1, 1, 1], [1, 1, 1, 1], [1, 1, 1, 1], [1, 1, 1, 1]], calm: [[4, 1, 0, 0], [1, 1, 2, 0], [0, 0, 1, 3], [4, 0, 0, 1]] };
+  let Wm = PRE.arc.map((r) => r.slice()), genre = "lofi", seed = 88, seq = [0], played = 0, curBlk = -1, B = null;
+  const probs = () => Wm.map((row, i) => { const s = row.reduce((a, b) => a + b, 0); return s ? row.map((x) => x / s) : row.map((_, j) => (j === i ? 1 : 0)); });
+  function stateAt(k) { const Pm = probs(); while (seq.length <= k) { const c = seq[seq.length - 1], r = GN.rng(seed).fork("st:" + (seq.length - 1)); seq.push(GN.sample(Pm[c], r)); } return seq[k]; }
+  function energyFor(bar) {
+    const s = stateAt(Math.floor(bar / 8)), p = (bar % 8) / 7;
+    return [0.3, 0.45 + 0.35 * p, 0.92, 0.5 - 0.15 * p][s];
+  }
+  const make = () => { B = GN.band(genre, { seed, energy: energyFor }); };
+  function stationary() { const Pm = probs(); let pi = [0.25, 0.25, 0.25, 0.25]; for (let k = 0; k < 400; k++) pi = [0, 1, 2, 3].map((j) => pi.reduce((s, x, i) => s + x * Pm[i][j], 0)); return pi; }
+  let hm = null;
+  function draw(ctx, w, h) {
+    const P = MB.palette(), lab = ST.map((s) => s.name), Pm = probs();
+    ctx.font = "11px " + getComputedStyle(document.body).getPropertyValue("--font");
+    ctx.fillStyle = P.dim; ctx.textAlign = "left"; ctx.textBaseline = "top"; ctx.fillText("행 = 지금 → 열 = 다음 (칸을 눌러 무게 바꾸기)", 8, 2);
+    hm = GN.drawHeat(ctx, { x: 6, y: 18, w: w - 12, h: h - 24 }, Pm, { rows: lab, cols: lab, max: 1, labelW: 40, fmt: (v, i, j) => (Wm[i][j] ? Math.round(v * 100) + "%" : "·") });
+    if (curBlk >= 0 && hm) { const c = hm.cell(stateAt(curBlk), 0); ctx.strokeStyle = P.text; ctx.lineWidth = 2; ctx.strokeRect(c.x, c.y, (w - 12 - 40), c.h); }
+  }
+  const view = MB.canvas("#ed-st-cv", draw, { aspect: 0.56, minHeight: 200, maxHeight: 280 });
+  view.canvas.addEventListener("click", (e) => {
+    if (!hm) return; const r = view.canvas.getBoundingClientRect(), hit = hm.hit(e.clientX - r.left, e.clientY - r.top); if (!hit) return;
+    Wm[hit.i][hit.j] = (Wm[hit.i][hit.j] + 1) % 5; seq = seq.slice(0, Math.max(1, curBlk + 1)); refresh();
+  });
+  function refresh() {
+    view.redraw();
+    const pi = stationary(), upto = Math.max(0, curBlk), cnt = [0, 0, 0, 0];
+    for (let k = 0; k <= upto && curBlk >= 0; k++) cnt[stateAt(k)]++;
+    const tot = cnt.reduce((a, b) => a + b, 0);
+    document.getElementById("ed-st-pi").innerHTML = `<span></span>${ST.map((s) => `<b style="color:var(--${s.col})">${s.name}</b>`).join("")}<span>정상 분포 π</span>${pi.map((x) => `<span>${(x * 100).toFixed(0)}%</span>`).join("")}<span>관측(${tot}구간)</span>${cnt.map((c) => `<span>${tot ? ((c / tot) * 100).toFixed(0) + "%" : "—"}</span>`).join("")}`;
+    const from = Math.max(0, curBlk - 13), tl = [];
+    for (let k = from; k <= Math.max(0, curBlk) + 1; k++) { const s = stateAt(k); tl.push(`<span class="${k === curBlk ? "now" : k > curBlk ? "next" : ""}" style="--c:var(--${ST[s].col})">${k * 8 + 1}·${ST[s].name}</span>`); }
+    document.getElementById("ed-st-tl").innerHTML = tl.join("");
+    const s = stateAt(Math.max(0, curBlk)), row = probs()[s];
+    MB.stat("ed-st-now", curBlk >= 0 ? `${ST[s].name} (${curBlk * 8 + 1}–${curBlk * 8 + 8}마디)` : "—");
+    MB.stat("ed-st-row", row.map((x, j) => (x ? ST[j].name + " " + Math.round(x * 100) + "%" : null)).filter(Boolean).join(" · "));
+  }
+  MB.seg("ed-st-pre", (v) => { Wm = PRE[v].map((r) => r.slice()); seq = seq.slice(0, Math.max(1, curBlk + 1)); refresh(); });
+  MB.seg("ed-st-genre", (v) => { genre = v; make(); });
+  GN.seedUI("#ed-st-seed", "#ed-st-dice", (v) => { seed = v; seq = [0]; curBlk = -1; make(); refresh(); });
+  const lv = GN.live(() => B, {
+    onBar: (bar) => { const k = Math.floor(bar / 8); if (k !== curBlk) { curBlk = k; refresh(); } },
+    onStart: () => GN.btn("#ed-st-play", true), onStop: () => { GN.btn("#ed-st-play", false); },
+  });
+  document.getElementById("ed-st-play").addEventListener("click", () => { MB.ctx(); ED.play(lv); if (!lv.running) { seq = [0]; curBlk = -1; refresh(); } lv.toggle(); });
+  make(); refresh();
+})();
+
+/* ------------------------------------------------------------ 5. 25분 집중 세션 */
+(function () {
+  const SESSION = 1500;
+  let genre = "lofi", speed = 30, bpm = 72, bright = 1, sr = 0.5, B = null, ts = [], lastDur = 0, recent = [], lv = null;
+  const seed = 25, PN = GN.pink(GN.rng(seed).fork("focus"), 400, 6);
+  const sm = (x) => x * x * (3 - 2 * x);
+  function arcE(t) {
+    const wob = 0.05 * PN[Math.min(399, Math.floor(t / 10))];
+    if (t < 180) return 0.3 + 0.2 * sm(t / 180) + wob * (t / 180);
+    if (t < 1200) return 0.5 + wob;
+    return 0.5 + wob * (1 - (t - 1200) / 300) - 0.28 * sm(Math.min(1, (t - 1200) / 300));
+  }
+  function arcL(t) { const base = t < 180 ? 3000 + 3000 * sm(t / 180) : t < 1200 ? 6000 : 6000 - 3500 * sm(Math.min(1, (t - 1200) / 300)); return MB.clamp(base * bright, 800, 18000); }
+  const stage = (t) => (t < 180 ? "워밍업" : t < 1200 ? "몰입" : t < SESSION ? "정리" : "끝");
+  const barDur = () => B.bpb * 60 / B.bpm;
+  function tsOf(bar) { if (ts[bar] == null) { ts[bar] = bar === 0 ? 0 : (tsOf(bar - 1) + lastDur * speed); } return ts[bar]; }
+  function make() {
+    const probe = GN.band(genre, { seed });
+    const mel = probe.tracks.find((t) => t.role === "melody");
+    const patch = {}; if (mel) patch[mel.id] = { density: (mel.density || 0.5) * (1 - 0.7 * sr) };
+    const Bn = GN.band(genre, { seed, root: probe.root, mode: probe.mode, prog: probe.progKey, bpm, energy: (bar) => arcE(tsOf(bar)), transitions: false, fills: sr < 0.25, layers: { drums: sr < 0.7 }, trackPatch: patch });
+    const W = Object.create(Bn);
+    W.bar = (bar, info) => { lastDur = Bn.bpb * 60 / Bn.bpm; const t = tsOf(bar); const bus = lv && lv.bus; if (bus) bus.setLofi({ lp: arcL(t) }); return Bn.bar(bar, info); };
+    B = W;
+  }
+  function draw(ctx, w, h) {
+    const P = MB.palette(), now = lv && lv.running && lv.position() ? tsOf(lv.position().bar) + lv.position().beat * (60 / B.bpm) * speed : -1;
+    const c = MB.chart(ctx, null, { x: [0, 25], y: [0, 1], xLabel: "세션 시각(분)", yLabel: "에너지 · 밝기", series: [
+      { data: [...Array(151)].map((_, i) => [i / 6, arcE(i * 10)]), color: P.accent, width: 2.4 },
+      { data: [...Array(151)].map((_, i) => [i / 6, Math.log2(arcL(i * 10) / 800) / Math.log2(18000 / 800)]), color: P.accent2, width: 2, dash: [5, 3] }],
+      bands: [{ x0: 0, x1: 3, color: P.accent + "14" }, { x0: 20, x1: 25, color: P.accent2 + "14" }],
+      vlines: now >= 0 ? [{ x: Math.min(25, now / 60), color: P.text, label: stage(now), dash: [] }] : [], xTicks: [0, 3, 5, 10, 15, 20, 25] });
+    return c;
+  }
+  const view = MB.canvas("#ed-fc-cv", draw, { aspect: 0.62, minHeight: 230, maxHeight: 320 });
+  MB.seg("ed-fc-genre", (v) => { genre = v; make(); });
+  MB.seg("ed-fc-sp", (v) => { speed = +v; view.redraw(); });
+  MB.range("ed-fc-bpm", (v) => v + " BPM", (v) => { bpm = v; make(); });
+  MB.range("ed-fc-br", (v) => "×" + v.toFixed(2), (v) => { bright = v; view.redraw(); });
+  MB.range("ed-fc-sr", (v) => v.toFixed(2), (v) => { sr = v; make(); });
+  let lastLv = 0;
+  lv = GN.live(() => B, {
+    bars: () => { const t = ts.length ? ts[ts.length - 1] : 0; return ts.length + Math.max(0, Math.ceil((SESSION - t) / Math.max(0.1, barDur() * speed))); },
+    onBar: (bar, evs, rec) => {
+      const notes = evs.filter((e) => e.m != null);
+      recent.push(notes.map((n) => Object.assign({}, n))); if (recent.length > 8) recent.shift();
+      MB.stat("ed-fc-rate", (notes.length / (rec.bpb * rec.spb)).toFixed(1) + "개/초");
+      MB.stat("ed-fc-h", GN.pcEntropy(recent.flat()).toFixed(2) + " 비트");
+      const t = tsOf(bar); MB.stat("ed-fc-t", edClock(t) + " / 25:00 · " + stage(t));
+    },
+    onFrame: () => { const n = performance.now(); if (n - lastLv > 250 && lv.bus) { lastLv = n; MB.stat("ed-fc-db", lv.bus.level().toFixed(1) + " dBFS"); view.redraw(); } },
+    onStart: () => GN.btn("#ed-fc-play", true, ["▶ 세션 시작", "■ 정지"]),
+    onStop: (ended) => { GN.btn("#ed-fc-play", false, ["▶ 세션 시작", "■ 정지"]); if (ended) MB.stat("ed-fc-t", "25:00 · 세션 끝"); view.redraw(); },
+  });
+  document.getElementById("ed-fc-play").addEventListener("click", () => { MB.ctx(); ED.play(lv); if (!lv.running) { ts = []; recent = []; lastDur = 0; make(); } lv.toggle(); });
+  make(); view.redraw();
+})();
+</script>
+</body>
+</html>

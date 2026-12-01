@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<title>용어집 &amp; 종합 퀴즈 · GenBook</title>
+<meta name="description" content="생성 음악·AI 작곡 용어를 한국어·영어로 검색하고, 장르·음색·소리 풍경을 바로 들어 보고, 장르 맞히기·생성 방식 맞히기·온도 맞히기 청음 게임과 1–16장 종합 퀴즈로 실력을 점검한다.">
+<link rel="stylesheet" href="../css/style.css">
+<link rel="stylesheet" href="../css/gen.css">
+<script src="../js/common.js"></script>
+<script src="../js/gen.js"></script>
+<style>
+  .gl-filter { display: flex; flex-wrap: wrap; gap: 6px; margin: -8px 0 16px; }
+  .gl-filter button { font: inherit; font-size: 12.5px; border: 1px solid var(--border); background: var(--surface); color: var(--text-dim); border-radius: 999px; padding: 3px 10px; cursor: pointer; }
+  .gl-filter button.on { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); font-weight: 700; }
+  .gl-count { font-size: 13px; color: var(--text-faint); margin-bottom: 10px; }
+  .gl-item h4 { overflow-wrap: anywhere; }
+  .gl-item .ab { font: 600 12px var(--mono); color: var(--text-faint); margin-left: 6px; }
+  .gl-item .snd { font: inherit; font-size: 12px; border: 1px solid var(--accent); color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 1px 9px; cursor: pointer; margin-left: 8px; vertical-align: 2px; }
+  .gl-item .chs { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+  .gl-snd-grid { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); padding: 14px 18px 4px; }
+  .gl-snd-grid .btn { font-size: 13.5px; padding: 8px; line-height: 1.3; border-left: 4px solid var(--c, var(--border)); text-align: left; }
+  .gl-snd-grid .btn small { display: block; font-size: 11px; color: var(--text-faint); font-weight: 400; }
+  .gl-snd-grid .btn.playing small { color: inherit; }
+  .gl-snd-head { font: 600 12px var(--mono); letter-spacing: .06em; color: var(--text-faint); grid-column: 1 / -1; margin-top: 4px; }
+  .ear-opts { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); padding: 12px 18px; }
+  .ear-opts button { font: inherit; font-size: 14px; padding: 10px 8px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; }
+  .ear-opts button:hover:not(:disabled) { border-color: var(--accent); }
+  .ear-opts button.right { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 15%, transparent); font-weight: 700; }
+  .ear-opts button.wrong { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 12%, transparent); }
+  .ear-opts button:disabled { cursor: default; }
+</style>
+<!-- Cloudflare Web Analytics -->
+<!-- End Cloudflare Web Analytics -->
+<link rel="stylesheet" href="../../shared/css/book-shell.css">
+<script defer src="../../shared/js/book-shell.js" data-book="generative"></script>
+</head>
+<body data-chapter="glossary">
+<main class="chapter">
+  <header class="chapter-hero">
+    <div class="eyebrow">Chapter 17</div>
+    <h1>용어집 &amp; 종합 퀴즈</h1>
+    <p class="lead">열여섯 장을 지나오며 쌓인 말들을 한자리에 모았습니다. 생성 음악의 용어는 세 곳에서 왔습니다. 확률과 알고리즘(시드, 온도, 마르코프 연쇄, 문법), 음악 이론과 제작(보이싱, 형식, 사이드체인, 로파이), 그리고 기계 학습(토큰, 퍼플렉서티, 임베딩, 코덱, 확산)입니다. 아래 용어집은 검색과 장별 필터를 지원하고, 장르·음색·소리 풍경 이름에는 <b>듣기</b> 단추가 붙어 있습니다. 그다음은 귀로 보는 시험입니다. 이번에는 기계가 지은 음악을 듣고 <b>기계가 어떻게 골랐는지</b>를 맞혀 봅니다.</p>
+    <ul class="objectives">
+      <li>용어를 한국어·영어로 검색하고, 헷갈리는 것은 해당 장으로 돌아가 복습한다.</li>
+      <li>장르 레시피와 BGM 음색, 소리 풍경을 소리로 구별한다.</li>
+      <li>네 마디만 듣고 어떤 장르의 엔진이 지었는지 맞힌다.</li>
+      <li>무작위·규칙·n-그램·사람이 고른 선율을 귀로 가려낸다.</li>
+      <li>같은 규칙에서 온도만 다른 선율을 구별하고, 1–16장 전체를 종합 퀴즈로 점검한다.</li>
+    </ul>
+  </header>
+
+  <section id="glossary">
+    <h2>소리 나는 용어집</h2>
+    <input class="gl-search" id="gl-q" type="search" placeholder="용어 검색 (예: 시드, 온도, 사이드체인, perplexity)" aria-label="용어 검색">
+    <div class="gl-filter" id="gl-f"></div>
+    <div class="gl-count" id="gl-n"></div>
+    <div class="gl-list" id="gl-list"></div>
+  </section>
+
+  <section id="sounds">
+    <h2>들어 보는 장르·음색·소리 풍경</h2>
+    <p>책에 나온 소리를 단추 하나로 다시 들어 볼 수 있습니다. 장르는 같은 시드로 네 마디를 짓고, 음색은 그 음색이 주로 맡는 역할에 맞는 짧은 악구를, 소리 풍경은 4초를 들려줍니다.</p>
+    <div class="sim" id="sim-gl-sounds">
+      <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>소리 카드</h3></div>
+      <div class="gl-snd-grid" id="gl-snd-grid"></div>
+      <div class="sim-controls" style="padding:12px 18px"><div class="btn-row"><button class="btn primary" id="gl-snd-demo">▶ 로파이 4마디</button><button class="btn" id="gl-snd-stop">■ 정지</button></div></div>
+      <div class="sim-msg" id="gl-snd-msg">카드를 누르면 소리가 납니다.</div>
+      <div class="sim-note">장르: <a href="genres.html">9장</a> · 음색: <a href="sound.html">7장</a> · 드럼 키트: <a href="rhythm.html">3장</a> · 모든 소리는 브라우저에서 그 자리에서 합성됩니다.</div>
+    </div>
+  </section>
+
+  <section id="genre-ear">
+    <h2>장르 맞히기</h2>
+    <p>엔진이 무작위 장르·무작위 시드로 네 마디를 짓습니다. 템포, 스윙, 화음의 색(7화음인가, 단조인가), 음색(펄스파, 일렉트릭 피아노, 패드), 드럼(네 박 킥, 붐뱁, 없음)에 귀를 기울여 보세요.</p>
+    <div class="sim" id="sim-gl-genre">
+      <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>어느 장르의 레시피일까?</h3></div>
+      <div class="ear-opts" id="gl-ge-opts"></div>
+      <div class="sim-controls" style="padding:12px 18px"><div class="btn-row"><button class="btn primary" id="gl-ge-next">▶ 새 문제</button><button class="btn" id="gl-ge-again">↻ 다시 듣기</button></div></div>
+      <div class="sim-readout">
+        <div class="stat"><span class="k">문제</span><span class="v" id="gl-ge-n">—</span></div>
+        <div class="stat"><span class="k">맞힌 수</span><span class="v" id="gl-ge-s">—</span></div>
+        <div class="stat"><span class="k">연속</span><span class="v" id="gl-ge-k">—</span></div>
+      </div>
+      <div class="sim-msg" id="gl-ge-msg">'새 문제'를 누르세요.</div>
+      <div class="sim-note">에너지 0.8, 네 마디. 같은 장르라도 시드마다 조·템포·진행이 달라집니다 · 힌트: 칩튠은 잔향이 거의 없고, 앰비언트는 드럼이 없으며, 하우스는 킥이 네 박을 모두 칩니다.</div>
+    </div>
+  </section>
+
+  <section id="method-ear">
+    <h2>생성 방식 맞히기</h2>
+    <p>같은 화음 반주 위에 네 마디 선율이 흐릅니다. 선율은 다섯 가지 방법 중 하나로 지었습니다. <b>반음계 균등</b>(열두 음을 같은 확률로), <b>음계 안 무작위</b>, <b>규칙</b>(화음음·걸음 선호, <a href="melody.html">5장</a>), <b>n-그램</b>(동요·민요에서 배운 3차 모델, <a href="tokens.html">12장</a>), <b>사람</b>(선율 모음의 원곡 네 마디). 리듬도 방법마다 다르게 지었으니 박에 귀를 붙여 보세요.</p>
+    <div class="sim" id="sim-gl-method">
+      <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>누가 골랐을까?</h3></div>
+      <div class="ear-opts" id="gl-me-opts"></div>
+      <div class="sim-controls" style="padding:12px 18px"><div class="btn-row"><button class="btn primary" id="gl-me-next">▶ 새 문제</button><button class="btn" id="gl-me-again">↻ 다시 듣기</button></div></div>
+      <div class="sim-readout">
+        <div class="stat"><span class="k">문제</span><span class="v" id="gl-me-n">—</span></div>
+        <div class="stat"><span class="k">맞힌 수</span><span class="v" id="gl-me-s">—</span></div>
+        <div class="stat"><span class="k">연속</span><span class="v" id="gl-me-k">—</span></div>
+      </div>
+      <div class="sim-msg" id="gl-me-msg">'새 문제'를 누르세요.</div>
+      <div class="sim-note">모든 선율은 C장조(또는 원곡의 조를 C로 옮겨) 칼림바로, 같은 템포·같은 반주로 들려줍니다. 규칙 생성기와 n-그램, 사람의 차이는 미묘합니다. 여러 번 다시 들으며 '되풀이되는 모양'이 있는지 찾아보세요.</div>
+    </div>
+  </section>
+
+  <section id="temp-ear">
+    <h2>온도 맞히기</h2>
+    <p>규칙은 그대로, 온도만 바꿔 지은 선율입니다. 낮은 온도는 가장 그럴듯한 음만 골라 같은 모양을 되풀이하고, 높은 온도는 규칙이 있어도 엉뚱한 도약과 음계 밖의 음이 섞입니다(<a href="chance.html">2장</a>).</p>
+    <div class="sim" id="sim-gl-temp">
+      <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>온도는 몇 도?</h3></div>
+      <div class="ear-opts" id="gl-te-opts"></div>
+      <div class="sim-controls" style="padding:12px 18px"><div class="btn-row"><button class="btn primary" id="gl-te-next">▶ 새 문제</button><button class="btn" id="gl-te-again">↻ 다시 듣기</button></div></div>
+      <div class="sim-readout">
+        <div class="stat"><span class="k">문제</span><span class="v" id="gl-te-n">—</span></div>
+        <div class="stat"><span class="k">맞힌 수</span><span class="v" id="gl-te-s">—</span></div>
+        <div class="stat"><span class="k">연속</span><span class="v" id="gl-te-k">—</span></div>
+      </div>
+      <div class="sim-msg" id="gl-te-msg">'새 문제'를 누르세요.</div>
+      <div class="sim-note">후보는 반음계 전체(음계 밖의 음도 무게를 아주 조금 줌)이고, 온도 0.25 · 1 · 3 중 하나로 다듬습니다 · 정답을 맞힌 뒤에는 피치 클래스 엔트로피를 함께 보여 줍니다.</div>
+    </div>
+  </section>
+
+  <section class="keypoints" id="summary">
+    <h2>책 전체 핵심 정리</h2>
+    <ol>
+      <li>음악은 시작·길이·높이·세기·음색을 고르는 <b>결정의 연속</b>이고, 생성 음악은 그 결정을 규칙과 확률에 맡긴다. 같은 <b>시드</b>는 같은 곡을 재현하고, 트랙·마디마다 난수를 갈라 쓰면 한 부분을 바꿔도 나머지가 남는다(1장).</li>
+      <li>균등 무작위는 잡음에 가깝다. 음계·조성 위계·화음음·걸음 선호로 <b>분포를 설계</b>하고, 온도로 그 모양을 조절한다. 엔트로피는 예측하기 어려운 정도다(2장).</li>
+      <li>리듬은 확률 그리드와 유클리드 패턴으로, 변주와 필인은 프레이즈 끝에, 그루브는 스윙과 미세 타이밍에서 나온다(3장). 코드 진행은 기능 화성 그래프 위의 마르코프 걸음이고, 끝을 정하면 <b>역방향 메시지</b>로 정확히 뽑을 수 있다(4장).</li>
+      <li>선율은 화음음·윤곽·<b>동기의 반복과 변형</b>·질문과 대답의 프레이즈 구조로 기억에 남는다(5장). 다시 쓰기 문법·L-시스템·자기유사 수열·셀룰러 오토마타는 짧은 규칙에서 큰 구조를 키운다(6장).</li>
+      <li>기계음은 배음·엔벨로프·필터·디튠·공간을 입으며 악기가 되고, 로파이 처리와 소리 풍경이 BGM의 분위기를 만든다(7장). 곡은 역할이 다른 레이어를 <b>에너지</b>에 따라 쌓고 빼며, 형식과 전환으로 반복 속의 변화를 만든다(8장).</li>
+      <li>장르는 템포·스윙·선법·진행·음색·드럼·효과의 <b>레시피</b>이고, 레시피는 섞을 수 있다(9장). 길이가 다른 루프·위상·표류하는 파라미터·상태 전이는 끝나지 않는 음악을 만든다(10장).</li>
+      <li>게임 음악은 <b>수직 레이어링</b>과 <b>수평 재배열</b>, 박과 조성에 맞춘 스팅어로 플레이어에게 반응한다(11장).</li>
+      <li>AI 작곡은 음악을 <b>토큰</b>으로 바꾸고 다음 토큰의 확률을 배운다. n-그램은 세어서, 신경망은 경사 하강으로 배운다. 차수가 너무 높거나 데이터가 적으면 학습곡을 <b>베낀다</b>(12–13장).</li>
+      <li>소리를 직접 만드는 AI는 오디오를 <b>코덱 토큰</b>으로 압축해 언어 모델로 잇거나, 잡음에서 <b>확산</b>으로 다듬는다. 글로 주문하는 것은 조건과 안내(guidance)로 분포를 기울이는 일이다(14장).</li>
+      <li>생성 음악의 평가는 지표와 귀가 함께 해야 하고, 표절·저작권·약관은 만들기 전에 확인해야 할 일이다. 이 책의 엔진처럼 규칙이 투명하면 결과가 어디서 왔는지 설명할 수 있다(15–16장).</li>
+    </ol>
+  </section>
+
+  <section class="quiz-sec" id="quiz">
+    <h2>종합 퀴즈</h2>
+    <div class="quiz">
+      <div class="quiz-q"><p>시드 하나로 곡 전체를 짓는 생성기에서 '드럼 밀도'만 바꿨더니 선율까지 통째로 바뀌었다. 가장 그럴듯한 원인은?</p><div class="opts">
+        <button class="opt">시드가 무작위로 바뀌었다</button>
+        <button class="opt" data-correct>드럼과 선율이 난수 하나를 순서대로 나눠 써서, 드럼이 쓰는 난수 개수가 달라지자 선율의 수열이 밀렸다</button>
+        <button class="opt">브라우저의 오디오 시계가 바뀌었다</button>
+        <button class="opt">드럼이 선율보다 크게 들려서 다르게 느껴졌다</button>
+      </div><div class="quiz-exp">트랙·마디마다 이름으로 난수를 갈라 쓰면(fork) 서로 독립이 된다(1장).</div></div>
+
+      <div class="quiz-q"><p>확률 분포 [0.5, 0.25, 0.25]의 엔트로피는?</p><div class="opts">
+        <button class="opt">1비트</button><button class="opt" data-correct>1.5비트</button><button class="opt">2비트</button><button class="opt">0.75비트</button>
+      </div><div class="quiz-exp">\(H = 0.5\cdot 1 + 0.25\cdot 2 + 0.25\cdot 2 = 1.5\) 비트. 셋이 모두 같으면 \(\log_2 3 \approx 1.58\) 비트로 최대다(2장).</div></div>
+
+      <div class="quiz-q"><p>온도 T를 0에 가깝게 낮추면 다음 음의 분포는 어떻게 되는가?</p><div class="opts">
+        <button class="opt">균등 분포가 된다</button>
+        <button class="opt" data-correct>가장 확률이 큰 후보 하나에 거의 모든 확률이 몰린다</button>
+        <button class="opt">확률이 작은 후보가 더 자주 뽑힌다</button>
+        <button class="opt">분포는 그대로이고 템포만 느려진다</button>
+      </div><div class="quiz-exp">\(p_i^{1/T}\)를 다시 정규화하면 T→0에서 최댓값만 남고, T→∞에서 평평해진다. 언어 모델의 온도도 같은 식이다(2·12장).</div></div>
+
+      <div class="quiz-q"><p>유클리드 리듬 E(3, 8)은?</p><div class="opts">
+        <button class="opt">x x x . . . . .</button><button class="opt" data-correct>x . . x . . x .</button><button class="opt">x . x . x . . .</button><button class="opt">x . . . x . . .</button>
+      </div><div class="quiz-exp">8칸에 3개의 온셋을 가장 고르게 흩어 놓으면 3+3+2 간격의 '트레시요'가 된다(3장).</div></div>
+
+      <div class="quiz-q"><p>8마디 진행을 마르코프 걸음으로 뽑되 반드시 V–I로 끝나게 하고 싶다. 결과를 버리지 않고 바로 원하는 조건의 진행을 뽑는 방법은?</p><div class="opts">
+        <button class="opt">마지막 두 화음만 V와 I로 덮어쓴다</button>
+        <button class="opt" data-correct>뒤에서부터 '이 자리에 이 화음이면 끝 조건에 도달할 확률' β를 계산하고, 앞에서부터 전이 확률 × β로 뽑는다</button>
+        <button class="opt">온도를 0으로 둔다</button>
+        <button class="opt">모든 화음을 V와 I만 쓰게 한다</button>
+      </div><div class="quiz-exp">덮어쓰면 6→7마디 사이에 확률 0인 전이가 생길 수 있다. 역방향 메시지로 조건부 분포에서 정확히 뽑는다(4장).</div></div>
+
+      <div class="quiz-q"><p>노르고르의 무한 수열이 '자기유사'라는 것은 무슨 뜻인가?</p><div class="opts">
+        <button class="opt">수열이 무한히 커진다</button>
+        <button class="opt">같은 값이 한 번도 되풀이되지 않는다</button>
+        <button class="opt" data-correct>네 번째 항마다 골라내면 원래 수열이 그대로 다시 나타난다</button>
+        <button class="opt">모든 항이 음계 안의 음이다</button>
+      </div><div class="quiz-exp">\(a(4n) = a(n)\), \(a(2n) = -a(n)\). 4배 느린 자기 자신과 함께 연주하면 스스로 화음이 된다(6장).</div></div>
+
+      <div class="quiz-q"><p>하우스 음악에서 킥이 칠 때마다 패드와 베이스가 잠깐 작아졌다 돌아오는 '숨 쉬는' 효과의 이름은?</p><div class="opts">
+        <button class="opt">비트 깎기</button><button class="opt">핑퐁 딜레이</button><button class="opt" data-correct>사이드체인 펌핑(더킹)</button><button class="opt">테이프 흔들림</button>
+      </div><div class="quiz-exp">킥을 신호로 다른 트랙의 음량을 눌렀다 놓는다. 저역이 겹치지 않게 하면서 박을 강조한다(9장).</div></div>
+
+      <div class="quiz-q"><p>길이가 20초, 24초, 30초인 세 루프를 동시에 틀었다. 세 루프가 처음과 똑같이 맞물리는 것은 몇 초 뒤인가?</p><div class="opts">
+        <button class="opt">74초</button><button class="opt" data-correct>120초</button><button class="opt">480초</button><button class="opt">14,400초</button>
+      </div><div class="quiz-exp">최소공배수 lcm(20, 24, 30) = 120초. 길이를 서로소에 가깝게 고를수록 되풀이까지의 시간이 길어진다(10장).</div></div>
+
+      <div class="quiz-q"><p>게임에서 적이 다가올수록 드럼과 현이 서서히 더해지고, 전투가 시작되는 순간 다음 마디부터 전투 음악으로 갈아탄다. 두 기법을 순서대로 고르면?</p><div class="opts">
+        <button class="opt">수평 재배열 → 수직 레이어링</button>
+        <button class="opt" data-correct>수직 레이어링 → 수평 재배열</button>
+        <button class="opt">스팅어 → 소니피케이션</button>
+        <button class="opt">사이드체인 → 위상 음악</button>
+      </div><div class="quiz-exp">같은 곡의 층을 켜고 끄는 것이 수직, 구간 자체를 바꿔 다른 곡으로 넘어가는 것이 수평이다(11장).</div></div>
+
+      <div class="quiz-q"><p>n-그램 모델의 차수를 계속 올렸더니 학습곡에 대한 퍼플렉서티는 줄었지만 처음 보는 곡에 대한 퍼플렉서티는 오히려 커졌고, 생성된 선율이 학습곡과 길게 똑같아졌다. 무슨 일이 일어난 것인가?</p><div class="opts">
+        <button class="opt">모델이 일반화를 잘 하게 되었다</button>
+        <button class="opt" data-correct>문맥이 길어지며 대부분의 문맥을 한 번씩만 보게 되어, 모델이 학습곡을 외워 베끼게 되었다(과적합)</button>
+        <button class="opt">온도가 자동으로 올라갔다</button>
+        <button class="opt">토큰의 종류가 줄었다</button>
+      </div><div class="quiz-exp">긴 문맥은 희소하다. 본 적 없는 문맥에서는 확률이 0이 되고, 본 문맥에서는 다음 토큰이 하나뿐이라 그대로 따라간다(12장).</div></div>
+
+      <div class="quiz-q"><p>잔차 벡터 양자화(RVQ)에서 코드북 단계를 하나 더 쓰면?</p><div class="opts">
+        <button class="opt">비트율은 같고 음질만 좋아진다</button>
+        <button class="opt" data-correct>앞 단계가 남긴 오차(잔차)를 한 번 더 양자화하므로 음질이 좋아지고, 비트율은 프레임마다 log₂K 비트씩 는다</button>
+        <button class="opt">음이 한 옥타브 올라간다</button>
+        <button class="opt">프레임 수가 두 배가 된다</button>
+      </div><div class="quiz-exp">비트율 = 초당 프레임 × 단계 수 × log₂(코드북 크기). 뉴럴 코덱은 단계 수로 음질과 비트율을 조절한다(14장).</div></div>
+
+      <div class="quiz-q"><p>학습 데이터 전체를 완벽하게 맞히도록 만든(최적) 확산 디노이저로 새 드럼 패턴을 뽑으면 어떤 일이 생기기 쉬운가?</p><div class="opts">
+        <button class="opt">완전히 새로운 패턴만 나온다</button>
+        <button class="opt" data-correct>학습 패턴 가운데 하나를 그대로 되살려 낸다(기억)</button>
+        <button class="opt">항상 잡음만 남는다</button>
+        <button class="opt">템포가 바뀐다</button>
+      </div><div class="quiz-exp">유한한 데이터의 최적 디노이저는 가까운 학습 예시 쪽으로 끌어당긴다. 새로움은 국소적으로 보는 등 '불완전한' 근사에서 나온다는 설명이 있다(14·15장).</div></div>
+    </div>
+  </section>
+</main>
+
+<script src="../js/glossary-data.js"></script>
+<script>
+/* ------------------------------------------------ 공용: 소리 예시 */
+const GL = (function () {
+  const msgEl = document.getElementById("gl-snd-msg");
+  let pl = null, curBtn = null, tex = null, timer = 0, bus = null;
+  const getBus = () => bus || (bus = GN.bus({ reverb: { time: 2, mix: 0.22 }, gain: 0.9 }));
+  function done() { if (curBtn) curBtn.classList.remove("playing"); curBtn = null; }
+  function stop() {
+    clearTimeout(timer);
+    if (pl) { pl.stop(); pl = null; }
+    if (tex) { tex.release(MB.now(), 0.3); tex = null; }
+    MB.stopAll(); done();
+  }
+  /** 장르 4마디(같은 시드) */
+  function playGenre(g, seed = 5, bars = 4) {
+    stop(); MB.ctx();
+    const B = GN.band(g, { seed, energy: 0.8 });
+    pl = GN.live(() => B, { bars, onEnd: done, onStop: done }); if (typeof QP !== "undefined") QP.run(pl); else pl.start();
+    return B;
+  }
+  /** 음색: 역할에 맞는 짧은 악구 */
+  function playPatch(k) {
+    stop(); MB.ctx();
+    const P = GN.PATCHES[k], role = P.role, K = GN.key(0), b = getBus(), dest = b.track("snd", { gain: 0.8, rev: 0.25 }).input, t = MB.now() + 0.05;
+    if (role === "pad" || role === "comp") [["I", 0], ["vi", 1.2], ["IV", 2.4], ["V", 3.6]].forEach(([s, dt], i) => GN.voice(GN.roman(s, K), { range: role === "pad" ? [52, 72] : [55, 74], prev: null }).forEach((m) => MB.play(m, { inst: k, when: t + dt, dur: role === "pad" ? 1.1 : 0.9, vel: 0.6, dest })));
+    else if (role === "bass") [36, 36, 43, 45, 41, 43].forEach((m, i) => MB.play(m, { inst: k, when: t + i * 0.4, dur: 0.36, vel: 0.75, dest }));
+    else if (role === "arp") [60, 64, 67, 72, 76, 72, 67, 64, 57, 60, 64, 69].forEach((m, i) => MB.play(m, { inst: k, when: t + i * 0.18, dur: 0.16, vel: 0.6, dest }));
+    else [72, 74, 76, 79, 76, 74, 72, 67].forEach((m, i) => MB.play(m, { inst: k, when: t + i * 0.3, dur: i === 7 ? 1 : 0.28, vel: 0.65, dest }));
+    timer = setTimeout(done, 5200);
+  }
+  function playTexture(kind) {
+    stop(); MB.ctx();
+    tex = GN.texture(kind, { dest: getBus().track("snd", { gain: 0.9, rev: 0 }).input, level: 0.6, fade: 0.4 });
+    timer = setTimeout(() => { if (tex) { tex.release(MB.now(), 1); tex = null; } done(); }, 4200);
+  }
+  function playKit(kit) {
+    stop(); MB.ctx();
+    const style = { std: "house", lofi: "lofi", "808": "halftime", chip: "chip" }[kit];
+    const b = getBus(), dest = b.track("kit", { gain: 0.6, rev: 0.05 }).input, t0 = MB.now() + 0.05, spb = 60 / 96;
+    for (let bar = 0; bar < 2; bar++) GN.drumBar(style, GN.rng(3).fork("kit:" + bar), { energy: 0.8, kit, fill: bar === 1 }).forEach((e) => GN.drum(e.drum, t0 + (bar * 4 + e.t) * spb, { dest, vel: e.vel, kit }));
+    timer = setTimeout(done, 5200);
+  }
+  const S = {};
+  GN.GENRE_KEYS.forEach((g) => (S["genre:" + g] = { label: GN.GENRES[g].name, sub: GN.GENRES[g].en, group: "장르", role: "melody", play: () => playGenre(g) }));
+  Object.keys(GN.PATCHES).forEach((k) => (S["patch:" + k] = { label: GN.PATCHES[k].name, sub: GN.PATCHES[k].en, group: "음색", role: GN.PATCHES[k].role, play: () => playPatch(k) }));
+  Object.keys(GN.TEXTURES).forEach((k) => (S["tex:" + k] = { label: GN.TEXTURES[k].name, sub: "소리 풍경", group: "소리 풍경", role: "texture", play: () => playTexture(k) }));
+  Object.keys(GN.KITS).forEach((k) => (S["kit:" + k] = { label: GN.KITS[k] + " 키트", sub: "드럼 두 마디", group: "드럼 키트", role: "drums", play: () => playKit(k) }));
+  const byName = {};
+  Object.entries(S).forEach(([key, s]) => { byName[s.label] = key; });
+  byName["LP 잡음"] = "tex:vinyl"; byName["로파이"] = "genre:lofi"; byName["로파이 힙합"] = "genre:lofi"; byName["칩튠"] = "genre:chiptune"; byName["앰비언트"] = "genre:ambient"; byName["신스웨이브"] = "genre:synthwave"; byName["하우스"] = "genre:house";
+  const audioOf = (t) => (t.audio && S[t.audio] ? t.audio : byName[t.ko] || byName[(t.ko || "").replace(/\s*\(.*\)$/, "")] || null);
+  function play(key, btn) {
+    const s = S[key]; if (!s) return;
+    s.play();
+    if (btn) { curBtn = btn; btn.classList.add("playing"); }
+    msgEl.innerHTML = `<b>${GN.esc(s.label)}</b> · ${GN.esc(s.sub)}`;
+  }
+  document.getElementById("gl-snd-stop").addEventListener("click", stop);
+  document.getElementById("gl-snd-demo").addEventListener("click", () => play("genre:lofi", document.querySelector('#gl-snd-grid button[data-k="genre:lofi"]')));
+  return { S, play, stop, audioOf, playGenre };
+})();
+
+/* ------------------------------------------------ 소리 카드 그리드 */
+(function () {
+  const grid = document.getElementById("gl-snd-grid");
+  const groups = ["장르", "음색", "소리 풍경", "드럼 키트"];
+  const paint = () => grid.querySelectorAll("button[data-k]").forEach((b) => b.style.setProperty("--c", GN.color(GL.S[b.dataset.k].role)));
+  grid.innerHTML = groups.map((g) => `<div class="gl-snd-head">${g}</div>` + Object.keys(GL.S).filter((k) => GL.S[k].group === g).map((k) => `<button class="btn" data-k="${k}">${GN.esc(GL.S[k].label)}<small>${GN.esc(GL.S[k].sub)}</small></button>`).join("")).join("");
+  paint();
+  grid.addEventListener("click", (e) => { const b = e.target.closest("button[data-k]"); if (!b) return; MB.ctx(); GL.play(b.dataset.k, b); });
+  MB.onTheme(paint);
+})();
+
+/* ------------------------------------------------ 용어집 목록 */
+(function () {
+  const chs = {}; MB.CHAPTERS.forEach((c) => (chs[c.slug] = c));
+  const data = window.BOOK_GLOSSARY || { terms: [] };
+  const T = data.terms.slice().sort((a, b) => a.ko.localeCompare(b.ko, "ko"));
+  const list = document.getElementById("gl-list"), qEl = document.getElementById("gl-q"), fEl = document.getElementById("gl-f"), nEl = document.getElementById("gl-n");
+  let filt = "all";
+  const used = MB.CHAPTERS.map((c) => c.slug).filter((s) => T.some((t) => (t.chapters || []).includes(s)));
+  fEl.innerHTML = `<button data-c="all" class="on">전체</button><button data-c="snd">▶ 소리 있는 용어</button>` + used.map((s) => `<button data-c="${s}">${chs[s].num} ${chs[s].title}</button>`).join("");
+  fEl.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => { filt = b.dataset.c; fEl.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); render(); }));
+  const esc = GN.esc;
+  function render() {
+    const q = qEl.value.trim().toLowerCase();
+    const rows = T.filter((t) => (filt === "all" || (filt === "snd" ? !!GL.audioOf(t) : (t.chapters || []).includes(filt))) &&
+      (!q || [t.ko, t.en, t.abbr, t.def].join(" ").toLowerCase().includes(q)));
+    nEl.textContent = `${rows.length}개 / 전체 ${T.length}개 · 소리 예시 ${T.filter((t) => GL.audioOf(t)).length}개`;
+    list.innerHTML = rows.map((t) => {
+      const a = GL.audioOf(t);
+      return `<div class="gl-item"><h4>${esc(t.ko)}<span class="en">${esc(t.en)}</span>${t.abbr && t.abbr !== t.ko ? `<span class="ab">${esc(t.abbr)}</span>` : ""}${a ? `<button class="snd" data-k="${a}" aria-label="${esc(t.ko)} 듣기">▶ 듣기</button>` : ""}</h4><p>${esc(t.def)}</p><div class="chs">${(t.chapters || []).filter((c) => chs[c.split("#")[0]]).map((c) => { const s = c.split("#")[0]; return `<a class="ch" href="${s}.html${c.includes("#") ? "#" + c.split("#")[1] : ""}">${chs[s].num} ${chs[s].title} →</a>`; }).join("")}</div></div>`;
+    }).join("") || `<p style="color:var(--text-faint)">찾는 용어가 없습니다.</p>`;
+  }
+  list.addEventListener("click", (e) => {
+    const b = e.target.closest(".snd"); if (!b) return;
+    MB.ctx(); GL.play(b.dataset.k, document.querySelector(`#gl-snd-grid button[data-k="${b.dataset.k}"]`));
+  });
+  qEl.addEventListener("input", render);
+  render();
+})();
+
+/* ------------------------------------------------ 공용: 맞히기 게임 틀 (재생기는 한 번에 하나) */
+const QP = { cur: null, run(pl) { if (QP.cur && QP.cur !== pl) QP.cur.stop(); QP.cur = pl; pl.start(); } };
+function quizGame(pfx, make) {
+  const optsEl = document.getElementById(pfx + "-opts"), msgEl = document.getElementById(pfx + "-msg");
+  let q = null, n = 0, score = 0, streak = 0;
+  const api = {
+    next() {
+      q = make(); n++;
+      MB.stat(pfx + "-n", n + "번");
+      optsEl.innerHTML = q.opts.map((o, i) => `<button type="button" data-i="${i}">${o}</button>`).join("");
+      msgEl.textContent = q.q; msgEl.classList.remove("ok", "bad");
+      MB.ctx(); q.play();
+    },
+    again() { if (q) { MB.ctx(); q.play(); } },
+  };
+  optsEl.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-i]"); if (!b || !q || b.disabled) return;
+    const i = +b.dataset.i, ok = i === q.ans;
+    optsEl.querySelectorAll("button").forEach((x) => { x.disabled = true; if (+x.dataset.i === q.ans) x.classList.add("right"); });
+    if (!ok) b.classList.add("wrong");
+    if (ok) { score++; streak++; } else streak = 0;
+    MB.stat(pfx + "-s", score + " / " + n); MB.stat(pfx + "-k", streak + "연속");
+    msgEl.innerHTML = (ok ? "✅ 정답! " : "❌ 아쉽네요. ") + q.explain;
+    msgEl.classList.toggle("ok", ok); msgEl.classList.toggle("bad", !ok);
+  });
+  document.getElementById(pfx + "-next").addEventListener("click", api.next);
+  document.getElementById(pfx + "-again").addEventListener("click", api.again);
+  return api;
+}
+
+/* ------------------------------------------------ 장르 맞히기 */
+(function () {
+  const G = GN.GENRE_KEYS;
+  quizGame("gl-ge", () => {
+    const g = G[Math.floor(Math.random() * G.length)], seed = GN.newSeed(), B = GN.band(g, { seed, energy: 0.8 });
+    return {
+      q: "어떤 장르일까요? 네 마디를 들려드립니다.",
+      opts: G.map((k) => GN.GENRES[k].name), ans: G.indexOf(g),
+      play: () => GL.playGenre(g, seed),
+      explain: `<b>${B.name}</b> · ${B.key.name} · ${B.bpm} BPM · ${B.romans.join("–")} (시드 ${seed}). ${GN.GENRES[g].desc}`,
+    };
+  });
+})();
+
+/* ------------------------------------------------ 생성 방식 맞히기 */
+(function () {
+  const K = GN.key(0), chords = GN.progChords(["I", "vi", "IV", "V"], K), bpb = 4;
+  const METHODS = ["반음계 균등", "음계 안 무작위", "규칙(화음음·걸음)", "n-그램(학습)", "사람(원곡)"];
+  const C4 = GN.CORPUS.filter((c) => c.meter === 4 && c.bars >= 4);
+  const deg = C4.map((c) => GN.tokens(c.notes, c.key, "degdur"));
+  const NG = GN.ngram(deg, 3);
+  let pl = null;
+  function rhythm(r) { const on = []; for (let i = 0; i < 8; i++) if (i === 0 || r.chance(0.5)) on.push(i / 2); return on.map((t, i) => ({ t, d: (i + 1 < on.length ? on[i + 1] : bpb) - t })); }
+  function make(method, seed) {
+    const r = GN.rng(seed), notes = [];
+    if (method === 0 || method === 1) {
+      for (let b = 0; b < 4; b++) rhythm(r.fork("r" + b)).forEach((n) => { let m = r.int(60, 81); if (method === 1) m = K.snap(m); notes.push({ t: b * bpb + n.t, d: n.d, m, vel: 0.7 }); });
+    } else if (method === 2) {
+      GN.melody({ key: K, chords, bars: 4, r, density: 0.55, range: [60, 81], cadence: true }).forEach((n) => notes.push(n));
+    } else if (method === 3) {
+      const toks = NG.generate(r, { len: 28 }); let t = 0;
+      for (const tk of toks) { const [i, d] = tk.split("/").map(Number); if (t + d > 16) break; notes.push({ t, d, m: K.fromIndex(i) + 12 * (K.fromIndex(i) < 60 ? 1 : 0), vel: 0.7 }); t += d; }
+    } else {
+      const c = C4[r.int(0, C4.length - 1)], shift = -(c.key.root + (c.key.minorish ? 3 : 0));
+      c.notes.filter((n) => n.t < 16).forEach((n) => { let m = n.m + shift; while (m < 60) m += 12; while (m > 84) m -= 12; notes.push({ t: n.t, d: Math.min(n.d, 16 - n.t), m, vel: 0.7 }); });
+      notes.source = c.title;
+    }
+    return notes;
+  }
+  function playNotes(notes) {
+    if (pl) pl.stop();
+    pl = GN.player({ bpm: 96, beatsPerBar: bpb, bars: 4,
+      bus: () => { const b = GN.bus({ reverb: { time: 1.8, mix: 0.2 }, gain: 0.9 }); b.track("mel", { gain: 0.8, rev: 0.25 }); b.track("pad", { gain: 0.45, rev: 0.35 }); return b; },
+      generate: (bar) => {
+        const evs = notes.filter((n) => n.t >= bar * bpb && n.t < (bar + 1) * bpb).map((n) => ({ t: n.t - bar * bpb, d: n.d, m: n.m, vel: n.vel, inst: "kalimba", track: "mel" }));
+        GN.voice(chords[bar % 4], { range: [48, 67] }).forEach((m) => evs.push({ t: 0, d: 3.9, m, vel: 0.5, inst: "warmPad", track: "pad" }));
+        return evs;
+      } });
+    QP.run(pl);
+  }
+  quizGame("gl-me", () => {
+    const method = Math.floor(Math.random() * 5), seed = GN.newSeed(), notes = make(method, seed);
+    const sc = GN.scaleConsistency(notes).score, rep = GN.repetition(notes, 3);
+    return {
+      q: "이 선율은 어떻게 지었을까요?", opts: METHODS, ans: method, play: () => { GL.stop(); playNotes(notes); },
+      explain: `<b>${METHODS[method]}</b>${notes.source ? " — 「" + notes.source + "」 앞 네 마디" : ""}. 음계 일치도 ${Math.round(sc * 100)}% · 3음 패턴 반복률 ${Math.round(rep * 100)}%.`,
+    };
+  });
+})();
+
+/* ------------------------------------------------ 온도 맞히기 */
+(function () {
+  const K = GN.key(0), chords = GN.progChords(["I", "IV", "V", "I"], K), bpb = 4, TS = [0.25, 1, 3], NAMES = ["낮음(0.25)", "보통(1)", "높음(3)"];
+  let pl = null;
+  function make(T, seed) {
+    const r = GN.rng(seed), notes = []; let prev = 72;
+    for (let b = 0; b < 4; b++) {
+      const M = GN.motif.make(r.fork("m" + b), { bpb, density: 0.55 }), ch = chords[b];
+      M.rhythm.forEach((n) => {
+        const strong = GN.metric(n.t, bpb) >= 0.6, cand = []; for (let m = 58; m <= 86; m++) cand.push(m);
+        const w = cand.map((m) => { const st = Math.abs(m - prev); return (K.has(m) ? 1 : 0.02) * (ch.pcs.includes(m % 12) ? (strong ? 7 : 2) : strong ? 0.35 : 1) * (st === 0 ? 0.35 : st <= 2 ? 1 : st <= 5 ? 0.35 : 0.06); });
+        const p = GN.temper(GN.normalize(w), T), m = cand[GN.sample(p, r)];
+        notes.push({ t: b * bpb + n.t, d: n.d, m, vel: strong ? 0.74 : 0.6 }); prev = m;
+      });
+    }
+    return notes;
+  }
+  function playNotes(notes) {
+    if (pl) pl.stop();
+    pl = GN.player({ bpm: 92, beatsPerBar: bpb, bars: 4,
+      bus: () => { const b = GN.bus({ reverb: { time: 1.8, mix: 0.2 }, gain: 0.9 }); b.track("mel", { gain: 0.8, rev: 0.25 }); b.track("pad", { gain: 0.45, rev: 0.35 }); return b; },
+      generate: (bar) => {
+        const evs = notes.filter((n) => n.t >= bar * bpb && n.t < (bar + 1) * bpb).map((n) => ({ t: n.t - bar * bpb, d: n.d, m: n.m, vel: n.vel, inst: "mallet", track: "mel" }));
+        GN.voice(chords[bar % 4], { range: [48, 67] }).forEach((m) => evs.push({ t: 0, d: 3.9, m, vel: 0.5, inst: "warmPad", track: "pad" }));
+        return evs;
+      } });
+    QP.run(pl);
+  }
+  quizGame("gl-te", () => {
+    const k = Math.floor(Math.random() * 3), seed = GN.newSeed(), notes = make(TS[k], seed);
+    return {
+      q: "이 선율의 온도는?", opts: NAMES, ans: k, play: () => { GL.stop(); playNotes(notes); },
+      explain: `온도 <b>${TS[k]}</b> · 피치 클래스 엔트로피 ${GN.pcEntropy(notes).toFixed(2)}비트 · 음계 밖의 음 ${notes.filter((n) => !K.has(n.m)).length}개.`,
+    };
+  });
+})();
+</script>
+</body>
+</html>

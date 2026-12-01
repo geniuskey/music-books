@@ -1,0 +1,100 @@
+/* ==========================================================================
+   GenBook 생성 음악 위젯 스타일 — 역할 색(드럼·베이스·반주·패드·아르페지오·선율·소리 풍경), 믹서(.gn-mixer),
+   알약 단추(.gn-pick), 시드 상자(.gn-seed), 범례(.gn-legend), 토큰(.gn-tok), 레시피 카드(.gn-card), 형식 타임라인(.gn-form)
+   ========================================================================== */
+:root {
+  --gn-drum: #6f7487;
+  --gn-bass: #2f68b0;
+  --gn-comp: #b8741a;
+  --gn-pad: #6a55c8;
+  --gn-arp: #0f8585;
+  --gn-mel: #c22f6c;
+  --gn-tex: #6f8a3a;
+  --gn-fx: #946238;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --gn-drum: #aab0c4;
+    --gn-bass: #7fb0f0;
+    --gn-comp: #f2b45a;
+    --gn-pad: #ab9cf4;
+    --gn-arp: #5fd3d3;
+    --gn-mel: #f584b7;
+    --gn-tex: #b8cc80;
+    --gn-fx: #dca97a;
+  }
+}
+:root[data-theme="dark"] {
+  --gn-drum: #aab0c4;
+  --gn-bass: #7fb0f0;
+  --gn-comp: #f2b45a;
+  --gn-pad: #ab9cf4;
+  --gn-arp: #5fd3d3;
+  --gn-mel: #f584b7;
+  --gn-tex: #b8cc80;
+  --gn-fx: #dca97a;
+}
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.r-drum { color: var(--gn-drum); } .r-bass { color: var(--gn-bass); } .r-comp { color: var(--gn-comp); } .r-pad { color: var(--gn-pad); }
+.r-arp { color: var(--gn-arp); } .r-mel { color: var(--gn-mel); } .r-tex { color: var(--gn-tex); }
+
+/* ---------------------------------------------------------------- mixer */
+.gn-mixer { display: grid; gap: 4px; padding: 8px 10px; background: var(--canvas-bg); }
+.gn-strip { display: grid; grid-template-columns: minmax(84px, 1.2fr) auto minmax(60px, 1.4fr) minmax(36px, 0.8fr); gap: 8px; align-items: center; font-size: 13px; min-width: 0; }
+.gn-strip .nm { display: flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+.gn-strip .nm i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
+.gn-strip .ms { display: flex; gap: 3px; }
+.gn-strip .ms button { font: 700 11px var(--mono); width: 24px; height: 22px; border-radius: 5px; border: 1px solid var(--border); background: var(--bg-elev); color: var(--text-dim); cursor: pointer; padding: 0; }
+.gn-strip .ms button.m.on { background: var(--bad); border-color: var(--bad); color: #fff; }
+.gn-strip .ms button.s.on { background: var(--warn); border-color: var(--warn); color: #1c1a17; }
+.gn-strip label { display: block; min-width: 0; }
+.gn-strip input[type="range"] { width: 100%; margin: 0; }
+.gn-strip .meter { height: 8px; border-radius: 4px; background: var(--surface); overflow: hidden; }
+.gn-strip .meter b { display: block; height: 100%; width: 0; background: var(--c); transition: width 0.06s linear; }
+
+/* ---------------------------------------------------------------- pick · seed · legend */
+.gn-pick { display: flex; flex-wrap: wrap; gap: 6px; }
+.gn-pick button { font: inherit; font-size: 13px; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg-elev); color: var(--text-dim); cursor: pointer; }
+.gn-pick button.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.gn-seed { display: flex; gap: 6px; align-items: center; min-width: 0; }
+.gn-seed input { font: 600 14px var(--mono); width: 100%; min-width: 0; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); }
+.gn-seed button { flex: none; }
+.gn-legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 12.5px; color: var(--text-dim); padding: 6px 12px 8px; background: var(--canvas-bg); }
+.gn-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.gn-legend span::before { content: ""; width: 10px; height: 10px; border-radius: 3px; background: var(--c); }
+.gn-now { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 8px 12px; font-size: 13px; color: var(--text-dim); background: var(--canvas-bg); border-top: 1px solid var(--border); }
+.gn-now b { color: var(--text); font-family: var(--mono); font-weight: 600; }
+
+/* ---------------------------------------------------------------- tokens */
+.gn-toks { display: flex; flex-wrap: wrap; gap: 4px; padding: 10px 12px; background: var(--canvas-bg); max-height: 220px; overflow: auto; }
+.gn-tok { font: 600 11.5px var(--mono); padding: 2px 6px; border-radius: 5px; background: var(--surface); color: var(--text-dim); border: 1px solid var(--border); white-space: nowrap; cursor: default; }
+.gn-tok.k-bar { background: var(--accent-2-soft); color: var(--accent-2); border-color: transparent; }
+.gn-tok.k-pos { color: var(--gn-comp); }
+.gn-tok.k-pitch, .gn-tok.k-on { color: var(--gn-mel); }
+.gn-tok.k-off { color: var(--gn-pad); }
+.gn-tok.k-dur, .gn-tok.k-shift { color: var(--gn-bass); }
+.gn-tok.k-vel { color: var(--gn-drum); }
+.gn-tok.hl { outline: 2px solid var(--accent); outline-offset: 0; color: var(--text); }
+
+/* ---------------------------------------------------------------- recipe card · form timeline */
+.gn-card { display: grid; gap: 4px 14px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); padding: 12px 14px; background: var(--canvas-bg); font-size: 13px; border-top: 1px solid var(--border); }
+.gn-card div { min-width: 0; }
+.gn-card span { display: block; color: var(--text-faint); font-size: 11.5px; }
+.gn-card b { font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
+.gn-form { display: flex; gap: 3px; padding: 10px 12px; background: var(--canvas-bg); overflow-x: auto; }
+.gn-form .sec { flex: 1 0 auto; min-width: 44px; border-radius: 7px; padding: 6px 8px; font-size: 12px; background: color-mix(in srgb, var(--accent) calc(var(--e, 0.5) * 38%), var(--surface)); color: var(--text); border: 2px solid transparent; cursor: pointer; text-align: left; font: inherit; font-size: 12px; }
+.gn-form .sec small { display: block; font-family: var(--mono); font-size: 10.5px; color: var(--text-dim); }
+.gn-form .sec.now { border-color: var(--accent); }
+
+/* ---------------------------------------------------------------- misc */
+.gn-big { font: 800 28px var(--mono); color: var(--accent); }
+.gn-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.gn-grid2 { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.gn-steps .cell { --p: 0; }
+.gn-steps .cell.p { background: color-mix(in srgb, var(--accent) calc(var(--p) * 100%), var(--surface)); border-color: color-mix(in srgb, var(--accent) calc(var(--p) * 80%), var(--border)); }
+.gn-steps .cell.p::after { content: attr(data-p); position: absolute; inset: 0; display: grid; place-items: center; font: 600 9.5px var(--mono); color: var(--text-dim); }
+.gn-steps .cell.p.hit { outline: 2px solid var(--gn-mel); outline-offset: 1px; }
+.gn-dice { font-size: 15px; line-height: 1; }
+@media (max-width: 560px) {
+  .gn-strip { grid-template-columns: minmax(70px, 1fr) auto minmax(54px, 1.2fr) minmax(28px, 0.6fr); }
+}
