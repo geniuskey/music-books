@@ -1996,7 +1996,8 @@
         view.redraw();
       },
       label(bar, text) { labels[bar] = text; view.redraw(); },
-      at(p) { head = p; view.redraw(); },
+      // 정적 롤은 재생기가 같은 마디를 되풀이해도 재생선이 그림 안에서 돌도록 전체 길이로 나눈 나머지를 쓴다
+      at(p) { head = !o.live && p >= 0 && beats > 0 ? p % beats : p; view.redraw(); },
       clear() { head = -1; if (o.live) { byBar.clear(); labels = {}; curLo = curHi = null; } view.redraw(); },
       redraw: () => view.redraw(),
       view,
