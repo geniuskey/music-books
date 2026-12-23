@@ -29,26 +29,13 @@ python3 -m http.server 8000 --directory .book-dist
 
 배포물은 `.book-dist/`입니다. GitHub Pages의 Source를 GitHub Actions로 설정하고, 커스텀 도메인 `music.euiyun.com`과 DNS를 연결합니다. `main`에 push하거나 Deploy Book 워크플로를 실행하면 검사·빌드 후 배포합니다. 이 저장소의 CNAME 설정만으로 DNS나 GitHub 설정이 자동 변경되지는 않습니다.
 
-빌드에는 원본 저장소가 필요하지 않고, npm 패키지는 수식 렌더링용 `katex`와 공통 분석 태그용 `@euiyun/book`을 씁니다. `book.json`에 `meta`가 있는 책(MusicBook을 뺀 여섯 권)은 소스에 canonical·Open Graph·KaTeX 태그를 두지 않습니다. 빌드가 태그를 생성하고 수식을 미리 렌더링해 KaTeX 스타일시트만 붙입니다. 가져온 MusicBook(`fundamentals/`)은 오류 수정과 사이트 연결 외에는 원본과 같게 유지하며, 기존 CDN 의존성(수식·폰트)을 그대로 씁니다. 오디오는 책의 재생 버튼을 눌러 시작합니다.
+빌드에는 원본 저장소가 필요하지 않고, npm 패키지는 수식 렌더링용 `katex`와 공통 분석 태그용 `@euiyun/book`을 씁니다. `book.json`에 `meta`가 있는 책(MusicBook을 뺀 여섯 권)은 소스에 canonical·Open Graph·KaTeX 태그를 두지 않습니다. 빌드가 태그를 생성하고 수식을 미리 렌더링해 KaTeX 스타일시트만 붙입니다. MusicBook(`fundamentals/`)도 이 저장소에서 고치며, 기존 CDN 의존성(수식·폰트)을 그대로 씁니다. 오디오는 책의 재생 버튼을 눌러 시작합니다.
 
-## 원본 가져오기
+## MusicBook 원본
 
-`geniuskey/musicbook`의 추적 파일을 `fundamentals/`에 복사했습니다. 원본 본문·오디오 엔진·집필 도구·라이선스를 보존하고, 사이트 주소·테마 키·서가 연결을 새 경로에 맞췄습니다. 원본 Git 이력은 중첩하지 않고 `migration/import-state.json`에 원본 커밋과 파일 해시를 기록합니다. 원본 저장소와 기존 서비스는 변경하지 않습니다.
+`fundamentals/`는 `geniuskey/musicbook`의 추적 파일을 복사해 시작했습니다. 원본 저장소는 GitHub에서 보관(archived)되어 읽기 전용이고, musicbook.euiyun.com은 music.euiyun.com/fundamentals/로 넘어갑니다. 이제 `fundamentals/`는 이 저장소에서 직접 고치며, 원본에는 수정을 옮기지 않습니다.
 
-원본이 같은 상위 폴더의 `musicbook/`에 있을 때:
-
-```bash
-npm run import:check
-python3 tools/import-books.py --write
-npm run catalog
-npm run sitemap
-npm test
-npm run build
-```
-
-이 저장소에서 먼저 고쳐 원본과 달라진 파일이 있습니다: `fundamentals/js/common.js`(ADSR 재릴리스·어택 중 릴리스, `MB.releaser`, 뜯는 소리의 릴리스, 입력 요소 이름 연결)와 몇몇 장의 그림·입력 요소 이름·장 정의. 엔진·그림·입력 요소 이름 수정은 원본에도 옮겼습니다(`musicbook` c3d3ba5). 장 정의와 사이트 연결은 이 저장소에만 있어서, 이 파일들은 자동 갱신되지 않습니다.
-
-가져오기 도구는 통합본의 로컬 수정 덮어쓰기와 원본에서 삭제된 파일의 자동 삭제를 거부합니다. 양쪽에서 수정한 파일은 먼저 직접 병합해야 합니다.
+가져온 시점의 원본 커밋과 파일 해시는 `migration/import-state.json`에 있습니다. 가져오기 도구(`tools/import-books.py`, `npm run import:check`)는 기록용으로 남겨 두었고, 여기서 고친 파일은 덮어쓰지 않습니다.
 
 ## 새 책 추가
 
