@@ -301,7 +301,7 @@
     </div>
     <div class="callout tip">
       <strong>연습법 · 발 하나로 하는 레가토 페달 (하루 5분, 2주)</strong>
-      <p>뒤꿈치는 바닥에 붙이고 발볼로 페달 끝에서 5–7 cm 안쪽을 밟습니다. 처음에는 손 없이 메트로놈(♩ = 60)에 맞춰 '박에서 떼고, "앤"에서 밟기'를 소리 내어 세며 발만 움직입니다(“하나–<b>앤</b>, 둘–<b>앤</b>”). 다음에는 C 화음 하나를 박마다 다시 치며 같은 동작을 합니다. 화음과 화음 사이에 공백이 들리면 밟는 것이 늦은 것이고, 앞 화음이 남으면 떼는 것이 늦거나 너무 짧은 것입니다. 마지막으로 위 시뮬레이터의 진행을 실제 피아노로, 왼손은 근음만, 오른손은 3화음으로 연주합니다. 목표: ♩ = 80에서 8번 바꿈이 모두 깨끗할 것.</p>
+      <p>뒤꿈치는 바닥에 붙이고 발볼로 페달 끝에서 5–7 cm 안쪽을 밟습니다. 처음에는 손 없이 메트로놈(♩ = 60)에 맞춰 '박에서 떼고, "앤"에서 밟기'를 소리 내어 세며 발만 움직입니다(“하나–<b>앤</b>, 둘–<b>앤</b>”). 다음에는 C 화음 하나를 박마다 다시 치며 같은 동작을 합니다. 화음과 화음 사이에 공백이 들리면 밟는 것이 늦은 것이고, 앞 화음이 남으면 떼는 것이 늦거나 너무 짧은 것입니다. 마지막으로 위 시뮬레이터의 진행을 실제 피아노로, 왼손은 근음만, 오른손은 3화음으로 연주합니다. 목표: ♩ = 80에서 화음 8개 사이의 바꿈 7번이 모두 깨끗할 것.</p>
     </div>
   </section>
 
@@ -560,7 +560,7 @@ function pdPlay(p, notes, o = {}) {
   (o.pedals || []).forEach((e) => { end = Math.max(end, e.t); at(e.t, () => p.pedal(e.v)); });
   (o.sost || []).forEach((e) => { end = Math.max(end, e.t); at(e.t, () => p.sostenuto(e.v)); });
   const api = { t0, running: true,
-    stop(silent) { if (!api.running) return; api.running = false; timers.forEach(clearTimeout); p.pedal(false); p.sostenuto(false); p.stop(); o.onStop && o.onStop(); } };
+    stop(silent) { if (!api.running) return; api.running = false; timers.forEach(clearTimeout); if (!o.keepPed) { p.pedal(false); p.sostenuto(false); } p.stop(); o.onStop && o.onStop(); } };
   at(end + (o.tail != null ? o.tail : 0.4), () => { api.running = false; o.onEnd && o.onEnd(); });
   return api;
 }
@@ -620,13 +620,10 @@ function pdPlay(p, notes, o = {}) {
     // C–G–E–C 펼침화음과 선율 한 줄(페달 상태는 지금 그림의 상태 그대로)
     const ms = [48, 55, 64, 67, 72, 67, 64, 55, 53, 57, 65, 69, 72, 69, 65, 57];
     const notes = ms.map((m, i) => ({ t: i * 0.25, d: 0.22, m, vel: 0.5 + (i % 4 === 0 ? 0.12 : 0) }));
-    const keepSust = p.sustain, keepSost = sost, keepCap = cap;
-    seq = pdPlay(p, notes, { tail: 1.5, onEnd: () => { seq = null; } });
-    // pdPlay.stop은 페달을 떼므로, 재생 중에는 사용자의 페달 상태를 유지한다
-    seq.stopKeep = () => { seq && seq.stop(); };
-    void keepSust; void keepSost; void keepCap;
+    // keepPed: 다시 눌러 처음부터 칠 때도 사용자가 밟아 둔 페달을 그대로 둔다
+    seq = pdPlay(p, notes, { tail: 1.5, keepPed: true, onEnd: () => { seq = null; } });
   });
-  document.getElementById("pd-mc-stop").addEventListener("click", () => { if (seq) seq.stop(); seq = null; p.stop(); sost = false; cap = new Set(); update(); });
+  document.getElementById("pd-mc-stop").addEventListener("click", () => { if (seq) seq.stop(); seq = null; p.stop(); p.pedal(false); p.sostenuto(false); sost = false; cap = new Set(); update(); });
   document.getElementById("pd-mc-hold").addEventListener("click", () => {
     MB.ctx(); if (sost) setSost(false);
     p.noteOn(48, 0.6);
@@ -926,7 +923,7 @@ function pdPlay(p, notes, o = {}) {
     const pedals = [];
     ds.forEach((d, j) => { notes = notes.concat([{ t: j * L, d: 0.3, m: 48, vel: 0.5 }], runNotes(j * L)); pedals.push({ t: j * L - 0.05 < 0 ? 0 : j * L - 0.05, v: d }); });
     const timers = ds.map((d, j) => setTimeout(() => { cmpLabel = d; update(); }, 150 + j * L * 1000));
-    seq = pdPlay(p, notes, { pedals, tail: 2, onEnd: () => { seq = null; cmpLabel = null; update(); }, onStop: () => timers.forEach(clearTimeout) });
+    seq = pdPlay(p, notes, { pedals, tail: 2, onEnd: () => { seq = null; cmpLabel = null; p.pedal(D()); update(); }, onStop: () => { timers.forEach(clearTimeout); cmpLabel = null; } });
   });
   document.getElementById("pd-hf-flut").addEventListener("click", () => {
     if (seq) seq.stop();
@@ -972,8 +969,8 @@ function pdPlay(p, notes, o = {}) {
     const o = { tail: 2.5, onEnd: () => { seq = null; if (sost) setSost(false); p.pedal(false); } };
     if (md === "sost") o.sost = [{ t: 0.3, v: true }];
     if (md === "damper") o.pedals = [{ t: 0.15, v: 1 }];
-    seq = pdPlay(p, notes, o);
-    if (md === "sost") setTimeout(() => { sost = true; cap = [36, 48]; show(); }, 460);
+    const s0 = seq = pdPlay(p, notes, o);
+    if (md === "sost") setTimeout(() => { if (!s0.running || seq !== s0) return; sost = true; cap = [36, 48]; show(); }, 460);
   });
   document.getElementById("pd-so-stop").addEventListener("click", () => { if (seq) seq.stop(); seq = null; p.stop(); sost = false; cap = []; show(); });
   show();
@@ -1094,7 +1091,7 @@ function pdPlay(p, notes, o = {}) {
   document.getElementById("pd-sh-play").addEventListener("click", () => {
     if (seq) seq.stop();
     const spb = 60 / bpm();
-    const notes = MEL.map((n, i) => ({ t: n.t * spb, d: n.d * spb * 0.97, m: n.m, vel: vel[i], i }));
+    const notes = MEL.map((n, i) => ({ t: n.t * spb, d: n.d * spb * 0.97, m: n.m, get vel() { return vel[i]; }, i })); // 재생 중에 고친 곡선도 다음 음부터 반영
     if (lh()) LH.forEach((c, b) => notes.push({ t: b * 4 * spb, d: 4 * spb * 0.95, ms: c, vel: 0.3, lh: true }));
     seq = pdPlay(p, notes, { tail: 1, onNote: (n) => { if (n.lh) return; now = n.i; staff.highlight(n.i); cv.redraw(); }, onEnd: () => { seq = null; now = -1; staff.highlight(-1); cv.redraw(); } });
   });

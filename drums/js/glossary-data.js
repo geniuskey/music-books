@@ -114,7 +114,7 @@ window.BOOK_GLOSSARY = {
     {"ko": "킥 변형", "en": "Kick variation", "abbr": "", "def": "하이햇과 스네어는 그대로 두고 킥의 위치만 바꾼 그루브. 8분 격자에서 1박을 고정하면 2^7 = 128가지가 있다.", "chapters": ["beat"]},
     {"ko": "포 온 더 플로어", "en": "Four on the floor", "abbr": "", "def": "킥을 네 박 모두에 밟는 패턴. 디스코·하우스의 기본이다.", "chapters": ["beat", "styles"], "audio": "fourFloor"},
     {"ko": "하프타임", "en": "Half-time feel", "abbr": "", "def": "백비트를 3박 하나로 줄여 템포의 절반처럼 느끼게 하는 그루브.", "chapters": ["beat", "fills", "odd"], "audio": "halftime"},
-    {"ko": "크로스 스틱", "en": "Cross-stick, Side stick", "abbr": "", "def": "스틱을 스네어 헤드에 눕히고 끝으로 테를 쳐 나무 같은 '똑' 소리를 내는 주법. 발라드에서 백비트를 부드럽게 한다.", "chapters": ["beat", "instrument", "sound"], "audio": "xstick"},
+    {"ko": "크로스 스틱", "en": "Cross-stick, Side stick", "abbr": "", "def": "스틱을 스네어 헤드에 눕히고 몸통으로 테를 쳐 나무 같은 '똑' 소리를 내는 주법. 발라드에서 백비트를 부드럽게 한다.", "chapters": ["beat", "instrument", "sound"], "audio": "xstick"},
     {"ko": "하이햇 페달", "en": "Hi-hat pedal", "abbr": "", "def": "왼발로 하이햇을 열고 닫는 페달. 밟아 닫을 때 나는 '칙'도 하나의 소리로 쓴다.", "chapters": ["beat"], "audio": "hatFoot"},
     {"ko": "프레이즈", "en": "Phrase", "abbr": "", "def": "음악이 한 덩어리로 느껴지는 단위. 대중음악은 흔히 4·8마디로 짜인다.", "chapters": ["beat", "fills"]},
     {"ko": "필인", "en": "Fill-in", "abbr": "", "def": "프레이즈의 끝에서 기본 비트 대신 넣는 짧은 장식 리듬. 다음 단락의 시작을 예고한다.", "chapters": ["beat", "fills"], "audio": "fill"},

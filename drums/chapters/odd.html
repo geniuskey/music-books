@@ -208,7 +208,7 @@
 <rect x="120" y="68" width="96" height="28" rx="5" class="f-acc2-soft"/><rect x="220" y="68" width="96" height="28" rx="5" class="f-elev"/><rect x="320" y="68" width="96" height="28" rx="5" class="f-elev"/><rect x="420" y="68" width="96" height="28" rx="5" class="f-acc2-soft"/><rect x="520" y="68" width="96" height="28" rx="5" class="f-elev"/><rect x="620" y="68" width="96" height="28" rx="5" class="f-elev"/>
 <text x="12" y="124" class="t-dim">합친 리듬</text>
 <rect x="120" y="104" width="96" height="28" rx="5" class="f-acc"/><text x="168" y="123" class="t" text-anchor="middle" style="fill:var(--on-accent)">커</text><rect x="220" y="104" width="96" height="28" rx="5" class="f-elev"/><rect x="320" y="104" width="96" height="28" rx="5" class="f-acc-soft"/><text x="368" y="123" class="t" text-anchor="middle" style="fill:var(--text)">피</text><rect x="420" y="104" width="96" height="28" rx="5" class="f-acc-soft"/><text x="468" y="123" class="t" text-anchor="middle" style="fill:var(--text)">한</text><rect x="520" y="104" width="96" height="28" rx="5" class="f-acc-soft"/><text x="568" y="123" class="t" text-anchor="middle" style="fill:var(--text)">잔</text><rect x="620" y="104" width="96" height="28" rx="5" class="f-elev"/>
-<text x="12" y="172" class="t-acc">4 : 3 — lcm(4, 3) = 12칸</text>
+<text x="12" y="162" class="t-acc">4 : 3 — lcm(4, 3) = 12칸</text>
 <text x="12" y="204" class="t-dim">4개</text>
 <rect x="120" y="184" width="46" height="28" rx="5" class="f-acc-soft"/><text x="143" y="180" class="t-mono" text-anchor="middle">1</text><rect x="170" y="184" width="46" height="28" rx="5" class="f-elev"/><text x="193" y="180" class="t-mono" text-anchor="middle">2</text><rect x="220" y="184" width="46" height="28" rx="5" class="f-elev"/><text x="243" y="180" class="t-mono" text-anchor="middle">3</text><rect x="270" y="184" width="46" height="28" rx="5" class="f-acc-soft"/><text x="293" y="180" class="t-mono" text-anchor="middle">4</text><rect x="320" y="184" width="46" height="28" rx="5" class="f-elev"/><text x="343" y="180" class="t-mono" text-anchor="middle">5</text><rect x="370" y="184" width="46" height="28" rx="5" class="f-elev"/><text x="393" y="180" class="t-mono" text-anchor="middle">6</text><rect x="420" y="184" width="46" height="28" rx="5" class="f-acc-soft"/><text x="443" y="180" class="t-mono" text-anchor="middle">7</text><rect x="470" y="184" width="46" height="28" rx="5" class="f-elev"/><text x="493" y="180" class="t-mono" text-anchor="middle">8</text><rect x="520" y="184" width="46" height="28" rx="5" class="f-elev"/><text x="543" y="180" class="t-mono" text-anchor="middle">9</text><rect x="570" y="184" width="46" height="28" rx="5" class="f-acc-soft"/><text x="593" y="180" class="t-mono" text-anchor="middle">10</text><rect x="620" y="184" width="46" height="28" rx="5" class="f-elev"/><text x="643" y="180" class="t-mono" text-anchor="middle">11</text><rect x="670" y="184" width="46" height="28" rx="5" class="f-elev"/><text x="693" y="180" class="t-mono" text-anchor="middle">12</text>
 <text x="12" y="240" class="t-dim">3개</text>
@@ -308,7 +308,7 @@
     <h2>메트릭 모듈레이션: 셈으로 템포 바꾸기</h2>
     <p>곡 중간에 템포를 바꾸고 싶을 때, 그냥 멈췄다가 새 템포로 시작할 수도 있지만 <span class="term">메트릭 모듈레이션</span><span class="en">(Metric modulation)</span>은 더 우아한 방법을 씁니다. 지금 템포에서 들리는 어떤 음가(다리 음표, pivot)를 골라, 다음 마디부터 그 <b>같은 길이의 음</b>을 새 템포의 다른 음가로 '다시 읽는' 것입니다. 예를 들어 ♩ = 100에서 셋잇단 8분음표를 치다가, 그 셋잇단 8분을 새 템포의 그냥 8분음표로 읽으면, 새 4분음표는 셋잇단 8분 둘의 길이가 되어 템포가 ♩ = 150으로 바뀝니다. 소리의 흐름(셋잇단의 빠르기)은 끊기지 않았는데 박이 바뀐 것입니다. 20세기 작곡가 엘리엇 카터가 체계적으로 쓴 기법으로 알려져 있고, 오늘날 드러머에게는 하프타임·더블타임 전환과 같은 뿌리의 기술입니다.</p>
     <div class="formula">$$\text{BPM}_\text{새} = \text{BPM}_\text{옛} \times \frac{y}{x}, \qquad \underbrace{x\ \text{옛 박}}_{\text{다리 음표의 옛 길이}} = \underbrace{y\ \text{새 박}}_{\text{같은 음표의 새 길이}}$$
-      <div class="where">셋잇단 8분 = 옛 박의 \(x = 1/3\), 새 8분 = 새 박의 \(y = 1/2\)이므로 \(\times\frac{1/2}{1/3} = \times\frac32\). '옛 점8분 = 새 4분'은 \(x = 3/4,\ y = 1\)이라 \(\times\frac43\), '옛 점4분 = 새 4분'은 \(\times\frac23\)이다. '옛 8분 = 새 4분'(\(\times 2\))이 더블타임, '옛 4분 = 새 8분'(\(\times\frac12\))이 하프타임이다. 실제로는 템포를 바꾸지 않고 백비트 위치만 바꾸는 '하프타임 느낌'(<a href="beat.html">6장</a>)과 구별하자.</div>
+      <div class="where">셋잇단 8분 = 옛 박의 \(x = 1/3\), 새 8분 = 새 박의 \(y = 1/2\)이므로 \(\times\frac{1/2}{1/3} = \times\frac32\). '옛 점8분 = 새 4분'은 \(x = 3/4,\ y = 1\)이라 \(\times\frac43\), '옛 점4분 = 새 4분'은 \(\times\frac23\)이다. '옛 8분 = 새 4분'(\(\times 2\))이 더블타임, '옛 4분 = 새 8분'(\(\times\frac12\))이 하프타임이다. 실제로는 템포를 바꾸지 않고 백비트 위치만 바꾸는 '하프타임 느낌'(<a href="fills.html">8장</a>)과 구별하자.</div>
     </div>
     <figure class="diagram">
       <svg viewBox="0 0 760 222" role="img" aria-label="셋잇단 8분음표를 다리로 삼은 메트릭 모듈레이션">
@@ -381,12 +381,13 @@
       <tbody>
         <tr><td>E(3, 8)</td><td class="num">x..x..x.</td><td>3-3-2</td><td>트레시요. 16분 격자에서 반 마디짜리 킥 패턴, 레게톤·뎀보의 뼈대</td></tr>
         <tr><td>E(5, 8)</td><td class="num">x.xx.xx.</td><td>2-1-2-1-2</td><td>신킬료. 카우벨·림에 두면 라틴 질감</td></tr>
-        <tr><td>E(3, 7)</td><td class="num">x..x.x.</td><td>3-2-2</td><td>7/8 3+2+2(불가리아 루체니차형)</td></tr>
+        <tr><td>E(3, 7)</td><td class="num">x..x.x.</td><td>3-2-2</td><td>7/8 3+2+2(그리스 칼라마티아노스). 회전하면 불가리아 루체니차(2+2+3)</td></tr>
         <tr><td>E(4, 9)</td><td class="num">x..x.x.x.</td><td>3-2-2-2</td><td>9/8 아크사크(회전하면 2+2+2+3)</td></tr>
         <tr><td>E(5, 16)</td><td class="num">x..x..x..x..x...</td><td>3-3-3-3-4</td><td>회전하면 보사노바 클라베(3-3-4-3-3, <a href="styles.html">10장</a>)</td></tr>
-        <tr><td>E(7, 12)</td><td class="num">x.x.xx.x.x.x</td><td>2-2-1-2-2-2-1</td><td>서아프리카 표준 벨 패턴의 회전(12/8)</td></tr>
+        <tr><td>E(7, 12)</td><td class="num">x.x.xx.x.x.x</td><td>2-2-1-2-2-2-1</td><td>서아프리카 표준 벨 패턴(12/8)</td></tr>
       </tbody>
     </table></div>
+    <p>표에는 전통적으로 쓰는 시작점으로 적었습니다. 공식(회전 0)이 바로 내놓는 결과는 E(5, 8)이 x.x.xx.x, E(5, 16)이 x...x..x..x..x.., E(7, 12)가 x.x.x.xx.x.x이며, 생성기에서 회전 r을 각각 2, 4, 7로 두면 표와 같은 모양이 됩니다.</p>
 
     <div class="sim" id="sim-odd-euc">
       <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>유클리드 리듬 생성기: 세 줄의 E(k, n)</h3></div>
@@ -779,7 +780,7 @@ const oddCountText = (g) => g.map((x) => Array.from({ length: x }, (_, i) => i +
   let pos = -1, aLamps = [], bLamps = [];
   const mA = MB.seg("odd-pm-a", () => { lampsBuild(); info(); bind.restart(); });
   const mB = MB.seg("odd-pm-b", () => { lampsBuild(); info(); bind.restart(); });
-  const pulse = MB.seg("odd-pm-pulse", () => { info(); });
+  const pulse = MB.seg("odd-pm-pulse", () => { info(); bind.restart(); });
   const bpm = MB.range("odd-pm-bpm", (v) => `♩ ${v}`);
   const muA = document.getElementById("odd-pm-ma"), muB = document.getElementById("odd-pm-mb");
   const P = () => oddLcm(+mA(), +mB());
@@ -919,11 +920,11 @@ const oddCountText = (g) => g.map((x) => Array.from({ length: x }, (_, i) => i +
   const COLORS = ["accent", "accent-2", "warn"];
   const PRE = [
     { name: "트레시요 E(3,8)", unit: 4, rows: [["kick", 3, 8, 0], ["snare", 2, 16, 4], ["hat", 8, 16, 0]] },
-    { name: "신킬료 E(5,8)", unit: 4, rows: [["cowbell", 5, 8, 0], ["kick", 4, 16, 0], ["shaker", 16, 16, 0]] },
+    { name: "신킬료 E(5,8)", unit: 4, rows: [["cowbell", 5, 8, 2], ["kick", 4, 16, 0], ["shaker", 16, 16, 0]] },
     { name: "보사노바 E(5,16)", unit: 4, rows: [["xstick", 5, 16, 10], ["kick", 4, 16, 0], ["shaker", 16, 16, 0]] },
     { name: "7/8 E(3,7)", unit: 2, rows: [["kick", 3, 7, 0], ["snare", 1, 7, 4], ["hat", 7, 7, 0]] },
     { name: "9/8 E(4,9)", unit: 2, rows: [["kick", 4, 9, 0], ["snare", 2, 9, 3], ["hat", 9, 9, 0]] },
-    { name: "벨 E(7,12)", unit: 3, rows: [["cowbell", 7, 12, 0], ["kick", 4, 12, 0], ["shaker", 12, 12, 0]] },
+    { name: "벨 E(7,12)", unit: 3, rows: [["cowbell", 7, 12, 7], ["kick", 4, 12, 0], ["shaker", 12, 12, 0]] },
     { name: "폴리미터 8·12·16", unit: 4, rows: [["kick", 3, 8, 0], ["cowbell", 5, 12, 0], ["hat", 4, 16, 2]] },
   ];
   const host = document.getElementById("odd-eu-rows");

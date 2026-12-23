@@ -11,10 +11,10 @@ assert (ROOT / 'CNAME').read_text().strip() == meta['domain']
 origin = 'https://' + meta['domain']
 class Page(HTMLParser):
     def __init__(self, text):
-        super().__init__(); self.ids=set(); self.links=[]; self.canonical=[]; self.feed(text)
+        super().__init__(); self.ids=set(); self.duplicates=set(); self.links=[]; self.canonical=[]; self.feed(text)
     def handle_starttag(self, tag, attrs):
         a=dict(attrs)
-        if 'id' in a: self.ids.add(a['id'])
+        if 'id' in a: (self.duplicates if a['id'] in self.ids else self.ids).add(a['id'])
         if tag in ('a','link','script','img'):
             url=a.get('href') if tag in ('a','link') else a.get('src')
             if url: self.links.append(url)
@@ -38,6 +38,8 @@ for path,page in pages.items():
         for script in re.findall(r'<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>', text, re.S):
             if re.search(r'\\\\[(\[]|\$\$', script): errors.append(f'{rel}: a script writes math (\\( \\[ $$) — the build only renders math in static HTML')
     elif page.canonical != [expected]: errors.append(f'{rel}: canonical {page.canonical}')
+    # Two elements with one id silently break MB.range / MB.stat bindings.
+    if page.duplicates: errors.append(f'{rel}: duplicate id {sorted(page.duplicates)}')
     for link in page.links:
         url=urlsplit(link)
         if url.scheme or url.netloc: continue
@@ -47,6 +49,15 @@ for path,page in pages.items():
         # Book engines create some chapter anchors dynamically. Check home deep links strictly.
         if path==ROOT/'index.html' and url.fragment and target in pages and unquote(url.fragment) not in pages[target].ids:
             errors.append(f'{rel}: missing fragment {link}')
+# Generated files must match their sources (npm run catalog / npm run sitemap).
+expected_urls={origin+'/'+re.sub(r'(^|/)index\.html$',r'\1',p.relative_to(ROOT).as_posix()) for p in paths}
+listed=set(re.findall(r'<loc>([^<]+)</loc>',(ROOT/'sitemap.xml').read_text()))
+if listed!=expected_urls: errors.append(f'sitemap.xml is stale — run npm run sitemap: {sorted(listed^expected_urls)[:5]}')
+for book in json.loads((ROOT/'catalog.json').read_text())['books']:
+    if book['status']=='planned': continue
+    chapters=list((ROOT/book['slug']/'chapters').glob('*.html'))
+    actual=(len(chapters),sum(p.read_text().count('class="sim"') for p in chapters))
+    if (book['chapters'],book['simulators'])!=actual: errors.append(f"catalog is stale for {book['id']} — run npm run catalog")
 state=json.loads((ROOT/'migration/import-state.json').read_text())
 for slug,book in state['books'].items():
     for file in book['files']:

@@ -87,7 +87,7 @@
           <text class="sh-ci" x="130" y="241">1</text><text class="sh-c" x="210" y="241">e</text><text class="sh-c" x="290" y="241">&amp;</text><text class="sh-c" x="370" y="241">a</text>
           <text class="sh-ci" x="450" y="241">2</text><text class="sh-c" x="530" y="241">e</text><text class="sh-c" x="610" y="241">&amp;</text><text class="sh-c" x="690" y="241">a</text>
         </g>
-        <path class="s-acc" d="M290 118 V150" stroke-dasharray="3 3"/><text class="t-mono" x="296" y="146">&amp;는 trip과 let 사이</text>
+        <path class="s-acc" d="M290 134 V150" stroke-dasharray="3 3"/><text class="t-mono" x="296" y="146">&amp;는 trip과 let 사이</text>
       </svg>
       <figcaption><b>그림 9-1.</b> 두 박을 네 가지로 나눈 격자. 점선이 박이다. 셋잇단(청록)의 trip·let은 8분의 &amp;나 16분의 e·a와 한 번도 겹치지 않는다. 겹치는 곳은 박 위뿐이라 셋잇단 그루브는 귀에 전혀 다른 '결'로 들린다.</figcaption>
     </figure>
@@ -340,10 +340,10 @@
         </div>
         <div class="sim-controls">
           <div class="sh-mix">
-            <label class="check"><input type="checkbox" id="sh-jz-m-ride" checked> 라이드</label><input type="range" id="sh-jz-l-ride" min="0" max="150" value="100" step="5"><output id="sh-jz-l-ride-out"></output>
-            <label class="check"><input type="checkbox" id="sh-jz-m-hf" checked> HH 페달</label><input type="range" id="sh-jz-l-hf" min="0" max="150" value="100" step="5"><output id="sh-jz-l-hf-out"></output>
-            <label class="check"><input type="checkbox" id="sh-jz-m-kick" checked> 페더링</label><input type="range" id="sh-jz-l-kick" min="0" max="150" value="100" step="5"><output id="sh-jz-l-kick-out"></output>
-            <label class="check"><input type="checkbox" id="sh-jz-m-sn"> 왼손</label><input type="range" id="sh-jz-l-sn" min="0" max="150" value="100" step="5"><output id="sh-jz-l-sn-out"></output>
+            <label class="check"><input type="checkbox" id="sh-jz-m-ride" checked> 라이드</label><input type="range" id="sh-jz-l-ride" aria-label="라이드 음량" min="0" max="150" value="100" step="5"><output id="sh-jz-l-ride-out"></output>
+            <label class="check"><input type="checkbox" id="sh-jz-m-hf" checked> HH 페달</label><input type="range" id="sh-jz-l-hf" aria-label="하이햇 페달 음량" min="0" max="150" value="100" step="5"><output id="sh-jz-l-hf-out"></output>
+            <label class="check"><input type="checkbox" id="sh-jz-m-kick" checked> 페더링</label><input type="range" id="sh-jz-l-kick" aria-label="페더링 음량" min="0" max="150" value="100" step="5"><output id="sh-jz-l-kick-out"></output>
+            <label class="check"><input type="checkbox" id="sh-jz-m-sn"> 왼손</label><input type="range" id="sh-jz-l-sn" aria-label="왼손 음량" min="0" max="150" value="100" step="5"><output id="sh-jz-l-sn-out"></output>
           </div>
           <div class="ctrl"><span>왼손이 하는 일</span><div class="seg" id="sh-jz-lh"><button data-value="xs" class="on">4박 크로스 스틱</button><button data-value="let">2·4박 let</button></div></div>
           <label class="ctrl"><span>템포 <output id="sh-jz-bpm-out"></output></span><input type="range" id="sh-jz-bpm" min="80" max="260" value="140" step="2"></label>
@@ -394,7 +394,7 @@
       </div>
       <div class="sim-note">해볼 것: 밀도 10%와 60%를 비교해 보세요. 60%는 '바쁜' 반주라 솔로를 덮어 버립니다. 프레이즈가 바뀔 때마다 악보가 새 2마디로 바뀌니, 나오기 전에 악보를 먼저 읽고 소리와 맞는지 확인하는 읽기 연습으로도 쓰세요. 생성 규칙: 칸마다 확률 = 밀도 × 가중치(박 위 0.6, let 1.0, trip 0.35), 바로 앞 칸에 컴핑 음이 있으면 건너뜀, 킥은 '킥 비율'의 확률로 고르고 셈여림 0.7–0.9, 스네어는 0.4–0.75. 실제 컴핑은 솔로이스트의 프레이즈를 듣고 반응하는 것이라 이 무작위 생성은 '어휘 연습'일 뿐입니다. 스윙 비율은 셋잇단 그대로(2:1)입니다.</div>
     </div>
-    <div class="callout tip"><strong>연습법: 컴핑 어휘 늘리기</strong> ① 라이드 + 하이햇 페달 140 BPM 위에 왼손으로 <b>찰스턴</b>(1박, 2박 let)을 8마디. ② <b>역찰스턴</b>(1박 let, 3박)과 '4박 let 앞당김'을 각각 8마디. ③ 위 생성기의 밀도를 20%로 두고 프레이즈를 듣고 따라 칩니다. ④ 같은 음을 킥으로 옮겨 봅니다(왼손 → 오른발). 오른발이 컴핑을 하는 동안 페더링은 멈춰도 됩니다. ⑤ 메트로놈을 2·4박에만 두고(<a href="timing.html">13장</a>) 혼자 4마디 컴핑 + 4마디 시간 유지(라이드만)를 번갈아 합니다.</div>
+    <div class="callout tip"><strong>연습법: 컴핑 어휘 늘리기</strong> ① 라이드 + 하이햇 페달 140 BPM 위에 왼손으로 <b>찰스턴</b>(1박, 2박 let)을 8마디. ② <b>역찰스턴</b>(1박 let, 3박)과 '4박 let 앞당김'을 각각 8마디. ③ 위 생성기의 밀도를 20%로 두고 프레이즈를 듣고 따라 칩니다. ④ 같은 음을 킥으로 옮겨 봅니다(왼손 → 오른발). 오른발이 컴핑을 하는 동안 페더링은 멈춰도 됩니다. ⑤ 메트로놈을 2·4박에만 두고(<a href="counting.html">3장</a>) 혼자 4마디 컴핑 + 4마디 시간 유지(라이드만)를 번갈아 합니다.</div>
   </section>
 
   <!-- =============================================================== 8 -->

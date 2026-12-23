@@ -148,7 +148,7 @@
     <p>둘째는 <b>음량</b>입니다. 악보의 셈여림이 같아도 악기마다 내는 음압이 다르고, 인원이 늘면 비상관 합으로 커집니다(<a href="together.html">1장</a>). 작업대는 파트마다 대략의 레벨을 다음처럼 추정합니다.</p>
     <div class="formula">
       $$L_i \approx 70 + 10\log_{10} g_i + 10\log_{10} N_i + 30\log_{10}\frac{v_i}{v_{mf}} + 20\log_{10} G_i - 20\log_{10}(1+1.6\,d_i)$$
-      <div class="where">\(g_i\)는 악기의 상대 음압 등급(바이올린 한 대 = 1), \(N_i\)는 인원, \(v_i\)는 평균 세기(mf 기준), \(G_i\)는 믹서 음량, \(d_i\)는 무대 거리입니다. 기준 70 dB은 바이올린 한 대 mf를 둔 가상의 값이라, 절댓값보다 <b>파트 사이의 차이</b>를 보세요.</div>
+      <div class="where">\(g_i\)는 악기의 음량 등급(세기 비, 바이올린 한 대 = 1), \(N_i\)는 인원, \(v_i\)는 평균 세기(mf 기준), \(G_i\)는 믹서 음량, \(d_i\)는 무대 거리입니다. 기준 70 dB은 바이올린 한 대 mf를 둔 가상의 값이라, 절댓값보다 <b>파트 사이의 차이</b>를 보세요.</div>
     </div>
 
     <div class="sim" id="sim-std-range">
@@ -263,7 +263,7 @@
         <button class="opt" data-correct>무대 양쪽으로 크게 벌린다</button>
         <button class="opt">둘 다 무대 뒤로 보낸다</button>
         <button class="opt">자리는 구별과 상관없다</button>
-      </div><div class="quiz-exp">방향이 다르면 귀가 공간 단서로 두 흐름을 나눠 듣는다. 제1·제2 바이올린을 양쪽에 앉히는 유럽식(대향) 배치가 대위법적인 곡에서 선호되는 이유다.</div></div>
+      </div><div class="quiz-exp">방향이 다르면 귀가 공간 단서로 두 흐름을 나눠 듣는다. 제1·제2 바이올린을 양쪽에 앉히는 독일식(대향) 배치가 대위법적인 곡에서 선호되는 이유다.</div></div>
     </div>
   </section>
 </main>
@@ -328,7 +328,7 @@ const STD = (function () {
   const pl = EN.player({
     parts: () => parts, bpm: () => D.bpm, loop: true, mixer: getMx, length: () => P().beats,
     onNote: (p) => stage.light(p.id), onFrame: (b) => roll.at(b),
-    onStart: () => { $("std-play").textContent = "■ 일시 정지"; }, onStop: () => { $("std-play").textContent = "▶ 재생"; roll.clear(); },
+    onStart: () => { $("std-play").textContent = "■ 정지"; }, onStop: () => { $("std-play").textContent = "▶ 재생"; roll.clear(); },
   });
 
   /* --- 위쪽 줄 */
@@ -390,7 +390,7 @@ const STD = (function () {
   });
 
   /* --- 재생 */
-  $("std-play").addEventListener("click", () => { MB.ctx(); getMx(); applyMix(); pl.toggle(); });
+  $("std-play").addEventListener("click", () => { stopAB(); MB.ctx(); getMx(); applyMix(); pl.toggle(); });
   $("std-stop").addEventListener("click", () => { stopAB(); pl.stop(); });
 
   /* --- 저장 */
@@ -419,15 +419,15 @@ const STD = (function () {
     const n = +slotSeg() + 1, even = n === 2; // 2(이)는 받침이 없어 '를·는', 1(일)·3(삼)은 '을·은'
     $("std-msg").textContent = load(s) ? `칸 ${n}${even ? "를" : "을"} 불러왔습니다.` : `칸 ${n}${even ? "는" : "은"} 비어 있습니다.`;
   });
-  function stopAB() { if (abTimer) { clearInterval(abTimer); abTimer = null; $("std-ab").classList.remove("primary"); } }
+  function stopAB() { if (abTimer) { clearTimeout(abTimer); abTimer = null; $("std-ab").classList.remove("primary"); } }
   $("std-ab").addEventListener("click", () => {
     if (abTimer) { stopAB(); return; }
     const all = slots();
     if (!all[0] || !all[1]) { $("std-msg").textContent = "칸 1과 칸 2에 먼저 저장하세요."; return; }
     MB.ctx(); let k = 0;
-    const flip = () => { load(all[k % 2]); slotSeg.set(String(k % 2), false); $("std-msg").textContent = `지금 듣는 것: 칸 ${k % 2 + 1}`; k++; if (!pl.running) { getMx(); applyMix(); pl.start(); } };
+    const flip = () => { load(all[k % 2]); slotSeg.set(String(k % 2), false); $("std-msg").textContent = `지금 듣는 것: 칸 ${k % 2 + 1}`; k++; if (!pl.running) { getMx(); applyMix(); pl.start(); }
+      abTimer = setTimeout(flip, (60 / D.bpm) * P().meter[0] * 4 * 1000); }; // 칸마다 빠르기·박자가 다르므로 매번 다시 잰다
     flip(); $("std-ab").classList.add("primary");
-    abTimer = setInterval(flip, (60 / D.bpm) * P().meter[0] * 4 * 1000);
   });
 
   /* --- 표시 */

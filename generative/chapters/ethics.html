@@ -90,7 +90,7 @@
         <div class="ctrl" style="grid-column:1/-1"><span>들어 볼 출처</span><div class="seg" id="et-mt-src"><button data-value="uniform">균등 무작위</button><button data-value="rule" class="on">규칙 생성기</button><button data-value="ngram">n-그램 3차</button><button data-value="human">사람(공유 저작물)</button></div></div>
         <div class="btn-row"><button class="btn primary" id="et-mt-play">▶ 듣기</button><button class="btn" id="et-mt-new">🎲 다시 짓기</button></div>
       </div>
-      <div class="sim-note">모두 C장조로 옮긴 8마디(32박) 단선율을 같은 피아노 음색·셈여림·템포로 연주합니다. 막대는 행마다 가장 큰 값을 기준으로 한 상대 크기 · 균등 무작위: 반음 25개와 8분음표 칸을 고르게. 규칙: GN.melody(I–vi–IV–V 위, 센 박 화음음). n-그램: 장조 공유 저작물·이 책의 곡 12곡의 '도수/길이' 토큰으로 학습한 3차 모델. 사람: 같은 모음의 4/4박자 장조 곡 하나의 앞 8마디.</div>
+      <div class="sim-note">모두 C장조로 옮긴 8마디(32박) 단선율을 같은 피아노 음색·셈여림·템포로 연주합니다. 막대는 행마다 가장 큰 값을 기준으로 한 상대 크기 · 균등 무작위: 반음 25개와 8분음표 칸을 고르게. 규칙: GN.melody(I–vi–IV–V 위, 센 박 화음음). n-그램: 장조 공유 저작물·이 책의 곡 14곡의 '도수/길이' 토큰으로 학습한 3차 모델. 사람: 같은 모음의 4/4박자 장조 곡 하나의 앞 8마디.</div>
     </div>
     <div class="callout tip">
       <p><b>해 보기 · 지표가 속는 순간.</b> 몇 번 다시 지어 보면 n-그램의 수치가 '사람'과 거의 같아지는 때가 있습니다. 그때 롤을 보면 학습곡의 한 구간을 길게 그대로 옮긴 경우가 많습니다. 지표만 보면 가장 '사람다운' 결과가 사실은 베낀 것일 수 있다는 뜻입니다. 그래서 평가는 늘 <b>베끼기 검사</b>(이 장 3절)와 함께 합니다.</p>
@@ -111,7 +111,7 @@
         <defs><marker id="et-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/></marker></defs>
         <rect x="16" y="30" width="150" height="56" rx="10" class="f-surface"/><text x="91" y="54" text-anchor="middle" class="t">사람의 곡 4마디</text><text x="91" y="74" text-anchor="middle" class="t-mono">공유 저작물</text>
         <rect x="16" y="110" width="150" height="56" rx="10" class="f-surface"/><text x="91" y="134" text-anchor="middle" class="t">기계의 곡 4마디</text><text x="91" y="154" text-anchor="middle" class="t-mono">n-그램·규칙</text>
-        <path d="M170 58 H 214 M170 138 H 214" class="s-acc" fill="none" marker-end="url(#et-arr)"/>
+        <path d="M170 58 H 214" class="s-acc" fill="none" marker-end="url(#et-arr)"/><path d="M170 138 H 214" class="s-acc" fill="none" marker-end="url(#et-arr)"/>
         <rect x="218" y="30" width="190" height="136" rx="10" class="f-acc-soft"/>
         <text x="313" y="56" text-anchor="middle" class="t">조건 맞추기</text>
         <text x="313" y="82" text-anchor="middle" class="t-mono">같은 조 · 템포 · 음색</text><text x="313" y="104" text-anchor="middle" class="t-mono">같은 셈여림 · 길이</text><text x="313" y="126" text-anchor="middle" class="t-mono">A/B 자리는 무작위</text><text x="313" y="148" text-anchor="middle" class="t-mono">꼬리표 없음</text>
@@ -152,12 +152,12 @@
       <svg viewBox="0 0 800 200" role="img" aria-label="음정 열로 비교하면 조가 달라도 같은 선율을 찾는다">
         <text x="20" y="34" class="t">C장조</text><text x="20" y="120" class="t">G장조</text>
         <g class="t-mono" font-size="13">
-          <text x="110" y="34">C4  C4  G4  G4  A4  A4  G4</text>
-          <text x="110" y="120">G4  G4  D5  D5  E5  E5  D5</text>
+          <text x="118" y="34" text-anchor="middle">C4</text><text x="162" y="34" text-anchor="middle">C4</text><text x="206" y="34" text-anchor="middle">G4</text><text x="250" y="34" text-anchor="middle">G4</text><text x="294" y="34" text-anchor="middle">A4</text><text x="338" y="34" text-anchor="middle">A4</text><text x="382" y="34" text-anchor="middle">G4</text>
+          <text x="118" y="120" text-anchor="middle">G4</text><text x="162" y="120" text-anchor="middle">G4</text><text x="206" y="120" text-anchor="middle">D5</text><text x="250" y="120" text-anchor="middle">D5</text><text x="294" y="120" text-anchor="middle">E5</text><text x="338" y="120" text-anchor="middle">E5</text><text x="382" y="120" text-anchor="middle">D5</text>
         </g>
         <g class="t-mono" font-size="13" style="fill:var(--accent)">
-          <text x="110" y="62">  0   +7    0   +2    0   −2</text>
-          <text x="110" y="148">  0   +7    0   +2    0   −2</text>
+          <text x="140" y="62" text-anchor="middle">0</text><text x="184" y="62" text-anchor="middle">+7</text><text x="228" y="62" text-anchor="middle">0</text><text x="272" y="62" text-anchor="middle">+2</text><text x="316" y="62" text-anchor="middle">0</text><text x="360" y="62" text-anchor="middle">−2</text>
+          <text x="140" y="148" text-anchor="middle">0</text><text x="184" y="148" text-anchor="middle">+7</text><text x="228" y="148" text-anchor="middle">0</text><text x="272" y="148" text-anchor="middle">+2</text><text x="316" y="148" text-anchor="middle">0</text><text x="360" y="148" text-anchor="middle">−2</text>
         </g>
         <rect x="100" y="46" width="300" height="24" rx="6" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
         <rect x="100" y="132" width="300" height="24" rx="6" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
@@ -187,7 +187,7 @@
         <div class="stat"><span class="k">리듬까지 같은 구간</span><span class="v" id="et-cp-exact">—</span></div>
         <div class="stat"><span class="k">판정</span><span class="v" id="et-cp-verdict">—</span></div>
       </div>
-      <div class="sim-note">위: 생성한 8마디(진한 음 = 학습곡과 음정 열이 같은 가장 긴 구간). 가운데: 그 구간이 나온 학습곡. 아래: 차수마다 20번 생성했을 때 가장 긴 공통 구간의 평균(막대)과 최댓값(점) · 학습 데이터는 GN.CORPUS의 장조 곡 12곡(공유 저작물 + 이 책의 곡). 음정 비교는 리듬을 무시하고, '리듬까지 같은 구간'은 도수/길이 토큰이 그대로 같은 구간입니다. 짧게 같은 구간은 흔한 음형이라 우연히도 생깁니다.</div>
+      <div class="sim-note">위: 생성한 8마디(진한 음 = 학습곡과 음정 열이 같은 가장 긴 구간). 가운데: 그 구간이 나온 학습곡. 아래: 차수마다 20번 생성했을 때 가장 긴 공통 구간의 평균(막대)과 최댓값(점) · 학습 데이터는 GN.CORPUS의 장조 곡 14곡(공유 저작물 + 이 책의 곡). 음정 비교는 리듬을 무시하고, '리듬까지 같은 구간'은 도수/길이 토큰이 그대로 같은 구간입니다. 짧게 같은 구간은 흔한 음형이라 우연히도 생깁니다.</div>
     </div>
   </section>
 
@@ -212,38 +212,38 @@
           <g transform="translate(750,0)"><circle cy="135" r="5" fill="var(--gn-tex)"/><text y="118" text-anchor="middle" class="t-mono">2026.1–2</text><text y="100" text-anchor="middle" class="t">한국 AI 기본법 시행</text><text y="82" text-anchor="middle" class="t-dim">학습 공정 이용 안내서</text></g>
           <g transform="translate(850,0)"><circle cy="135" r="5" fill="var(--gn-bass)"/><text y="160" text-anchor="middle" class="t-mono">2026.3</text><text y="176" text-anchor="middle" class="t">미 대법원 상고 기각</text><text y="192" text-anchor="middle" class="t-dim">인간 저작자 요건</text></g>
           <g transform="translate(950,0)"><circle cy="135" r="6" fill="var(--bad)"/><text y="118" text-anchor="middle" class="t-mono">2026.7</text><text y="100" text-anchor="middle" class="t">GEMA 대 Suno 1심</text><text y="82" text-anchor="middle" class="t-dim">뮌헨, 확정 아님</text></g>
-          <g transform="translate(1060,0)"><circle cy="135" r="6" fill="var(--accent)"/><text y="160" text-anchor="middle" class="t-mono">2026.8</text><text y="176" text-anchor="middle" class="t">EU AI법 50조 적용</text><text y="192" text-anchor="middle" class="t-dim">음저협 새 기준</text></g>
+          <g transform="translate(1060,0)"><circle cy="135" r="6" fill="var(--accent)"/><text y="160" text-anchor="middle" class="t-mono">2026.8</text><text y="176" text-anchor="middle" class="t">EU AI법 50조 적용</text><text y="192" text-anchor="middle" class="t-dim">음저협 새 기준 시행·철회</text></g>
         </g>
-        <text x="570" y="250" text-anchor="middle" class="t-dim">위: 학습·소송 쪽 사건 · 아래: 산출물·표시 쪽 사건 (색: 주황 예외 규정, 파랑 미국, 초록 한국, 빨강 소송, 분홍 플랫폼)</text>
+        <text x="570" y="250" text-anchor="middle" class="t-dim">색: 주황 예외 규정, 파랑 미국, 초록 한국, 빨강 소송, 분홍 플랫폼, 자주 유럽연합·한국(2026.8)</text>
       </svg>
       <figcaption><b>그림 15-3.</b> AI와 음악 저작권의 주요 사건(2026년 12월 기준, 대표적인 것만 고름). 세부 내용과 출처는 아래 본문에 적었습니다.</figcaption>
     </figure>
 
     <h3>학습 데이터: 허락 없이 배워도 되나</h3>
     <ul>
-      <li><b>미국</b>은 별도 예외 조항 없이 <b>공정 이용</b><span class="en">(Fair use)</span>의 네 요소(이용의 목적·성격, 저작물의 성격, 이용한 양, 시장에 미치는 영향)로 사건마다 판단합니다. 미국 저작권청은 2025년 5월 9일 공개한 보고서 3부(사전 공개판)에서 "일부 학습은 공정 이용이고 일부는 아니다"라고 정리했습니다. 크고 다양한 데이터로 학습하는 것은 변형적일 때가 많지만, 불법으로 구한 자료를 썼거나 출력이 원작과 같은 시장에서 경쟁하면 불리하다는 것입니다. 아직 음악 AI에 대한 공정 이용 판결은 나오지 않았습니다.</li>
+      <li><b>미국</b>은 별도 예외 조항 없이 <b>공정 이용</b><span class="en">(Fair use)</span>의 네 요소(이용의 목적·성격, 저작물의 성격, 이용한 양, 시장에 미치는 영향)로 사건마다 판단합니다. 미국 저작권청은 2025년 5월 9일 공개한 보고서 3부(사전 공개판)에서 "일부 학습은 공정 이용이고 일부는 아니다"라고 정리했습니다. 크고 다양한 데이터로 학습하는 것은 변형적일 때가 많지만, 불법으로 구한 자료를 썼거나 출력이 원작과 같은 시장에서 경쟁하면 불리하다는 것입니다. 2026년 12월 기준으로 미국 법원이 음악 AI의 학습을 두고 공정 이용을 판단한 판결은 아직 없습니다.</li>
       <li><b>유럽연합</b>은 2019년 디지털 단일 시장 저작권 지침 제4조로 텍스트·데이터 마이닝(TDM)을 허용하되, 권리자가 기계가 읽을 수 있는 방식 등으로 <b>거부(옵트아웃)</b>하면 쓸 수 없게 했습니다. 2024년 발효한 AI법은 범용 AI 모델 제공자에게 이 거부를 존중하는 저작권 정책과 학습 데이터 요약 공개를 요구합니다(2025년 8월 2일부터).</li>
       <li><b>일본</b>은 2018년 개정 저작권법 제30조의4로 '감상하려는 목적이 아닌' 정보 분석 이용을 넓게 허용합니다. 다만 권리자의 이익을 부당하게 해치는 경우는 제외되며, 문화청이 2024년 3월 해석 지침을 냈습니다.</li>
-      <li><b>한국</b>은 학습만을 위한 별도 예외 조항이 없어 일반 공정 이용 조항(저작권법 제35조의5)으로 판단합니다. 보도에 따르면 2026년 2월 문화체육관광부·한국저작권위원회가 생성형 AI 학습의 공정 이용 판단을 다룬 안내서를 냈습니다.</li>
+      <li><b>한국</b>은 학습만을 위한 별도 예외 조항이 없어 일반 공정 이용 조항(저작권법 제35조의5)으로 판단합니다. 2026년 2월 문화체육관광부·한국저작권위원회가 생성형 AI 학습의 공정 이용 판단을 다룬 안내서를 냈습니다(법적 구속력은 없습니다).</li>
     </ul>
 
     <h3>산출물: AI가 만든 음악에 저작권이 있나</h3>
     <ul>
       <li><b>미국</b>은 <b>인간 저작자</b>만 인정합니다. 저작권청은 2023년 3월 등록 안내에서 AI가 만든 부분을 밝히고 빼도록 했고, 2025년 1월 29일 보고서 2부에서 "프롬프트를 넣어 얻은 순수한 AI 산출물은 보호되지 않으며, 프롬프트를 여러 번 고쳐도 마찬가지"라고 정리했습니다. 대신 사람이 결과를 고르고 배열하고 고친 부분, 사람이 만든 표현을 넣은 부분은 보호될 수 있습니다. 컴퓨터를 저작자로 적은 등록 신청을 거절한 사건(Thaler 대 Perlmutter)에서 연방 항소법원은 2025년 3월 18일 인간 저작자 요건을 확인했고, 연방대법원은 2026년 3월 2일 상고를 받아들이지 않았습니다.</li>
       <li><b>한국</b>의 「생성형 AI 저작권 안내서」(문화체육관광부·한국저작권위원회, 2023년 12월)는 AI 산출물 자체는 저작물로 등록할 수 없고 사람의 창작적 기여가 있는 부분만 등록할 수 있다고 안내했습니다. 2025년 6월에는 「생성형 AI 활용 저작물의 저작권 등록 안내서」와 「생성형 AI 결과물에 의한 저작권 분쟁 예방 안내서」가 나왔습니다.</li>
-      <li><b>한국음악저작권협회</b>는 2025년 3월 24일부터 AI를 쓰지 않았다고 확인한 곡만 등록하고 AI를 쓴 곡은 등록을 보류했습니다. 보도에 따르면 2026년 8월 3일부터는 기준을 바꿔, 사람의 창작 기여가 입증되면 AI를 활용한 곡도 등록을 받되 단순 프롬프트 결과물은 제외합니다.</li>
+      <li><b>한국음악저작권협회</b>는 2025년 3월 24일부터 AI를 쓰지 않았다고 확인한 곡만 등록하고 AI를 쓴 곡은 등록을 보류했습니다. 2026년 8월 3일 사람의 창작 기여가 입증되면 AI를 활용한 곡도 받는 새 기준을 시행했지만, 국회의 반대와 문화체육관광부의 공론화 권고가 이어지자 22일 만인 8월 25일 철회하고 AI 활용 곡의 심사와 등록을 다시 멈췄습니다. 11월 30일 회원 공청회를 열었고, 2026년 12월 기준으로 확정된 새 기준은 확인되지 않습니다(보도 기준). 등록하기 전에 협회 공지를 확인하세요.</li>
     </ul>
 
     <h3>소송과 합의</h3>
     <ul>
-      <li>2024년 6월 24일 미국의 3대 음반사(유니버설·소니·워너 계열)가 Suno와 Udio를 상대로 녹음물을 허락 없이 학습했다며 소송을 냈습니다. 2025년 10월 유니버설이 Udio와, 11월 워너가 Udio·Suno와 각각 합의하고 허가받은 음원으로 학습한 새 서비스를 함께 만들기로 했습니다. 공개된 자료와 보도 기준으로 2026년 중반까지 유니버설·소니와 Suno, 소니와 Udio의 소송은 계속되고 있고, 공정 이용 판단은 2027년 이후로 예상됩니다.</li>
+      <li>2024년 6월 24일 미국의 3대 음반사(유니버설·소니·워너 계열)가 Suno와 Udio를 상대로 녹음물을 허락 없이 학습했다며 소송을 냈습니다. 2025년 10월 유니버설이 Udio와, 11월 워너가 Udio·Suno와 각각 합의하고 허가받은 음원으로 학습한 새 서비스를 함께 만들기로 했습니다. 2026년 7월에는 소니가 Udio를, 9월에는 유니버설과 소니가 Suno를 상대로 두 번째 소송을 냈습니다. 보도 기준으로 2026년 12월에도 유니버설·소니와 Suno, 소니와 Udio의 소송은 계속되고 있고, 공정 이용 판단은 2027년 이후로 예상됩니다.</li>
       <li>독일의 음악 저작권 단체 GEMA는 2025년 11월 뮌헨 지방법원에서 노래 가사를 기억해 재현한 대화형 AI 사건(대 OpenAI)에 이겼고(항소 중), 2026년 7월 31일 같은 법원에서 Suno 사건 1심도 대부분 이겼습니다. 법원은 학습을 위한 복제, 모델 안의 저장, 출력으로 노래를 재현한 것을 모두 침해로 보았습니다. 이 판결은 아직 확정되지 않았습니다.</li>
     </ul>
 
     <h3>목소리와 표시 의무</h3>
     <ul>
-      <li>특정 가수의 목소리를 흉내 내는 것은 저작권과 별개로 퍼블리시티권·인격권 문제가 되고, 플랫폼도 금지합니다. 스포티파이는 2025년 9월 25일 정책에서 허락 없는 목소리 흉내를 금지하고, 스팸 필터를 도입하고, 음반 정보 표준(DDEX)으로 보컬·연주·후반 작업 중 어디에 AI를 썼는지 밝히게 했습니다. 디저는 완전히 AI로 만든 곡에 표시를 붙이고, 밴드캠프는 2026년 초 전부 또는 대부분 AI로 만든 음악을 금지했습니다(보도 기준).</li>
-      <li>유튜브는 2024년부터 실제처럼 보이는 합성·변형 콘텐츠를 올릴 때 밝히게 합니다. 유럽연합 AI법 제50조의 투명성 의무(AI가 만든 콘텐츠의 표시 등)는 2026년 8월 2일부터 적용되었고, 2026년 6월 채택된 '디지털 옴니버스'는 고위험 AI 의무를 미루었지만 제50조는 대부분 그대로 두었습니다(기존 생성 시스템의 기계 판독 표시 의무만 2026년 12월 2일까지 유예).</li>
+      <li>특정 가수의 목소리를 흉내 내는 것은 저작권과 별개로 퍼블리시티권·인격권 문제가 되고, 플랫폼도 금지합니다. 스포티파이는 2025년 9월 25일 정책에서 허락 없는 목소리 흉내를 금지하고, 스팸 필터를 도입하고, 보컬·연주·후반 작업 중 어디에 AI를 썼는지 밝힐 수 있는 음반 정보 표준(DDEX)을 지원하기로 했습니다(표시는 자율). 디저는 완전히 AI로 만든 곡에 표시를 붙이고, 밴드캠프는 2026년 초 전부 또는 대부분 AI로 만든 음악을 금지했습니다(보도 기준).</li>
+      <li>유튜브는 2024년부터 실제처럼 보이는 합성·변형 콘텐츠를 올릴 때 밝히게 합니다. 유럽연합 AI법 제50조의 투명성 의무(AI가 만든 콘텐츠의 표시 등)는 2026년 8월 2일부터 적용되었고, 2026년 6월 채택된 '디지털 옴니버스'는 고위험 AI 의무를 미루었지만 제50조는 대부분 그대로 두었습니다(8월 2일 전에 나온 생성 시스템의 기계 판독 표시 의무만 2026년 12월 2일까지 미뤘고, 그 유예도 끝났습니다).</li>
       <li>한국의 「인공지능 발전과 신뢰 기반 조성 등에 관한 기본법」(AI 기본법)은 2026년 1월 22일 시행되었습니다. 생성형 AI 서비스를 제공하는 <b>사업자</b>가 결과물이 AI로 만들어졌다는 사실을 표시해야 하고(실제와 구분하기 어려운 딥페이크는 알아보기 쉽게), 정부는 과태료 부과 전에 1년 이상의 계도 기간을 두겠다고 밝혔습니다. 결과물을 쓰는 개인 이용자에게 직접 지우는 의무는 아닙니다.</li>
     </ul>
     <p>정리하면, 2026년 말 현재 <b>학습</b>은 나라와 사건에 따라 판단이 갈리고 있고, 권리자와 AI 기업 사이에 소송과 함께 <b>라이선스 합의</b>가 늘고 있으며, <b>산출물</b>은 사람의 창작 기여가 있어야 보호된다는 쪽으로 모이고 있고, <b>표시</b>는 법과 플랫폼 양쪽에서 의무가 되어 가고 있습니다.</p>
@@ -418,7 +418,7 @@ function etPlayer(getNotes, btn, onFrame, bpm = 100) {
     mac = mac.map((n) => Object.assign({}, n, { m: n.m + sh, vel: 0.7 }));
     const humanIsA = r.chance(0.5);
     cur = { A: humanIsA ? hum : mac, B: humanIsA ? mac : hum, humanIsA, tune, start, key };
-    answered = false; roll.set([], 16); MB.stat("et-bl-verdict", total ? MB.stat("et-bl-verdict") || "—" : "—");
+    answered = false; roll.set([], 16); if (!total) MB.stat("et-bl-verdict", "—");
     msg.textContent = `${trial + 1}번 문제: A와 B를 듣고 사람이 만든 쪽을 고르세요.`;
     msg.className = "sim-msg";
   }
@@ -544,7 +544,7 @@ function etPlayer(getNotes, btn, onFrame, bpm = 100) {
     if (S.use === "video") warn("영상 플랫폼의 표시·저작권 신고에 대비하세요", "실제처럼 보이는 합성 콘텐츠(특히 실제 인물의 목소리)는 공개 표시 대상입니다. 자동 저작권 신고가 들어오면 생성 기록으로 소명합니다.");
     if (S.use === "ad") warn("광고에는 권리 보증이 있는 음원이 안전합니다", "광고는 분쟁이 나면 손해가 큽니다. 권리를 보증하는 라이선스 음원이나 사람의 기여가 분명한 곡을 쓰는 편이 안전합니다.");
     if (S.use === "game") warn("배포 플랫폼의 정책을 확인하세요", "앱 마켓·게임 플랫폼마다 AI 생성 콘텐츠의 표시나 권리 확인을 요구할 수 있습니다. 게임에 내장한 BGM도 출처 기록을 남기세요.");
-    if (S.use === "release") warn("유통사와 플랫폼의 AI 정책을 확인하세요", "스포티파이는 AI 사용 정보를 크레딧으로 받고, 디저는 완전 AI 곡에 표시를 붙이며, 밴드캠프는 대부분 AI로 만든 음악을 받지 않습니다. 한국음악저작권협회는 2026년 8월부터 사람의 창작 기여가 입증된 AI 활용 곡만 등록을 받습니다.");
+    if (S.use === "release") warn("유통사와 플랫폼의 AI 정책을 확인하세요", "스포티파이는 AI 사용 정보를 크레딧에 밝히는 표준을 지원하고, 디저는 완전 AI 곡에 표시를 붙이며, 밴드캠프는 대부분 AI로 만든 음악을 받지 않습니다. 한국음악저작권협회는 2026년 8월 25일 새 기준을 철회하고 AI 활용 곡의 등록을 멈춘 상태입니다(2026년 12월 기준).");
     if (S.use === "personal" && S.sim !== "yes" && S.voice !== "clone") ok("개인 감상·공부라면 걱정이 적습니다", "공개하거나 수익을 내지 않는 개인 이용은 위험이 낮습니다. 나중에 공개할 수도 있다면 지금 출처 기록을 남겨 두세요.");
     ok("출처 기록을 남기세요", "시드·설정 코드·만든 날짜·도구 이름·요금제·약관 판. 같은 곡을 다시 만들 수 있고, 문제가 생겼을 때 설명할 수 있습니다.");
     const icon = { ok: "✅", warn: "⚠", stop: "⛔" };

@@ -173,7 +173,7 @@ window.BOOK_GLOSSARY = {
     {"ko": "텐션", "en": "Tension", "abbr": "", "def": "화음 기본음 위에 더하는 9·11·13도 음. 색채를 더한다.", "chapters": ["voicings"]},
     {"ko": "피할 음", "en": "Avoid Note", "abbr": "", "def": "화음 음과 단9도로 부딪혀 오래 지속하면 탁해지는 음. 장화음 위의 11도(4음)가 대표적이다.", "chapters": ["voicings"]},
     {"ko": "얼터드 도미넌트", "en": "Altered Dominant", "abbr": "", "def": "속7화음에 ♭9·♯9·♯11·♭13 같은 변화 텐션을 더해 해결 직전의 긴장을 키운 화음.", "chapters": ["voicings"]},
-    {"ko": "워킹 베이스", "en": "Walking Bass", "abbr": "", "def": "4분음표마다 한 음씩 화음 음과 경과음을 이어 걷듯 움직이는 재즈 베이스 라인.", "chapters": ["voicings"]},
+    {"ko": "워킹 베이스", "en": "Walking Bass", "abbr": "", "def": "4분음표마다 한 음씩 화음 음과 경과음을 이어 걷듯 움직이는 재즈 베이스 라인.", "chapters": ["voicings", "styles"]},
     {"ko": "4도권", "en": "Cycle of Fourths", "abbr": "", "def": "완전4도씩 올라가며 12조를 도는 순서(C–F–B♭–…). ii–V–I 연습을 모든 조로 옮길 때 쓴다.", "chapters": ["voicings"]},
     /* ---------------------------------------------------------- 11 페달과 표현 */
     {"ko": "댐퍼 페달", "en": "Damper pedal", "abbr": "Ped.", "def": "오른쪽 페달. 리프트 레일로 모든 댐퍼를 현에서 들어 올려, 건반을 떼도 소리가 이어지고 다른 현들이 공명하게 한다. 서스테인 페달이라고도 한다.", "chapters": ["pedal"], "audio": "pedalOn"},
@@ -191,7 +191,7 @@ window.BOOK_GLOSSARY = {
     {"ko": "악센트", "en": "Accent", "abbr": ">", "def": "그 음만 주위보다 세게 치라는 기호(>). 더 강한 마르카토(^)도 있다.", "chapters": ["pedal"], "audio": "accent"},
     /* ---------------------------------------------------------- 12 테크닉과 연습곡 */
     {"ko": "건간결합", "en": "Juncturae tendinum", "abbr": "", "def": "손등에서 손가락 펴는 힘줄들 사이를 잇는 띠. 특히 4번 손가락이 3·5번과 묶여 혼자 들기 어려운 해부학적 이유다.", "chapters": ["technique"]},
-    {"ko": "하농", "en": "Hanon", "abbr": "", "def": "샤를루이 아농이 1873년 펴낸 연습곡집 『비르투오소 피아니스트』. 같은 손가락 패턴을 음계를 따라 옮겨 가며 반복한다.", "chapters": ["technique"]},
+    {"ko": "하농", "en": "Hanon", "abbr": "", "def": "샤를루이 하농이 1873년 펴낸 연습곡집 『60개의 연습으로 된 명인 피아니스트』. 같은 손가락 패턴을 음계를 따라 옮겨 가며 반복한다.", "chapters": ["technique"]},
     {"ko": "꾸밈음", "en": "Ornament", "abbr": "", "def": "본음을 장식하는 짧은 음들과 그 기호. 트릴·모르덴트·턴·앞꾸밈음 등이 있다.", "chapters": ["technique"]},
     {"ko": "트릴", "en": "Trill", "abbr": "tr", "def": "본음과 한 음 위의 음을 빠르게 번갈아 치는 꾸밈음. 바로크·고전파에서는 대개 위 음부터, 19세기 이후에는 흔히 본음부터 시작한다.", "chapters": ["technique"], "audio": "trill"},
     {"ko": "모르덴트", "en": "Mordent", "abbr": "", "def": "본음–아래 음–본음을 빠르게 치는 꾸밈음. 위 음을 쓰는 것은 프랄트릴러(역모르덴트)라 한다.", "chapters": ["technique"], "audio": "mordent"},
@@ -211,7 +211,7 @@ window.BOOK_GLOSSARY = {
     {"ko": "스윙 비율", "en": "Swing Ratio", "abbr": "", "def": "스윙에서 앞 8분음표 길이와 뒤 8분음표 길이의 비. 1:1은 스트레이트, 2:1은 셋잇단, 3:1은 하드 스윙.", "chapters": ["styles"]},
     {"ko": "셔플", "en": "Shuffle", "abbr": "", "def": "셋잇단 느낌의 길게–짧게 리듬이 계속되는 그루브. 블루스·부기우기 왼손에 흔하다.", "chapters": ["styles"]},
     {"ko": "부기우기", "en": "Boogie-woogie", "abbr": "", "def": "왼손이 8분음표 셔플 베이스 패턴(근음–3–5–6–♭7…)을 쉬지 않고 반복하는 블루스 피아노 양식.", "chapters": ["styles"], "audio": "boogie"},
-    {"ko": "블루스 스케일", "en": "Blues Scale", "abbr": "", "def": "단조 5음음계에 ♭5(블루 노트)를 더한 여섯 음 음계(C–E♭–F–F♯–G–B♭).", "chapters": ["styles"], "audio": "blues"},
+    {"ko": "블루스 스케일", "en": "Blues Scale", "abbr": "", "def": "단조 5음음계에 ♭5(블루 노트)를 더한 여섯 음 음계(C–E♭–F–G♭–G–B♭).", "chapters": ["styles"], "audio": "blues"},
     {"ko": "블루 노트", "en": "Blue Note", "abbr": "", "def": "장조 위에서 낮춰 부르는 ♭3·♭5·♭7 음. 건반에서는 이웃 음과 함께 눌러 휘는 느낌을 흉내 낸다.", "chapters": ["styles"]},
     /* ---------------------------------------------------------- 12 테크닉과 연습곡 */
     {"ko": "크러시 음", "en": "Crushed Note (Acciaccatura)", "abbr": "", "def": "본음 바로 아래 반음을 거의 동시에 눌렀다 놓아 음을 휘는 듯한 효과를 내는 꾸밈음.", "chapters": ["technique", "styles"]},
@@ -221,7 +221,7 @@ window.BOOK_GLOSSARY = {
     {"ko": "래그타임", "en": "Ragtime", "abbr": "", "def": "왼손 스트라이드 위에 오른손이 당김음 선율을 연주하는 19세기 말–20세기 초 미국 피아노 양식(스콧 조플린).", "chapters": ["styles"]},
     /* ---------------------------------------------------------- 14 연주 스튜디오 */
     {"ko": "MIDI", "en": "Musical Instrument Digital Interface", "abbr": "MIDI", "def": "전자 악기와 컴퓨터가 음 번호·벨로시티·페달 같은 연주 정보를 주고받는 표준 규격(1983).", "chapters": ["studio"]},
-    {"ko": "Web MIDI API", "en": "Web MIDI API", "abbr": "", "def": "브라우저에서 연결된 MIDI 기기의 메시지를 읽고 보내는 웹 표준 API. Chrome·Edge 계열이 지원한다.", "chapters": ["studio"]},
+    {"ko": "Web MIDI API", "en": "Web MIDI API", "abbr": "", "def": "브라우저에서 연결된 MIDI 기기의 메시지를 읽고 보내는 웹 표준 API. Chrome·Edge 계열과 Firefox가 지원한다.", "chapters": ["studio"]},
     /* ---------------------------------------------------------- 03 자세·손가락 번호·터치 */
     {"ko": "벨로시티 곡선", "en": "Velocity Curve", "abbr": "", "def": "MIDI 건반을 누르는 세기(0–127)를 음량·음색으로 바꾸는 대응 관계. 손 힘에 맞게 부드럽게·단단하게 조절한다.", "chapters": ["touch", "studio"]},
     /* ---------------------------------------------------------- 11 페달과 표현 */

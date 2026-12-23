@@ -93,14 +93,14 @@
     <p>기호 표현을 고른 뒤에도 그것을 <b>토큰</b><span class="en">(Token)</span>의 줄로 바꾸는 방법이 여럿입니다. 모델은 정해진 <b>어휘</b><span class="en">(Vocabulary)</span> 안의 토큰만 볼 수 있으므로, 어휘를 어떻게 짜느냐가 모델이 '보는 세계'를 정합니다.</p>
     <ul>
       <li><b>피아노 롤</b> — 시간을 16분음표 같은 칸으로 자르고, 칸마다 128개 높이가 켜졌는지(1) 꺼졌는지(0)를 적은 행렬입니다. 그림처럼 다룰 수 있어 이미지 모델(합성곱 신경망)과 잘 맞고, 여러 트랙을 쌓은 다중 트랙 피아노 롤이 MuseGAN(2018) 같은 연구에 쓰였습니다. 대신 대부분의 칸이 0이고, 칸보다 짧은 타이밍은 버려집니다.</li>
-      <li><b>이벤트</b> — MIDI 메시지를 그대로 토큰으로 옮깁니다. 구글 마젠타의 Performance RNN(2018)은 NOTE_ON 128개, NOTE_OFF 128개, 10 ms 단위의 TIME_SHIFT 100개, VELOCITY 32단계, 모두 388개의 어휘로 피아노 연주의 미세한 타이밍과 셈여림까지 담았습니다. 박과 마디라는 개념이 없어, 모델이 박자를 스스로 알아내야 합니다.</li>
+      <li><b>이벤트</b> — MIDI 메시지를 그대로 토큰으로 옮깁니다. 구글 마젠타의 Performance RNN(2017)은 NOTE_ON 128개, NOTE_OFF 128개, 10 ms 단위의 TIME_SHIFT 100개, VELOCITY 32단계, 모두 388개의 어휘로 피아노 연주의 미세한 타이밍과 셈여림까지 담았습니다. 박과 마디라는 개념이 없어, 모델이 박자를 스스로 알아내야 합니다.</li>
       <li><b>REMI</b> — 2020년 '팝 뮤직 트랜스포머' 연구가 제안한 방식으로, <code>Bar</code>(마디 시작)과 <code>Position</code>(마디 안의 16분음 위치) 토큰을 넣어 박자 구조를 드러냅니다. 음마다 Position·Pitch·Velocity·Duration을 적고, 원 논문에는 화음·템포 토큰도 있습니다.</li>
       <li><b>ABC</b> — 1990년대 초 크리스 월쇼가 민요를 적으려고 만든 글자 악보입니다. <code>K:G</code> 같은 머리말 아래 <code>D G A B</code>처럼 음을 글자로 씁니다. 글자이므로 글을 배운 언어 모델이 그대로 읽고 쓸 수 있습니다.</li>
     </ul>
     <figure class="diagram tk-wide">
       <svg viewBox="0 0 800 230" role="img" aria-label="같은 두 음을 네 표현으로 적기">
         <g font-size="12">
-          <text x="20" y="28" class="t">같은 두 음: 1박에 C4(4분음표), 2박에 E4(8분음표)</text>
+          <text x="20" y="20" class="t">같은 두 음: 1박에 C4(4분음표), 2박에 E4(8분음표)</text>
           <text x="20" y="62" class="t-dim">피아노 롤</text>
           <g transform="translate(130,46)">
             <rect x="0" y="0" width="16" height="12" fill="var(--gn-mel)"/><rect x="18" y="0" width="16" height="12" fill="var(--gn-mel)" opacity=".55"/><rect x="36" y="0" width="16" height="12" fill="var(--gn-mel)" opacity=".55"/><rect x="54" y="0" width="16" height="12" fill="var(--gn-mel)" opacity=".55"/>
@@ -198,8 +198,8 @@
           </g>
           <path d="M275 32 H 435" stroke="var(--accent)" stroke-width="2" fill="none"/><text x="355" y="24" text-anchor="middle" class="t-acc">문맥(3-그램이면 앞 2개)</text>
           <text x="560" y="52" class="t-mono">C(솔 라 →) = 2</text>
-          <text x="560" y="74" class="t-mono">솔: 2 → P = 1.0</text>
-          <text x="40" y="120" class="t-dim">「반짝반짝 작은 별」에서 '솔 라' 다음에는 두 번 모두 '솔'이 왔다. 모델은 그것만 안다.</text>
+          <text x="560" y="74" class="t-mono">라: 2 → P = 1.0</text>
+          <text x="40" y="120" class="t-dim">「반짝반짝 작은 별」에서 '솔 라' 다음에는 두 번 모두 '라'가 왔다. 모델은 그것만 안다.</text>
           <text x="40" y="146" class="t-dim">문맥이 길수록 예측은 날카로워지지만, 본 적 없는 문맥이 늘어나고 학습곡을 그대로 따라가기 쉽다.</text>
         </g>
       </svg>
@@ -328,7 +328,7 @@ TK.melodyPlayer = function (getNotes, o = {}) {
   return GN.player({
     bpm: o.bpm || 100, beatsPerBar: () => (cache ? cache.bpb : 4),
     bars: () => (cache ? cache.bars : 4),
-    bus: () => { cache = getNotes(); if (!bus) { bus = GN.bus({ reverb: { time: 1.8, mix: 0.22 }, gain: 0.95 }); bus.track("mel", { gain: 0.75, rev: 0.25 }); bus.track("pad", { gain: 0.4, rev: 0.35 }); bus.track("bass", { gain: 0.5, rev: 0 }); } return bus; },
+    bus: () => { if (!bus) { bus = GN.bus({ reverb: { time: 1.8, mix: 0.22 }, gain: 0.95 }); bus.track("mel", { gain: 0.75, rev: 0.25 }); bus.track("pad", { gain: 0.4, rev: 0.35 }); bus.track("bass", { gain: 0.5, rev: 0 }); } return bus; },
     generate(bar) {
       const c = cache, bpb = c.bpb, evs = [];
       c.notes.forEach((n) => { if (n.t >= bar * bpb - 1e-6 && n.t < (bar + 1) * bpb - 1e-6) evs.push(Object.assign({ inst: o.inst || "kalimba", vel: 0.7 }, n, { t: n.t - bar * bpb, track: "mel" })); });
@@ -336,7 +336,9 @@ TK.melodyPlayer = function (getNotes, o = {}) {
       if (ch) { GN.voice(ch, { range: [52, 67] }).forEach((m) => evs.push({ t: 0, d: bpb * 0.96, m, vel: 0.42, inst: "glassPad", track: "pad" })); evs.push({ t: 0, d: bpb * 0.9, m: 36 + ch.bass, vel: 0.55, inst: "sub", track: "bass" }); }
       return evs;
     },
-    onFrame: o.onFrame, onStart: o.onStart, onStop: o.onStop,
+    onFrame: o.onFrame, onStop: o.onStop,
+    // 버스는 한 번만 만들어지므로 선율은 재생할 때마다 여기서 새로 읽는다(첫 마디를 짓기 전에 불린다)
+    onStart: () => { cache = getNotes(); if (o.onStart) o.onStart(); },
   });
 };
 /** 도수 토큰 → C장조 4분음표 선율 */

@@ -386,7 +386,7 @@ function insPartials(parts, o = {}) {
   const g = document.getElementById("ins-fig-modes");
   let s = "";
   for (let n = 1; n <= 4; n++) {
-    const y0 = 34 + (n - 1) * 62, x0 = 110, W = 640, A = 20;
+    const y0 = 34 + (n - 1) * 62, x0 = 110, W = 610, A = 20;
     let p1 = "", p2 = "";
     for (let i = 0; i <= 200; i++) { const x = x0 + (i / 200) * W, v = Math.sin((n * Math.PI * i) / 200); p1 += (i ? "L" : "M") + x.toFixed(1) + " " + (y0 - A * v).toFixed(1); p2 += (i ? "L" : "M") + x.toFixed(1) + " " + (y0 + A * v).toFixed(1); }
     s += `<path d="${p1}" class="s-acc"/><path d="${p2}" class="s-line" stroke-dasharray="4 4"/>`;

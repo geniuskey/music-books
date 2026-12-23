@@ -531,7 +531,7 @@
       <li>픽업 + 포트 + 케이블은 2차 저역 통과 RLC 회로다. \(f_0 = 1/(2\pi\sqrt{LC})\)는 싱글 코일에서 약 4–6 kHz, 험버커에서 약 2.5–3.5 kHz이고, 케이블(≈100 pF/m)이 길수록 내려간다. 톤 노브를 내리면 공진이 수백 Hz까지 이동하고, 볼륨을 내리면 직렬 저항과 케이블이 고음을 깎는다.</li>
       <li>디스토션은 기억 없는 비선형 함수다. 대칭 곡선은 홀수 배음만, 비대칭 곡선은 짝수 배음도 만든다. 소프트 클리핑은 낮은 배음 위주, 하드 클리핑은 높은 배음이 많다. 출력이 한계에 묶여 서스테인이 길어진다.</li>
       <li>여러 음이 함께 클리퍼에 들어가면 \(|m f_1 \pm n f_2|\)의 상호변조가 생긴다. 5도(≈3:2)는 성분들이 한 기본음의 배음 자리에 모여 깨끗하고, 평균율 3도는 성분들이 흩어져 맥놀이로 탁해진다. 하이게인에 파워 코드를 쓰는 이유다.</li>
-      <li>기타 스피커는 약 5 kHz 위로 급히 떨어지며 디스토션의 거친 고음을 걸러 낸다. 직결 녹음에는 캐비닛 시뮬레이션(IR)이 필요하다. 톤 스택은 중음을 함께 다룬다.</li>
+      <li>기타 스피커는 약 5 kHz 위로 급히 떨어지며 디스토션의 거친 고음을 걸러 낸다. 직결 녹음에는 캐비닛 시뮬레이션(IR)이 필요하다. 고전적인 톤 스택은 노브를 모두 가운데에 두어도 중음이 움푹 들어간다.</li>
       <li>LTI 효과(딜레이·리버브)는 서로 교환 가능하지만 비선형 효과(컴프·드라이브)는 아니다. 그래서 컴프 → 드라이브 → 모듈레이션 → 딜레이 → 리버브가 출발점이고, 최종 판단은 귀로 한다.</li>
     </ol>
   </section>
@@ -798,7 +798,7 @@ const TN = (function () {
     W = weights(getPU(), getPL(), f0());
     const p = getPU() / L;
     MB.stat("tn-pos-r1", p.toFixed(3) + ` <small>L/x = ${(1 / p).toFixed(1)}</small>`);
-    const nulls = []; for (let n = 1; n <= 40; n++) if (Math.abs(Math.sin(n * Math.PI * p)) < 0.15) nulls.push(n);
+    const nulls = []; for (let k = 1; k <= 40; k++) { const n = Math.round(k / p); if (n > 40) break; if (Math.abs(Math.sin(n * Math.PI * p)) < 0.19 && !nulls.includes(n)) nulls.push(n); } // k번째 골에 가장 가까운 정수 배음
     MB.stat("tn-pos-r2", nulls.length ? nulls.slice(0, 3).join(", ") + (nulls.length > 3 ? " …" : "") + "번" : `≈ ${(1 / p).toFixed(1)}번 근처`);
     let num = 0, den = 0; W.out.forEach((w, i) => { const e = w * w; num += e * (i + 1) * f0(); den += e; });
     MB.stat("tn-pos-r3", den ? Math.round(num / den) + " <small>Hz</small>" : "—");
@@ -823,7 +823,7 @@ const TN = (function () {
 /* ===================================================================== sim-tn-humbucker */
 (function () {
   const L = TN.L, dlt = 9 / L, beta = 120 / L, f0 = 110;
-  const HUMF = { single: 1, hb: 0.03, split: 1, oop: 2 };
+  const HUMF = { single: 1, hb: 0.0316, split: 0.625, oop: 1.25 }; // 감은 수에 비례(역위상은 두 코일의 험이 더해진다), 험버커는 −30 dB 잔류 가정
   const ELEC = { single: TN.PU.single, hb: TN.PU.hb, split: TN.PU.split, oop: TN.PU.hb };
   let humV = null;
   const getType = MB.seg("tn-hb-type", () => update());
@@ -858,7 +858,7 @@ const TN = (function () {
   function update() {
     const type = getType(), p = +getPos() / L;
     const hf = HUMF[type] * (getHum() / 100);
-    MB.stat("tn-hb-r1", getHum() === 0 ? "—" : type === "single" || type === "split" ? "0 dB" : (type === "hb" ? "−30" : "+6") + " <small>dB</small>");
+    MB.stat("tn-hb-r1", getHum() === 0 ? "—" : type === "single" ? "0 <small>dB</small>" : MB.signed(20 * Math.log10(HUMF[type]), 1) + " <small>dB</small>");
     const e = ELEC[type], C = e.Cp + 300e-12;
     MB.stat("tn-hb-r2", e.L + " H · " + (1 / (2 * Math.PI * Math.sqrt(e.L * C)) / 1000).toFixed(1) + " <small>kHz</small>");
     const rel = Math.abs(sens(type, f0, p)) / Math.abs(sens("single", f0, p));
@@ -1230,7 +1230,7 @@ const TN = (function () {
   let ctx = null, P = null, chainIn = null, master = null;
   function renderBoard() {
     board.innerHTML = order.map((k, i) => { const d = DEF[k]; return `<div class="tn-pedal${on[k] ? " on" : ""}" data-k="${k}"><span class="num">${i + 1}</span><h5><i class="led"></i>${d.name}<small>${d.cat}</small></h5>
-      <label>${d.knob} <output>${d.fmt(val[k])}</output><input type="range" min="${d.min}" max="${d.max}" value="${val[k]}" data-k="${k}"></label>
+      <label>${d.knob} <output>${d.fmt(val[k])}</output><input type="range" min="${d.min}" max="${d.max}" value="${val[k]}" data-k="${k}" aria-label="${d.name} ${d.knob}"></label>
       <div class="row"><button data-mv="-1" aria-label="앞으로">◀</button><button class="tg" data-tg="1">${on[k] ? "켜짐" : "꺼짐"}</button><button data-mv="1" aria-label="뒤로">▶</button></div></div>`; }).join("");
     board.querySelectorAll("input[type=range]").forEach((r) => { const pct = ((r.value - r.min) / (r.max - r.min)) * 100; r.style.setProperty("--fill", pct + "%"); });
     flow.innerHTML = "기타 → " + order.map((k) => (on[k] ? `<b style="color:var(--accent)">${DEF[k].name}</b>` : `<span style="opacity:.5">(${DEF[k].name})</span>`)).join(" → ") + " → 앰프";

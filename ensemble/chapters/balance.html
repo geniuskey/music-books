@@ -40,7 +40,7 @@
       <li>선율이 반주의 음역 안에 있을 때와 위에 있을 때의 차이를 마스킹 지도로 읽는다.</li>
       <li>셈여림 기호는 연주자에게 주는 지시일 뿐, 악기마다 실제 음압이 크게 다르다는 것을 안다.</li>
       <li>독주자가 오케스트라 위로 들리는 이유(2–4 kHz의 에너지, 음역, 반주의 배려)를 설명한다.</li>
-      <li>균형을 잡는 다섯 가지 기술 — 셈여림 조정, 음역 분리, 더블링, 반주 얇게 하기, 인원 줄이기 — 를 효과 순으로 고를 수 있다.</li>
+      <li>균형을 잡는 다섯 가지 기술 — 셈여림 조정, 음역 분리, 더블링, 반주 얇게 하기, 인원 줄이기 — 의 효과와 대가를 견주어 고를 수 있다.</li>
     </ul>
   </header>
 
@@ -50,9 +50,9 @@
     <p>달팽이관의 기저막은 길이에 따라 떨리는 주파수가 다릅니다. 입구 쪽은 고음에, 안쪽 끝은 저음에 반응하지요. 그런데 한 주파수의 소리가 기저막의 한 점만 떨게 하는 것이 아니라 <b>어느 정도 폭을 가진 구간</b>을 떨게 합니다. 이 폭 안에 들어온 두 성분은 귀가 깨끗이 나누지 못하고, 서로 맥놀이하거나 거칠게 부딪치거나 한쪽이 다른 쪽을 가립니다. 이 폭을 <b>임계대역</b><span class="en">(Critical band)</span>이라 합니다.</p>
     <div class="formula">
       $$\mathrm{ERB}(f) = 24.7\,\Big(\frac{4.37\,f}{1000}+1\Big)\ \text{Hz},\qquad z(f) = 13\arctan(0.00076f) + 3.5\arctan\!\Big(\big(\tfrac{f}{7500}\big)^{2}\Big)\ \text{Bark}$$
-      <div class="where">ERB(등가 직사각형 대역폭, Glasberg–Moore)는 한 지점의 띠 폭이고, Bark(Zwicker)는 띠를 하나씩 세어 나간 눈금입니다. 가청 범위 전체가 약 24 Bark입니다. 500 Hz 아래에서는 띠 폭이 거의 100 Hz로 일정하고, 그 위에서는 주파수의 약 1/6–1/5(반음 3–4개)로 커집니다.</div>
+      <div class="where">ERB(등가 직사각형 대역폭, Glasberg–Moore)는 한 지점의 띠 폭이고, Bark(Zwicker)는 띠를 하나씩 세어 나간 눈금입니다. 가청 범위 전체가 약 24 Bark입니다. 재는 방법이 달라 두 값은 조금 다릅니다. Bark의 바탕인 고전적 임계대역은 500 Hz 아래에서 거의 100 Hz로 일정하고, 그 위에서는 주파수의 약 1/6–1/5(반음 3개쯤)입니다. ERB는 이보다 좁아 100 Hz에서 약 35 Hz, 500 Hz에서 약 79 Hz, 1 kHz에서 약 133 Hz이고, 높은 음역에서는 주파수의 약 1/9(반음 2개쯤)입니다.</div>
     </div>
-    <p>음악적으로 중요한 결과가 하나 있습니다. 띠 폭이 <b>헤르츠로는 저음에서 좁지만 음정으로는 저음에서 넓다</b>는 것입니다. 100 Hz 근처에서 임계대역은 반음 열 개가 넘습니다. 그래서 낮은 음역에서 3도를 쌓으면 두 음이 한 띠 안에서 부딪쳐 탁해지고, 높은 음역에서는 같은 3도가 깨끗합니다. 화음의 아래는 넓게, 위는 좁게 배치하라는 오래된 규칙(<a href="voicing.html">12장</a>)이 여기서 나옵니다.</p>
+    <p>음악적으로 중요한 결과가 하나 있습니다. 띠 폭이 <b>헤르츠로는 저음에서 좁지만 음정으로는 저음에서 넓다</b>는 것입니다. 100 Hz 근처에서 띠 하나는 ERB로도 반음 대여섯 개, 고전적 임계대역으로는 반음 열 개가 넘습니다. 그래서 낮은 음역에서 3도를 쌓으면 두 음이 한 띠 안에서 부딪쳐 탁해지고, 높은 음역에서는 같은 3도가 깨끗합니다. 화음의 아래는 넓게, 위는 좁게 배치하라는 오래된 규칙(<a href="voicing.html">12장</a>)이 여기서 나옵니다.</p>
 
     <div class="sim" id="sim-bal-band">
       <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>임계대역의 폭과 음정</h3></div>
@@ -67,10 +67,10 @@
       </div>
       <div class="sim-readout">
         <div class="stat"><span class="k">이 자리의 ERB</span><span class="v" id="bal-bd-erb">—</span></div>
-        <div class="stat"><span class="k">띠 폭을 음정으로</span><span class="v" id="bal-bd-semi">—</span></div>
+        <div class="stat"><span class="k">한 칸을 음정으로</span><span class="v" id="bal-bd-semi">—</span></div>
         <div class="stat"><span class="k">두 음의 거리</span><span class="v" id="bal-bd-d">—</span></div>
       </div>
-      <div class="sim-note">곡선은 주파수마다 임계대역(ERB) 한 칸이 반음 몇 개에 해당하는지입니다. 점이 곡선 <b>아래</b>(두 음의 간격이 한 칸보다 좁음)에 있으면 두 기본음이 한 띠 안에서 부딪칩니다. '낮게 ↔ 높게'는 같은 음정을 두 옥타브 아래와 위에서 번갈아 들려줍니다 · 모델: Glasberg–Moore ERB 공식.</div>
+      <div class="sim-note">곡선은 주파수마다 임계대역(ERB) 한 칸이 반음 몇 개에 해당하는지입니다. 점이 곡선 <b>아래</b>(두 음의 간격이 한 칸보다 좁음)에 있으면 두 기본음이 한 띠 안에서 부딪칩니다. '낮게 ↔ 높게'는 같은 음정을 두 옥타브 아래와 위에서(C2–C6 안에서) 번갈아 들려줍니다 · 모델: Glasberg–Moore ERB 공식.</div>
     </div>
   </section>
 
@@ -85,17 +85,18 @@
     <figure class="diagram bal-fig">
       <svg viewBox="0 0 760 220" role="img" aria-label="마스킹 곡선: 아래쪽은 가파르고 위쪽은 완만하다">
         <line x1="60" y1="190" x2="730" y2="190" class="s-dim" stroke="var(--axis)"/><line x1="60" y1="20" x2="60" y2="190" stroke="var(--axis)"/>
-        <path d="M60 182 C200 180 300 175 360 160 C420 140 440 120 470 80 L480 40 L500 82 C560 120 640 150 730 168" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2.4"/>
+        <path d="M60 182 C200 180 300 175 360 160 C420 140 440 120 470 80 L480 40 L500 82 C560 120 640 150 730 168 V190 H60 Z" fill="var(--accent-soft)"/>
+        <path d="M60 182 C200 180 300 175 360 160 C420 140 440 120 470 80 L480 40 L500 82 C560 120 640 150 730 168" fill="none" stroke="var(--accent)" stroke-width="2.4"/>
         <path d="M60 182 C200 180 300 175 360 160 C420 140 440 120 470 80 L480 70 L500 110 C560 150 640 172 730 182" fill="none" stroke="var(--accent-2)" stroke-width="1.6" stroke-dasharray="5 4"/>
         <line x1="480" y1="190" x2="480" y2="30" stroke="var(--text)" stroke-width="3"/><circle cx="480" cy="30" r="5" fill="var(--text)"/>
         <text x="488" y="34" class="t">큰 마스커</text>
-        <circle cx="600" cy="140" r="6" fill="var(--bad)"/><text x="610" y="136" class="t-dim">위쪽 탐침음 — 묻힘</text>
-        <circle cx="380" cy="140" r="6" fill="var(--ok)"/><text x="230" y="130" class="t-dim">아래쪽 탐침음 — 들림</text>
+        <circle cx="600" cy="140" r="6" fill="var(--bad)"/><text x="606" y="112" class="t-dim">위쪽 탐침음 — 묻힘</text>
+        <circle cx="360" cy="140" r="6" fill="var(--ok)"/><text x="210" y="130" class="t-dim">아래쪽 탐침음 — 들림</text>
         <text x="440" y="66" text-anchor="end" class="t-mono" style="font-size:11px">−27 dB/Bark</text>
         <text x="530" y="80" class="t-mono" style="font-size:11px">−10…−20 dB/Bark</text>
         <text x="640" y="206" class="t-dim">주파수(Bark) →</text>
         <text x="66" y="30" class="t-dim">레벨</text>
-        <text x="640" y="190" dy="-26" class="t-mono" style="font-size:11px;fill:var(--accent-2)">작은 마스커</text>
+        <text x="500" y="178" class="t-mono" style="font-size:11px;fill:var(--accent-2)">작은 마스커</text>
       </svg>
       <figcaption><b>그림 11-1.</b> 마스킹 곡선. 같은 거리라도 마스커보다 <b>높은</b> 탐침음이 더 쉽게 묻힙니다. 마스커가 클수록(실선) 위쪽 기슭이 넓어집니다.</figcaption>
     </figure>
@@ -163,7 +164,7 @@
       <div class="sim-body side">
         <div class="sim-view"><div class="bal-lv" id="bal-dy-view"></div></div>
         <div class="sim-controls">
-          <div class="ctrl"><span>두 악기</span><div class="bal-pick"><select id="bal-dy-a"></select><select id="bal-dy-b"></select></div></div>
+          <div class="ctrl"><span>두 악기</span><div class="bal-pick"><select id="bal-dy-a" aria-label="첫째 악기"></select><select id="bal-dy-b" aria-label="둘째 악기"></select></div></div>
           <label class="ctrl"><span>A의 셈여림 <output id="bal-dy-da-out"></output></span><input type="range" id="bal-dy-da" min="0" max="7" step="1" value="5"></label>
           <label class="ctrl"><span>B의 셈여림 <output id="bal-dy-db-out"></output></span><input type="range" id="bal-dy-db" min="0" max="7" step="1" value="5"></label>
           <div class="btn-row"><button class="btn primary" id="bal-dy-play">▶ 함께(3도 간격)</button><button class="btn" id="bal-dy-ab">▶ A → B</button><button class="btn" id="bal-dy-fix">⚖ B로 균형 맞추기</button></div>
@@ -174,7 +175,7 @@
         <div class="stat"><span class="k">B 레벨</span><span class="v" id="bal-dy-lb">—</span></div>
         <div class="stat"><span class="k">차이</span><span class="v" id="bal-dy-diff">—</span></div>
       </div>
-      <div class="sim-note">막대는 모든 악기를 같은 셈여림(A의 셈여림)으로 연주할 때의 상대 레벨이고, 굵은 줄이 고른 두 악기입니다. '균형 맞추기'는 A와 레벨이 가장 비슷해지는 B의 셈여림을 찾습니다 · 모델: 엔진의 음량 규칙 그대로 — 레벨 = 10·log₁₀(음량 등급) + 30·log₁₀(벨로시티) + 상수. 실제 악기는 음역마다 다르고, 특히 플루트·클라리넷의 낮은 음은 훨씬 작습니다.</div>
+      <div class="sim-note">막대는 모든 악기를 같은 셈여림(A의 셈여림)으로 연주할 때의 상대 레벨이고, 굵은 줄이 고른 두 악기입니다. '균형 맞추기'는 A와 레벨이 가장 비슷해지는 B의 셈여림을 찾습니다 · 모델: 엔진의 음량 규칙 그대로 — 레벨 = 10·log₁₀(음량 등급) + 30·log₁₀(벨로시티) + 상수. 악기 사이의 차이는 실제보다 작게 잡았습니다(플루트와 트럼펫이 같은 셈여림에서 약 5 dB). 실제 악기는 음역마다 다르고, 특히 플루트·클라리넷의 낮은 음은 훨씬 작습니다.</div>
     </div>
   </section>
 
@@ -184,7 +185,7 @@
     <p>협주곡에서 바이올린 독주자 한 명은 오케스트라 전체와 마주합니다. 그 소리가 묻히지 않는 데에는 세 가지 이유가 있습니다.</p>
     <ol>
       <li><b>2–4 kHz의 에너지</b> — 바이올린 몸통과 브리지는 2.5–3 kHz 부근에 넓은 공명 언덕(<span class="en">bridge hill</span>)을 만듭니다. 이 대역은 귀가 가장 예민한 곳(등청감 곡선의 골)이고, 오케스트라 전체의 스펙트럼은 이 위로 점점 줄어듭니다. 독주자는 반주가 비워 둔 고역의 틈으로 소리를 보냅니다.</li>
-      <li><b>음역</b> — 독주 선율은 대개 반주 화음보다 높은 곳에 놓입니다. 마스킹은 위쪽으로 퍼지므로, 위에 있는 소리는 아래의 큰 소리에 덜 가려집니다.</li>
+      <li><b>음역</b> — 독주 선율은 대개 반주 화음보다 높은 곳에 놓입니다. 마스킹은 위쪽으로도 퍼지지만 멀어질수록 약해지므로, 선율의 낮은 배음들이 반주의 에너지가 몰린 음역을 벗어날수록 덜 가려집니다.</li>
       <li><b>작곡가의 배려</b> — 협주곡의 반주는 독주가 나오는 동안 얇아집니다. 금관이 쉬고, 현은 인원을 줄이거나 약음기를 끼고, 화음이 독주보다 낮은 음역으로 내려갑니다.</li>
     </ol>
     <p>오페라 가수도 같은 전략을 씁니다. 훈련된 성악가의 목소리에는 2.5–3.5 kHz 근처에 여러 포먼트가 모인 강한 봉우리, 곧 <b>가수 포먼트</b><span class="en">(Singer's formant)</span>가 생깁니다. 마이크 없이 오케스트라 위로 목소리를 보내는 이 기술은 독주 바이올린의 브리지 언덕과 놀랍도록 닮았습니다.</p>
@@ -257,13 +258,13 @@
   <section class="keypoints" id="summary">
     <h2>핵심 정리</h2>
     <ol>
-      <li>달팽이관은 소리를 <b>임계대역</b>으로 나눈다. 가청 범위는 약 24 Bark이고, ERB는 500 Hz 아래에서 약 100 Hz, 그 위에서 주파수의 약 1/6–1/5다.</li>
+      <li>달팽이관은 소리를 <b>임계대역</b>으로 나눈다. 가청 범위는 약 24 Bark이고, 고전적 임계대역은 500 Hz 아래에서 약 100 Hz, 그 위에서 주파수의 약 1/6–1/5다. ERB는 더 좁아 높은 음역에서 약 1/9이다.</li>
       <li>임계대역은 저음에서 <b>음정으로 넓다</b>. 낮은 음역의 좁은 화음은 한 띠 안에서 부딪쳐 탁해진다.</li>
       <li>마스킹은 마스커 근처에서 가장 강하고, 아래쪽보다 <b>위쪽으로</b> 넓게 퍼진다. 마스커가 클수록 더 넓어진다. 낮고 큰 소리는 위의 소리를 덮는다.</li>
       <li>선율이 반주 음역 안에 있으면 묻히고, 위로 빠져나오면 낮은 배음 몇 개만 솟아도 또렷하다.</li>
       <li>셈여림 기호는 지시이지 측정값이 아니다. 같은 f에서도 악기마다 음압이 크게 다르므로, 작곡가는 악기마다 다른 셈여림을 적는다.</li>
       <li>독주자는 2–4 kHz의 에너지(브리지 언덕·가수 포먼트), 높은 음역, 얇아진 반주 덕분에 들린다.</li>
-      <li>균형 처방: 반주 셈여림 · 음역 분리 · 더블링 · 반주 얇게 · 인원 줄이기. 가장 효과적인 것은 대개 음역 분리와 반주 셈여림이고, 인원은 절반으로 줄여도 −3 dB뿐이다.</li>
+      <li>균형 처방: 반주 셈여림 · 음역 분리 · 더블링 · 반주 얇게 · 인원 줄이기. 먼저 쓰는 것은 대개 반주 셈여림과 음역 분리이고, 인원은 절반으로 줄여도 −3 dB뿐이다.</li>
     </ol>
   </section>
 
@@ -275,19 +276,19 @@
         <button class="opt" data-correct>저음역에서 임계대역이 음정으로 넓어, 두 기본음이 한 띠 안에서 부딪치기 때문</button>
         <button class="opt">첼로가 낮은 음에서 음정이 불안해서</button>
         <button class="opt">장3도의 주파수비가 저음에서 달라서</button>
-      </div><div class="quiz-exp">65 Hz 근처의 ERB는 약 32 Hz로, 반음 여러 개에 해당한다. C2와 E2(약 65 Hz와 82 Hz)는 한 띠 안에 들어가 거칠게 부딪친다. 같은 3도가 높은 음역에서는 띠 여러 개만큼 떨어져 깨끗하다.</div></div>
+      </div><div class="quiz-exp">65 Hz 근처의 ERB는 약 32 Hz로, 반음 여러 개에 해당한다. C2와 E2(약 65 Hz와 82 Hz)는 한 띠 안에 들어가 거칠게 부딪친다. 같은 3도가 높은 음역(C5–E5)에서는 한 띠보다 넓게(약 1.5 ERB) 떨어져 깨끗하다.</div></div>
       <div class="quiz-q"><p>같은 레벨 차이라면 어느 쪽이 더 쉽게 묻히는가?</p><div class="opts">
         <button class="opt">마스커보다 1 Bark 낮은 탐침음</button>
         <button class="opt" data-correct>마스커보다 1 Bark 높은 탐침음</button>
         <button class="opt">둘이 똑같다</button>
         <button class="opt">마스커와 멀수록 더 쉽게 묻힌다</button>
       </div><div class="quiz-exp">마스킹 곡선은 아래쪽이 가파르고(약 27 dB/Bark) 위쪽이 완만하다(10–20 dB/Bark). 위쪽 탐침음의 문턱이 더 높다 — 위로 퍼지는 마스킹.</div></div>
-      <div class="quiz-q"><p>금관 화음이 f로 울리는 가운데 클라리넷 선율이 묻힌다. 가장 효과가 큰 처방일 가능성이 높은 것은?</p><div class="opts">
+      <div class="quiz-q"><p>현악 섹션의 화음이 f로 울리는 가운데 클라리넷 선율이 묻힌다. 가장 효과가 큰 처방일 가능성이 높은 것은?</p><div class="opts">
         <button class="opt">현악 반주의 인원을 절반으로 줄인다</button>
         <button class="opt" data-correct>선율을 반주 화음보다 위의 음역으로 옮긴다</button>
         <button class="opt">클라리넷에게 더 세게 불라고 한다(f → ff)</button>
         <button class="opt">홀의 잔향을 늘린다</button>
-      </div><div class="quiz-exp">마스킹은 위로 퍼지므로 반주 위로 빠져나오면 배음이 문턱 위로 솟는다. 인원 절반은 −3 dB, 한 단계 세게는 몇 dB뿐이라 효과가 작다.</div></div>
+      </div><div class="quiz-exp">마스킹은 위로도 퍼지지만 멀어질수록 약해지므로, 반주의 에너지가 몰린 음역을 벗어나면 선율의 낮은 배음이 문턱 위로 솟는다. 인원 절반은 −3 dB, 한 단계 세게는 몇 dB뿐이라 효과가 작다.</div></div>
       <div class="quiz-q"><p>총보에 트럼펫과 플루트가 모두 f로 적혀 있다. 실제로는?</p><div class="opts">
         <button class="opt">둘의 음압이 같다</button>
         <button class="opt" data-correct>트럼펫이 훨씬 크다. 셈여림은 악기마다의 상대적 지시다</button>
@@ -378,12 +379,13 @@ function balAccParts(list, vel, len) {
 /* ------------------------------------------------------------ 1. 임계대역 */
 (function () {
   let m = 48, iv = 4, src = "sine";
-  const semis = (f) => { const e = EN.erb(f); return 12 * Math.log2((f + e / 2) / Math.max(1, f - e / 2)); };
+  const Ez = (f) => 21.4 * Math.log10(4.37 * f / 1000 + 1); // ERB 번호(띠를 하나씩 세어 나간 눈금)
+  const semis = (f) => 12 * Math.log2(((Math.pow(10, (Ez(f) + 1) / 21.4) - 1) * 1000 / 4.37) / f); // 아래 음에서 ERB 한 칸 위까지의 음정
   function draw(ctx, w, h) {
     const P = MB.palette(), data = [];
     for (let i = 0; i <= 200; i++) { const f = 40 * Math.pow(250, i / 200); data.push([f, semis(f)]); }
     const f1 = MB.mtof(m);
-    MB.chart(ctx, null, { x: [40, 10000], y: [0, 24], logX: true, xLabel: "아래 음의 주파수 (Hz)", yLabel: "반음",
+    MB.chart(ctx, null, { x: [40, 10000], y: [0, 14], logX: true, xLabel: "아래 음의 주파수 (Hz)", yLabel: "반음",
       xFmt: (v) => balHz(v), xTicks: [50, 100, 200, 500, 1000, 2000, 5000, 10000],
       hlines: [{ y: 4, color: P.faint, label: "장3도" }, { y: 12, color: P.faint, label: "옥타브" }],
       series: [{ data, color: P.accent, width: 2.4, fill: P.accent + "18" }],
@@ -396,7 +398,7 @@ function balAccParts(list, vel, len) {
     document.getElementById("bal-bd-iv-out").textContent = MB.intervalName(iv);
     MB.stat("bal-bd-erb", e.toFixed(0) + " Hz");
     MB.stat("bal-bd-semi", semis(f1).toFixed(1) + " 반음");
-    const E = (f) => 21.4 * Math.log10(4.37 * f / 1000 + 1), d = E(f2) - E(f1);
+    const d = Ez(f2) - Ez(f1);
     MB.stat("bal-bd-d", d.toFixed(2) + " ERB" + (d < 1 ? " · 한 띠 안 → 부딪침" : " · 다른 띠"));
     view.redraw();
   }
@@ -506,7 +508,7 @@ function balAccParts(list, vel, len) {
   MB.range("bal-mp-m", null, (v) => { m = v; update(); });
   MB.range("bal-mp-dyn", null, (v) => { dyn = v; update(); });
   MB.seg("bal-mp-acc", (v) => { acc = v; const was = pl.running; if (was) pl.stop(); update(); if (was) pl.start(); });
-  document.getElementById("bal-mp-play").addEventListener("click", () => { MB.ctx(); getMx(); soloMel = false; pl.running ? pl.stop() : pl.start(); });
+  document.getElementById("bal-mp-play").addEventListener("click", () => { MB.ctx(); getMx(); const full = pl.running && !soloMel; soloMel = false; full ? pl.stop() : pl.start(); });
   document.getElementById("bal-mp-solo").addEventListener("click", () => { MB.ctx(); getMx(); soloMel = true; pl.stop(); pl.start(); });
   document.getElementById("bal-mp-stop").addEventListener("click", () => pl.stop());
   update();
@@ -609,7 +611,7 @@ function balAccParts(list, vel, len) {
   MB.range("bal-so-dyn", null, (v) => { dyn = v; update(); });
   MB.seg("bal-so-reg", (v) => { reg = v; update(); });
   MB.check("bal-so-thin", (v) => { thin = v; update(); });
-  document.getElementById("bal-so-play").addEventListener("click", () => { MB.ctx(); getMx(); tuttiOnly = false; pl.running ? pl.stop() : pl.start(); });
+  document.getElementById("bal-so-play").addEventListener("click", () => { MB.ctx(); getMx(); const full = pl.running && !tuttiOnly; tuttiOnly = false; full ? pl.stop() : pl.start(); });
   document.getElementById("bal-so-tutti").addEventListener("click", () => { MB.ctx(); getMx(); tuttiOnly = true; pl.stop(); pl.start(); });
   document.getElementById("bal-so-stop").addEventListener("click", () => pl.stop());
   update();

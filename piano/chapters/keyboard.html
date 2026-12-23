@@ -195,7 +195,7 @@
       <div class="sim-body side">
         <div class="sim-view"><div id="kb-st-kb"></div></div>
         <div class="sim-controls">
-          <div class="ctrl"><span>두 건반을 차례로 누르세요</span><div class="pn-hint">첫 번째 = 빨강, 두 번째 = 청록. 세 번째를 누르면 새로 시작합니다.</div></div>
+          <div class="ctrl"><span>두 건반을 차례로 누르세요</span><div class="pn-hint">첫 번째 = 빨강, 두 번째 = 주황. 세 번째를 누르면 새로 시작합니다.</div></div>
           <div class="btn-row"><button class="btn" id="kb-st-chrom">반음계 C4→C5</button><button class="btn" id="kb-st-whole">온음음계</button></div>
           <div class="btn-row"><button class="btn" id="kb-st-major">흰 건반 C→C (온온반…)</button><button class="btn" id="kb-st-ef">E–F · B–C 반음</button></div>
           <div class="btn-row"><button class="btn" id="kb-st-stop">■ 정지</button></div>
@@ -286,7 +286,7 @@
         <div class="stat"><span class="k">흰 / 검은</span><span class="v" id="kb-fi-o-wb">—</span></div>
         <div class="stat"><span class="k">무엇이 되었나</span><span class="v" id="kb-fi-o-what">—</span></div>
       </div>
-      <div class="sim-note">해볼 것: '+ 5도'를 한 번씩 누르며 F에서 5도씩 올라가는 소리(앞 음과 새 음을 함께)를 듣고, 5개·7개·12개일 때 '음계로 듣기'를 눌러 5음 음계 → 온음계 → 반음계로 바뀌는 것을 비교하세요. 건반의 빨간 점은 방금 쌓은 음, 보라는 흰 건반 음, 청록은 검은 건반 음입니다. '검은 건반 5음 즉흥'은 검은 건반에서만 무작위로 고른 선율로, 아무렇게나 골라도 부딪히는 반음이 없습니다. 소리는 평균율(5도가 순정보다 약 2센트 좁음)로 냅니다.</div>
+      <div class="sim-note">해볼 것: '+ 5도'를 한 번씩 누르며 F에서 5도씩 올라가는 소리(앞 음과 새 음을 함께)를 듣고, 5개·7개·12개일 때 '음계로 듣기'를 눌러 5음 음계 → 온음계 → 반음계로 바뀌는 것을 비교하세요. 건반의 빨간 점은 방금 쌓은 음, 보라는 흰 건반 음, 주황은 검은 건반 음입니다. '검은 건반 5음 즉흥'은 검은 건반에서만 무작위로 고른 선율로, 아무렇게나 골라도 부딪히는 반음이 없습니다. 소리는 평균율(5도가 순정보다 약 2센트 좁음)로 냅니다.</div>
     </div>
   </section>
 
@@ -475,7 +475,7 @@ function kbQwertyKey(kb, m) {
   });
   xs.forEach((x, m) => { s += `<rect x="${x}" y="${y0}" width="${ww - 1}" height="${wh}" rx="1.5" fill="${m === 60 ? "color-mix(in srgb, var(--warn) 35%, var(--pn-white))" : "var(--pn-white)"}" stroke="var(--pn-white-edge)" stroke-width=".8"/>`; });
   for (let m = 22; m <= 107; m++) if (PN.isBlack(m)) { const x = xs.get(m - 1) + ww - bw / 2 - 0.5; s += `<rect x="${x}" y="${y0}" width="${bw}" height="${bh}" rx="1" fill="var(--pn-black)"/>`; }
-  const tag = (m, lab, sub, up) => { const x = xs.get(m) + ww / 2 - 0.5; return `<line x1="${x}" y1="${y0 + wh + 2}" x2="${x}" y2="${y0 + wh + 16}" class="s-acc"/><text x="${x}" y="${y0 + wh + 32}" text-anchor="middle" class="t-acc">${lab}</text><text x="${x}" y="${y0 + wh + 48}" text-anchor="middle" class="t-dim" style="font-size:11.5px">${sub}</text>`; };
+  const tag = (m, lab, sub) => { const x = xs.get(m) + ww / 2 - 0.5, an = m === 21 ? "start" : m === 108 ? "end" : "middle", tx = m === 21 ? xs.get(m) : m === 108 ? xs.get(m) + ww : x; return `<line x1="${x}" y1="${y0 + wh + 2}" x2="${x}" y2="${y0 + wh + 16}" class="s-acc"/><text x="${tx}" y="${y0 + wh + 32}" text-anchor="${an}" class="t-acc">${lab}</text><text x="${tx}" y="${y0 + wh + 48}" text-anchor="${an}" class="t-dim" style="font-size:11.5px">${sub}</text>`; };
   s += tag(21, "A0", "1번 · 27.5 Hz") + tag(60, "C4 가온 다", "40번 · 261.6 Hz") + tag(69, "A4", "49번 · 440 Hz") + tag(108, "C8", "88번 · 4186 Hz");
   s += `<text x="${x0}" y="14" class="t-dim">옥타브 번호</text>`;
   g.innerHTML = s;
@@ -593,8 +593,8 @@ function kbQwertyKey(kb, m) {
 (function () {
   let flat = false;
   const kb = PN.keyboard("#kb-nm-kb", { from: 48, to: 72, labels: "white", onDown: (m) => show(m) });
-  const mode = MB.seg("kb-nm-mode", (v) => kb.setLabels(v));
-  MB.seg("kb-nm-flat", (v) => { flat = v === "flat"; kb.setFlat(flat); });
+  const mode = MB.seg("kb-nm-mode", (v) => { kb.setLabels(v); if (last != null) show(last); });
+  MB.seg("kb-nm-flat", (v) => { flat = v === "flat"; kb.setFlat(flat); if (last != null) show(last); });
   let last = null, seq = null;
   function show(m) {
     last = m;
@@ -670,6 +670,7 @@ function kbQwertyKey(kb, m) {
   }
   function play(ms, labels) {
     MB.ctx(); if (seq) seq.stop(); kb.clear(); a = b = null;
+    ["semi", "whole", "iv", "ratio"].forEach((k) => MB.stat("kb-st-o-" + k, "—"));
     const ev = ms.map((m, i) => ({ t: i * 0.5, d: 0.48, m }));
     seq = PN.playEvents(ev, { bpm: 96, piano: kb.piano, onNote: (e, i) => { if (labels && labels[i]) kb.mark({ m: e.m, cls: labels[i] === "반" ? "root" : "mark", label: labels[i] }); else if (!labels) kb.flash(e.m, 300, "mark"); } });
     seq.start();
@@ -864,11 +865,11 @@ function kbQwertyKey(kb, m) {
 /* ---------------------------------------------------------------- 8. 음 찾기 퀴즈 */
 (function () {
   const N = 20;
-  let running = false, q = 0, target = null, tAsk = 0, right = 0, tries = 0, times = [], last = -1;
+  let running = false, q = 0, target = null, tAsk = 0, right = 0, tries = 0, times = [], last = -1, wait = 0;
   const stats = Array.from({ length: 12 }, () => ({ n: 0, ok: 0, t: 0 }));
   const kb = PN.keyboard("#kb-qz-kb", { from: 48, to: 83, labels: "none", onDown: (m) => judge(m) });
   const mode = MB.seg("kb-qz-mode", () => stop());
-  const lang = MB.seg("kb-qz-lang", () => { if (running) ask(true); });
+  const lang = MB.seg("kb-qz-lang", () => { if (running && target) ask(true); });
   const grid = document.getElementById("kb-qz-grid");
   function label(m, withOct) {
     const pc = MB.mod(m, 12), flat = target && target.flat;
@@ -903,7 +904,7 @@ function kbQwertyKey(kb, m) {
       right++; times.push(dt); s.n++; s.ok++; s.t += dt;
       kb.flash(m, 420, "ok");
       if (q >= N) { finish(); return; }
-      target = null; setTimeout(() => { if (running) ask(false); }, 260);
+      target = null; wait = setTimeout(() => { if (running) ask(false); }, 260);
     } else { s.n++; kb.flash(m, 420, "bad"); MB.stat("kb-qz-sub", `틀렸어요 — 그 건반은 ${label(m, mode() === "oct")}`); }
     readout(); drawGrid();
   }
@@ -929,8 +930,8 @@ function kbQwertyKey(kb, m) {
     document.getElementById("kb-qz-start").textContent = "▶ 다시 시작";
     readout();
   }
-  function start() { MB.ctx(); running = true; q = 0; right = 0; tries = 0; times = []; last = -1; document.getElementById("kb-qz-start").textContent = "▶ 처음부터"; ask(false); }
-  function stop() { running = false; target = null; MB.stat("kb-qz-target", "?<small>시작을 누르세요</small>"); MB.stat("kb-qz-sub", `한 판 ${N}문제 · 이름을 보고 건반을 누릅니다`); document.getElementById("kb-qz-start").textContent = "▶ 시작"; }
+  function start() { MB.ctx(); clearTimeout(wait); running = true; q = 0; right = 0; tries = 0; times = []; last = -1; document.getElementById("kb-qz-start").textContent = "▶ 처음부터"; ask(false); }
+  function stop() { clearTimeout(wait); running = false; target = null; MB.stat("kb-qz-target", "?<small>시작을 누르세요</small>"); MB.stat("kb-qz-sub", `한 판 ${N}문제 · 이름을 보고 건반을 누릅니다`); document.getElementById("kb-qz-start").textContent = "▶ 시작"; }
   document.getElementById("kb-qz-start").addEventListener("click", start);
   document.getElementById("kb-qz-stop").addEventListener("click", () => { stop(); kb.piano.stop(); });
   document.getElementById("kb-qz-clear").addEventListener("click", () => { stats.forEach((s) => { s.n = s.ok = s.t = 0; }); times = []; right = tries = 0; drawGrid(); readout(); });

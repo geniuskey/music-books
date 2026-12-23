@@ -284,6 +284,7 @@ window.SHELF = Object.assign({
     "guitarbook": "기타",
     "pianobook": "피아노",
     "drumbook": "드럼",
+    "bassbook": "베이스",
     "ensemblebook": "합주",
     "genbook": "생성 음악"
   }

@@ -96,17 +96,17 @@
   <!-- =============================================================== 2 -->
   <section id="right">
     <h2>오른손: 두 손가락 교대 피킹</h2>
-    <p>베이스의 기본 주법은 검지와 중지를 번갈아 쓰는 <b>교대 피킹</b>입니다. 한 손가락만 쓰면 속도가 손가락 하나의 복귀 시간에 묶이지만, 둘을 번갈아 쓰면 한쪽이 돌아오는 동안 다른 쪽이 치므로 <b>이론상 두 배</b>가 됩니다. 실제로는 그보다 덜 늘지만, 8분음표 120 BPM 이상에서는 교대가 사실상 유일한 답입니다.</p>
+    <p>베이스의 기본 주법은 검지와 중지를 번갈아 쓰는 <b>교대 피킹</b>입니다. 한 손가락만 쓰면 속도가 손가락 하나의 복귀 시간에 묶이지만, 둘을 번갈아 쓰면 한쪽이 돌아오는 동안 다른 쪽이 치므로 <b>이론상 두 배</b>가 됩니다. 실제로는 그보다 덜 늘지만, 템포가 오를수록 한 손가락으로는 버티기 어려워지므로 교대를 기본기로 삼습니다.</p>
     <p>손가락이 줄을 떠나는 방식도 중요합니다. 줄을 <b>바깥쪽으로 튕겨 내지 말고</b>, 줄을 눌러 통과시킨 뒤 다음(더 낮은) 줄에 손끝을 기대 멈추게 합니다. 이렇게 하면 ① 줄이 지판과 평행하게 떨어 버징이 줄고, ② 손끝이 멈추는 그 줄이 자동으로 뮤팅되며, ③ 다음 음까지의 거리가 짧아 빨라집니다.</p>
     <h3>레이킹</h3>
-    <p>굵은 줄에서 가는 줄로 <b>연달아 내려갈 때</b>는 교대 대신 한 손가락으로 쓸어내리는 <b>레이킹</b>이 빠릅니다. 예를 들어 4번 줄 → 3번 줄 → 2번 줄을 차례로 칠 때, 검지 하나가 세 줄을 연속으로 통과하면 손가락이 돌아오는 시간이 아예 없습니다. 다만 <b>방향이 바뀌면</b>(가는 줄 → 굵은 줄) 쓸 수 없으므로, 교대를 기본으로 하되 하행 구간에서 섞어 쓰는 것이 보통입니다.</p>
+    <p>가는 줄에서 굵은 줄로 <b>연달아 내려올 때</b>(음이 낮아지는 하행)는 교대 대신 한 손가락으로 쓸어 가는 <b>레이킹</b>이 빠릅니다. 예를 들어 1번 줄 → 2번 줄 → 3번 줄을 차례로 칠 때, 줄을 통과한 검지는 바로 다음 굵은 줄에 기대어 멈춥니다. 이미 다음 줄 위에 있으니 그대로 다시 통과시키면 되고, 손가락이 돌아오는 시간이 아예 없습니다. 다만 <b>방향이 바뀌면</b>(굵은 줄 → 가는 줄) 쓸 수 없으므로, 교대를 기본으로 하되 하행 구간에서 섞어 쓰는 것이 보통입니다.</p>
 
     <div class="sim" id="sim-hnd-alt">
       <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>교대 피킹 타이밍 측정</h3></div>
       <div class="sim-body side">
         <div class="sim-view"><div class="hnd-track" id="hnd-al-track"></div><div class="hnd-pads" id="hnd-al-pads">
-          <button data-i="0">검지<small>F 키 · 짝수 박</small></button>
-          <button data-i="1">중지<small>J 키 · 홀수 박</small></button>
+          <button data-i="0">검지<small>F 키 · 홀수 번째</small></button>
+          <button data-i="1">중지<small>J 키 · 짝수 번째</small></button>
         </div></div>
         <div class="sim-controls">
           <label class="ctrl"><span>템포 <output id="hnd-al-bpm-out"></output></span><input type="range" id="hnd-al-bpm" min="50" max="160" step="1" value="80"></label>
@@ -162,13 +162,13 @@
   <section id="left">
     <h2>왼손: 한 손가락 한 프렛</h2>
     <p>왼손의 기본 체계는 <b>한 손가락 한 프렛</b><span class="en">(One finger per fret, OFPF)</span>입니다. 검지·중지·약지·새끼가 각각 한 프렛씩 맡아, 손을 움직이지 않고 네 프렛을 덮습니다. 손 위치는 "검지가 놓인 프렛" 번호로 부릅니다. 예를 들어 <b>5포지션</b>이면 검지 5프렛, 중지 6프렛, 약지 7프렛, 새끼 8프렛입니다.</p>
-    <p>문제는 1–5프렛입니다. 이 구간은 프렛 간격이 가장 넓어서(1–2프렛 사이가 약 48 mm) 손이 작으면 OFPF가 무리입니다. 여기서는 <b>시몬디 운지</b><span class="en">(Simandl fingering)</span>를 씁니다. 더블 베이스에서 온 방식으로 검지·약지·새끼만 쓰고(약지와 새끼는 함께 눌러 힘을 보탭니다) 한 손 위치가 <b>세 프렛</b>을 덮습니다. 저음부에서는 시몬디, 5프렛 위로는 OFPF로 바꾸는 것이 가장 흔한 실전 절충안입니다.</p>
+    <p>문제는 1–5프렛입니다. 이 구간은 프렛 간격이 가장 넓어서(너트–1프렛 약 48 mm, 1–2프렛 약 46 mm) 손이 작으면 OFPF가 무리입니다. 여기서는 <b>시몬디 운지</b><span class="en">(Simandl fingering)</span>를 씁니다. 더블 베이스에서 온 방식으로 검지·중지·새끼가 한 프렛씩 맡고(약지는 새끼와 함께 눌러 힘을 보탭니다) 한 손 위치가 <b>세 프렛</b>을 덮습니다. 저음부에서는 시몬디, 5프렛 위로는 OFPF로 바꾸는 것이 가장 흔한 실전 절충안입니다.</p>
     <div class="table-wrap">
       <table>
         <thead><tr><th>방식</th><th>덮는 범위</th><th>쓰는 손가락</th><th>유리한 구간</th></tr></thead>
         <tbody>
           <tr><td>한 손가락 한 프렛 (OFPF)</td><td>4프렛</td><td>1·2·3·4</td><td>5프렛 이상 · 빠른 패시지</td></tr>
-          <tr><td>시몬디</td><td>3프렛</td><td>1·2(보조)·4</td><td>1–5프렛 · 손이 작을 때 · 업라이트</td></tr>
+          <tr><td>시몬디</td><td>3프렛</td><td>1·2·4(3은 4를 보조)</td><td>1–5프렛 · 손이 작을 때 · 업라이트</td></tr>
         </tbody>
       </table>
     </div>
@@ -191,7 +191,7 @@
         <div class="stat"><span class="k">맞힌 수</span><span class="v" id="hnd-of-score">0 / 0</span></div>
         <div class="stat"><span class="k">이번 음</span><span class="v" id="hnd-of-note">—</span></div>
       </div>
-      <div class="sim-note">손 위치를 바꾸면 같은 자리를 짚는 손가락이 달라집니다. 시몬디에서는 2·3프렛을 약지와 새끼가 함께 맡습니다.</div>
+      <div class="sim-note">손 위치를 바꾸면 같은 자리를 짚는 손가락이 달라집니다. 시몬디에서는 세 번째 프렛을 약지와 새끼가 함께 맡습니다.</div>
     </div>
   </section>
 
@@ -215,7 +215,7 @@
           <circle cx="200" cy="154" r="13" class="f-acc" opacity=".9"/><text x="200" y="182" text-anchor="middle" class="t-acc" style="font-size:12px">E를 칠 때</text>
           <rect x="176" y="130" width="48" height="12" rx="6" class="f-acc2-soft" stroke="var(--accent-2)"/><text x="200" y="124" text-anchor="middle" class="t-dim" style="font-size:11px">엄지: 픽업</text>
         </g>
-        <g><circle cx="360" cy="116" r="13" class="f-acc" opacity=".9"/><text x="360" y="182" text-anchor="middle" class="t-acc" style="font-size:12px">A를 칠 때</text>
+        <g><circle cx="360" cy="116" r="13" class="f-acc" opacity=".9"/><text x="360" y="98" text-anchor="middle" class="t-acc" style="font-size:12px">A를 칠 때</text>
           <rect x="336" y="148" width="48" height="12" rx="6" class="f-acc2-soft" stroke="var(--accent-2)"/><text x="360" y="176" text-anchor="middle" class="t-dim" style="font-size:11px">엄지: E 줄</text></g>
         <g><circle cx="510" cy="78" r="13" class="f-acc" opacity=".9"/>
           <rect x="486" y="110" width="48" height="12" rx="6" class="f-acc2-soft" stroke="var(--accent-2)"/><text x="510" y="138" text-anchor="middle" class="t-dim" style="font-size:11px">엄지: A 줄</text>
@@ -284,7 +284,7 @@
     <ol>
       <li>스트랩 높이는 <b>앉은 자세와 같아지도록</b> 맞춘다. 12프렛이 몸 중심선 근처면 왼손목이 거의 펴진다.</li>
       <li>오른손은 검지·중지 <b>교대</b>가 기본. 줄을 튕기지 말고 통과시켜 아래 줄에 손끝을 기대 멈춘다 — 속도와 뮤팅을 동시에 얻는다.</li>
-      <li>굵은 줄에서 가는 줄로 연달아 내려갈 때는 한 손가락으로 쓸어내리는 <b>레이킹</b>이 빠르다. 방향이 바뀌면 쓸 수 없다.</li>
+      <li>가는 줄에서 굵은 줄로 연달아 내려올 때(하행)는 한 손가락으로 쓸어 가는 <b>레이킹</b>이 빠르다. 방향이 바뀌면 쓸 수 없다.</li>
       <li>피크는 좁고 단단해 고역과 어택이 살아 있고, 손가락은 넓고 물러 둥글다. 우열이 아니라 선택이다.</li>
       <li>왼손은 5프렛 위에서 <b>한 손가락 한 프렛</b>(4프렛 범위), 1–5프렛에서는 <b>시몬디</b>(3프렛 범위)를 섞어 쓴다. 손 위치는 검지 프렛 번호로 부른다.</li>
       <li>누르는 힘은 줄이 프렛에 닿을 만큼만. 그 이상은 음정을 올리고 손을 지치게 할 뿐이다.</li>
@@ -305,17 +305,17 @@
 
       <div class="quiz-q"><p><b>레이킹</b>을 쓸 수 있는 상황은?</p><div class="opts">
         <button class="opt">같은 줄에서 빠른 16분음을 칠 때</button>
-        <button class="opt" data-correct>4번 줄 → 3번 줄 → 2번 줄처럼 굵은 줄에서 가는 줄로 연달아 내려갈 때</button>
-        <button class="opt">1번 줄 → 2번 줄 → 3번 줄로 올라갈 때</button>
+        <button class="opt" data-correct>1번 줄 → 2번 줄 → 3번 줄처럼 가는 줄에서 굵은 줄로 연달아 내려올 때</button>
+        <button class="opt">4번 줄 → 3번 줄 → 2번 줄로 음을 올려 갈 때</button>
         <button class="opt">한 줄에서 해머온·풀오프를 이어 칠 때</button>
-      </div><div class="quiz-exp">레이킹은 한 손가락이 여러 줄을 연속으로 쓸어내리는 동작이라 하행에서만 자연스럽다. 상행에서는 손가락이 매번 되돌아와야 하므로 교대 피킹이 낫다.</div></div>
+      </div><div class="quiz-exp">줄을 통과한 손가락은 바로 다음 굵은 줄에 기대어 멈춘다. 그래서 가는 줄에서 굵은 줄로 가는 하행에서는 그대로 다음 줄을 뜯을 수 있다. 상행에서는 손가락이 매번 되돌아와야 하므로 교대 피킹이 낫다.</div></div>
 
       <div class="quiz-q"><p>1–5프렛 저음부에서 <b>시몬디 운지</b>를 쓰는 이유는?</p><div class="opts">
         <button class="opt">소리가 더 크기 때문에</button>
         <button class="opt" data-correct>프렛 간격이 가장 넓어 한 손가락 한 프렛으로는 손이 벌어지지 않기 때문에</button>
         <button class="opt">새끼손가락을 쓰면 안 되기 때문에</button>
         <button class="opt">개방현을 많이 쓰기 때문에</button>
-      </div><div class="quiz-exp">프렛 간격은 \(d_n=L(1-2^{-n/12})\)에 따라 너트 쪽이 가장 넓다. 34″ 베이스의 1–2프렛 간격은 약 48 mm라 OFPF가 무리인 경우가 많아, 검지·약지·새끼로 세 프렛을 덮는 시몬디를 쓴다.</div></div>
+      </div><div class="quiz-exp">프렛 간격은 \(d_n=L(1-2^{-n/12})\)에 따라 너트 쪽이 가장 넓다. 34″ 베이스의 1–2프렛 간격은 약 46 mm라 OFPF가 무리인 경우가 많아, 검지·중지·새끼로 세 프렛을 덮는 시몬디를 쓴다.</div></div>
 
       <div class="quiz-q"><p><b>플로팅 섬</b>에서 2번 줄(D)을 칠 때 엄지는 어디에 있어야 하는가?</p><div class="opts">
         <button class="opt">픽업 위에 고정</button><button class="opt" data-correct>3번 줄(A) 위</button><button class="opt">1번 줄(G) 위</button><button class="opt">브리지 위</button>
@@ -422,11 +422,11 @@
   function stop() { if (ab) { clearInterval(ab); ab = null; } if (sched) { sched.stop(); sched = null; } bass.stop(); tab.clear(); }
   function play() {
     stop();
-    sched = BS.playTab(PHRASE.map((n) => Object.assign({}, n, { pos })), { bpm, bass, tab, loop: true, onStop: () => { sched = null; } });
+    sched = BS.playTab(PHRASE.map((n) => Object.assign({}, n, { pos })), { bpm: () => bpm, bass, tab, loop: true, onStop: () => { sched = null; } });
     sched.start();
   }
   MB.seg("hnd-pk-tone", (v) => { tone = v; bass.tone = v; });
-  MB.range("hnd-pk-pos", (v) => Math.round(v) + "%", (v) => { pos = v / 100; });
+  MB.range("hnd-pk-pos", (v) => Math.round(v) + "%", (v) => { pos = v / 100; if (sched) sched.setNotes(PHRASE.map((n) => Object.assign({}, n, { pos }))); });
   MB.range("hnd-pk-bpm", (v) => Math.round(v) + " BPM", (v) => { bpm = Math.round(v); });
   document.getElementById("hnd-pk-play").addEventListener("click", () => { MB.ctx(); if (sched) { stop(); return; } play(); });
   document.getElementById("hnd-pk-ab").addEventListener("click", () => {
@@ -449,7 +449,7 @@
     ofpf: { name: "한 손가락 한 프렛", span: 4, finger: (d) => d + 1, labels: ["검지 1", "중지 2", "약지 3", "새끼 4"] },
     simandl: { name: "시몬디", span: 3, finger: (d) => (d === 0 ? 1 : d === 1 ? 2 : 4), labels: ["검지 1", "중지 2", "약지+새끼 4", "—"] },
   };
-  let sys = "ofpf", hand = 5, q = null, ok = 0, n = 0;
+  let sys = "ofpf", hand = 5, q = null, ok = 0, n = 0, timer = 0;
   const bass = BS.bass({ tone: "finger" });
   const fb = BS.fretboard("#hnd-of-fb", { frets: 12, from: 0, labels: "frets", bass, play: false,
     onClick(s, f, midi) { bass.pluck(s, f); return false; } });
@@ -459,6 +459,7 @@
     btns.innerHTML = S.labels.map((l, i) => l === "—" ? "" : `<button data-d="${i}">${l.split(" ")[1]}<small>${l.split(" ")[0]}</small></button>`).join("");
   }
   function next() {
+    clearTimeout(timer);
     const S = SYS[sys];
     const d = Math.floor(Math.random() * S.span);
     const s = Math.floor(Math.random() * 4);
@@ -471,13 +472,13 @@
     bass.pluck(s, f, { dur: 0.5, vel: 0.7 });
   }
   btns.addEventListener("click", (e) => {
-    const b = e.target.closest("button[data-d]"); if (!b || !q) return;
-    MB.ctx(); n++;
+    const b = e.target.closest("button[data-d]"); if (!b || !q || q.done) return;
+    MB.ctx(); n++; q.done = true;
     const good = +b.dataset.d === q.d;
     if (good) { ok++; b.classList.add("ok"); msg.className = "sim-msg ok"; msg.textContent = "맞습니다 — " + q.finger + "번 손가락."; fb.flash(q.s, q.f); bass.pluck(q.s, q.f); }
     else { b.classList.add("bad"); msg.className = "sim-msg bad"; msg.textContent = "아닙니다. " + q.f + "프렛은 검지(" + hand + ")에서 " + q.d + "칸 위 → " + q.finger + "번 손가락."; }
     MB.stat("hnd-of-score", ok + " / " + n);
-    setTimeout(next, good ? 650 : 1500);
+    timer = setTimeout(next, good ? 650 : 1500);
   });
   MB.seg("hnd-of-sys", (v) => { sys = v; buildBtns(); if (q) next(); });
   MB.range("hnd-of-hand", (v) => Math.round(v) + "프렛", (v) => { hand = Math.round(v); fb.setRange(Math.max(0, hand - 2), 10); if (q) next(); });
@@ -499,13 +500,26 @@
   ];
   const tab = BS.tab("#hnd-mt-tab", PHRASE, { beatsPerBar: 4 });
   function poly() {
-    const bpm = 96, spb = 60 / bpm;
-    return Math.max(1, Math.round(gate / (spb * 0.5)));
+    // 두 바퀴를 따라가며 줄마다 언제까지 우는지 재고, 음이 시작된 직후 함께 울리는 줄의 최대 수를 센다
+    const spb = 60 / 96, end = BS.STANDARD.map(() => 0);
+    let mx = 1;
+    for (let r = 0; r < 2; r++) PHRASE.forEach((n) => {
+      const t = (n.t + r * 8) * spb;
+      end[n.s] = t + gate;
+      if (symp > 0) resonant(n).forEach((s) => { end[s] = t + 5; });
+      mx = Math.max(mx, end.filter((e) => e > t + 0.02).length);
+    });
+    return mx;
+  }
+  /** 뜯은 음과 음정 관계가 가까운(같은 음이름·4도·5도) 다른 개방현 */
+  function resonant(n) {
+    const midi = BS.STANDARD[n.s] + n.f;
+    return BS.STANDARD.map((m, s) => s).filter((s) => s !== n.s && [0, 5, 7].includes(MB.mod(midi - BS.STANDARD[s], 12)));
   }
   function update() {
     document.getElementById("hnd-mt-gate-out").textContent = Math.round(gate * 1000) + " ms";
     document.getElementById("hnd-mt-symp-out").textContent = symp === 0 ? "없음" : Math.round(symp * 100) + "%";
-    MB.stat("hnd-mt-poly", "약 " + poly() + "개");
+    MB.stat("hnd-mt-poly", "최대 " + poly() + "개");
   }
   function stop() { if (ab) { clearInterval(ab); ab = null; } if (sched) { sched.stop(); sched = null; } bass.stop(); tab.clear(); }
   function play() {
@@ -515,15 +529,7 @@
       bpm: 96, loop: true, length: 8,
       onEvent(n, when) {
         bass.pluck(n.s, n.f, { when, dur: gate, vel: 0.85 });
-        if (symp > 0) {
-          // 뜯은 음과 음정 관계가 가까운 다른 개방현이 공명으로 따라 운다
-          const midi = BS.STANDARD[n.s] + n.f;
-          BS.STANDARD.forEach((m, s) => {
-            if (s === n.s) return;
-            const iv = MB.mod(midi - m, 12);
-            if (iv === 0 || iv === 7 || iv === 5) bass.pluck(s, 0, { when: when + 0.01, vel: 0.26 * symp, ring: 5 });
-          });
-        }
+        if (symp > 0) resonant(n).forEach((s) => bass.pluck(s, 0, { when: when + 0.01, vel: 0.26 * symp, ring: 5 }));
       },
       onUI(n) { tab.highlightAt(n.t); },
       onStop: () => { sched = null; tab.clear(); },

@@ -69,7 +69,7 @@
       <svg viewBox="0 0 800 300" role="img" aria-label="3도 쌓기 사다리">
         <g id="chd-fig1"></g>
       </svg>
-      <figcaption><b>그림 8-1.</b> C 위에 다이아토닉 3도를 일곱 번 쌓으면 1·3·5·7·9·11·13 — C 장음계의 7음을 모두 지나 다시 C로 돌아온다. 오른쪽 괄호는 3화음, 7화음, 9화음, 11화음, 13화음의 범위. 9·11·13은 2·4·6음과 피치 클래스가 같지만 한 옥타브 위에 쌓인 '텐션'이라는 점을 이름으로 표시한다.</figcaption>
+      <figcaption><b>그림 8-1.</b> C 위에 다이아토닉 3도를 여섯 번 쌓으면 1·3·5·7·9·11·13 — C 장음계의 7음을 모두 지나고, 한 번 더 쌓으면 다시 C로 돌아온다. 오른쪽 괄호는 3화음, 7화음, 9화음, 11화음, 13화음의 범위. 9·11·13은 2·4·6음과 피치 클래스가 같지만 한 옥타브 위에 쌓인 '텐션'이라는 점을 이름으로 표시한다.</figcaption>
     </figure>
     <div class="formula">$$\text{3화음} = (r,\ r+a,\ r+a+b),\quad a,b \in \{3,4\} \;\Rightarrow\; 2^2 = 4 \text{ 종류}$$
       <div class="where">\(a\): 근음–3음, \(b\): 3음–5음(반음 수). 7화음은 3도를 하나 더 쌓아 \(2^3 = 8\)가지 중 7가지를 쓴다(4+4+4는 12반음으로 근음의 옥타브와 겹쳐 7화음이 되지 않음).</div>
@@ -494,7 +494,7 @@ const CH = (function () {
     const x = 735 + (i % 2) * 0, y1 = yb - k * 30 - 22, y2 = yb + 8;
     const xx = 712 + i * 16;
     s += `<line x1="${xx}" x2="${xx}" y1="${y1}" y2="${y2}" class="s-acc" style="stroke-width:2"/>`;
-    s += `<text x="${xx + 4}" y="${y1 - 4}" class="t-acc" style="font-size:10px">${lab}</text>`;
+    s += `<text x="${xx + 4}" y="${y1 - 5}" text-anchor="end" class="t-acc" style="font-size:11px">${lab}</text>`;
   });
   s += `<text x="40" y="22" class="t-dim" style="font-size:12px">C 장음계 위에서 3도씩 (이웃 간격은 M3=4 또는 m3=3 반음)</text>`;
   g.innerHTML = s;

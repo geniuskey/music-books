@@ -264,7 +264,8 @@ const GL = (function () {
     msgEl.innerHTML = `<b>${s.label}</b> · ${s.sub}`;
   }
   document.getElementById("gl-snd-stop").addEventListener("click", stop);
-  return { S, play, playInst, phrase, stop, audioOf };
+  const later = (fn, ms) => { clearTimeout(timer); timer = setTimeout(fn, ms); }; // stop()이나 다음 소리가 취소한다
+  return { S, play, playInst, later, phrase, stop, audioOf };
 })();
 
 /* ------------------------------------------------ 소리 카드 그리드 */
@@ -362,8 +363,8 @@ const shuffle = (a) => a.map((x) => [Math.random(), x]).sort((p, r) => p[0] - r[
       after(ok, i) {
         if (ok) return `${EN.name(ans)}(${EN.FAMILIES[fam].name}).`;
         const other = set[i];
-        setTimeout(() => GL.playInst(other, { shift, short: true }), 2600);
         GL.playInst(ans, { shift, short: true });
+        GL.later(() => GL.playInst(other, { shift, short: true }), 2600);
         return `지금 정답(${EN.name(ans)})을, 이어서 고른 악기(${EN.name(other)})를 들려줍니다.`;
       },
     };

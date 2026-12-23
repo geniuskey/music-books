@@ -152,7 +152,7 @@
         <div class="stat"><span class="k">박의 분할</span><span class="v" id="rh-mt-o-div">—</span></div>
         <div class="stat"><span class="k">지금</span><span class="v" id="rh-mt-o-now">—</span></div>
       </div>
-      <div class="sim-note">해볼 것: 4/4에서 '강약 살리기'를 껐다 켜 보세요. 모든 음을 같은 세기로 치면 박자표가 귀에 들리지 않습니다. 3/4와 6/8을 번갈아 들으면 같은 8분 여섯 개가 '둘×셋'과 '셋×둘'로 다르게 묶이는 것이 들립니다. 6/8의 템포는 점4분음표(느끼는 박) 기준입니다. 위 그림의 점이 지휘봉 끝이며, 박마다 아래로 떨어지는 지점에 소리가 납니다. 모델: 강 0.82, 중강 0.62, 약 0.42 벨로시티. 실제 연주의 강약은 이보다 훨씬 미묘하고 선율의 모양에 따라 바뀝니다.</div>
+      <div class="sim-note">해볼 것: 4/4에서 '강약 살리기'를 껐다 켜 보세요. 모든 음을 같은 세기로 치면 박자표가 귀에 들리지 않습니다. 3/4와 6/8을 번갈아 들으면 같은 8분 여섯 개가 '둘×셋'과 '셋×둘'로 다르게 묶이는 것이 들립니다. 6/8의 템포는 점4분음표(느끼는 박) 기준입니다. 위 그림의 점이 지휘봉 끝이며, 박마다 아래로 떨어지는 지점에 소리가 납니다. 모델: 강 0.82, 중강 0.6, 약 0.42 벨로시티. 실제 연주의 강약은 이보다 훨씬 미묘하고 선율의 모양에 따라 바뀝니다.</div>
     </div>
     <div class="callout tip"><strong>실제 피아노로: 박자를 손에 넣기</strong> 왼손으로 다–솔(C3·G3) 같은 쉬운 음을 반주처럼 치면서, 오른손은 무릎을 두드려 지휘 도형을 대신합니다. 3/4는 "<b>쿵</b>–짝–짝", 6/8은 "<b>쿵</b>–짝–짝–<b>쿵</b>–짝–짝"처럼 첫 음만 무게를 실어 칩니다. 무게는 손가락 힘이 아니라 팔의 무게를 건반에 '떨어뜨리는' 느낌으로 만들고, 약박은 손목을 가볍게 들어 올리며 칩니다(<a href="touch.html">3장 터치</a> 참고).</div>
   </section>
@@ -275,7 +275,7 @@
       </div>
       <div class="sim-note">해볼 것: 좋아하는 노래를 머릿속으로 부르며 '탭 템포'를 네 번 이상 두드려 그 곡의 BPM을 재 보세요(2초 넘게 쉬면 새로 잽니다). 같은 템포에서 분할 클릭을 8분 → 셋잇단 → 16분으로 바꾸면 박은 그대로인데 촘촘함이 달라집니다. 빠르기말 버튼은 그 범위의 가운데 값으로 맞춥니다. 위 막대는 박마다 좌우 끝에 닿는 시각 메트로놈입니다(기계식 추의 물리를 흉내 낸 것은 아닙니다). 클릭은 오디오 시계로 미리 예약하므로 화면이 버벅여도 박은 흔들리지 않습니다.</div>
     </div>
-    <div class="callout note"><strong>메트로놈은 '맞추는' 도구가 아니라 '듣는' 도구</strong> 메트로놈을 켜고 연습할 때 클릭을 쫓아가면 늘 반 박 늦습니다. 클릭이 오기 <b>전에</b> 다음 박을 예상하고, 내 음이 클릭과 '겹쳐서 클릭이 사라지게' 치는 것이 목표입니다. 클릭이 또렷하게 들리면 어긋난 것입니다. 익숙해지면 클릭을 2·4박에만 두거나(재즈), 마디의 첫 박에만 두어 박을 스스로 유지하는 연습으로 넘어갑니다.</div>
+    <div class="callout note"><strong>메트로놈은 '맞추는' 도구가 아니라 '듣는' 도구</strong> 메트로놈을 켜고 연습할 때 클릭을 듣고 나서 쫓아가면 늘 조금씩 늦습니다. 클릭이 오기 <b>전에</b> 다음 박을 예상하고, 내 음이 클릭과 '겹쳐서 클릭이 사라지게' 치는 것이 목표입니다. 클릭이 또렷하게 들리면 어긋난 것입니다. 익숙해지면 클릭을 2·4박에만 두거나(재즈), 마디의 첫 박에만 두어 박을 스스로 유지하는 연습으로 넘어갑니다.</div>
   </section>
 
   <!-- =============================================================== 6 -->
@@ -772,7 +772,7 @@ function rhRestGlyph(x, y, d) {
       if (ev.kind !== "q") return;
       curBeat = ev.beat;
       grid.querySelectorAll("button").forEach((b, i) => b.classList.toggle("now", i === ev.beat));
-      MB.stat("rh-mt-o-now", `${ev.beat + 1}박 · ${accName(SIG[sig()].acc[ev.beat])}`);
+      MB.stat("rh-mt-o-now", `${ev.beat + 1}${sig() === "6/8" ? "번째 8분" : "박"} · ${accName(SIG[sig()].acc[ev.beat])}`);
     },
     onStop() { curBeat = -1; grid.querySelectorAll("button").forEach((b) => b.classList.remove("now")); MB.stat("rh-mt-o-now", "—"); cv.redraw(); },
   });
@@ -933,7 +933,8 @@ function rhRestGlyph(x, y, d) {
   grid.addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b) return;
     const i = +b.dataset.i, c = cells[i];
-    cells[i] = c === "x" ? (i === 0 ? "." : "-") : c === "-" ? "." : "x";
+    cells[i] = c === "x" ? (i === 0 || cells[i - 1] === "." ? "." : "-") : c === "-" ? "." : "x";
+    for (let j = 0, held = false; j < cells.length; j++) { if (cells[j] === "x") held = true; else if (cells[j] === "." || !held) { cells[j] = "."; held = false; } } // 앞 음이 없는 이어짐은 쉼
     sel.value = "custom"; draw();
   });
   sel.addEventListener("change", () => { if (sel.value !== "custom") { loadPattern(sel.value); draw(); } });
@@ -979,7 +980,7 @@ const rhTerm = (bpm) => { const hit = RH_TEMPI.filter(([, , a, b]) => bpm >= a &
   const bpm = MB.range("rh-mn-bpm", (v) => "♩ = " + v, () => stats());
   const beats = MB.seg("rh-mn-beats", () => restart());
   const sub = MB.seg("rh-mn-sub", () => restart());
-  MB.seg("rh-mn-terms", (v) => bpm.set(+v));
+  const term = MB.seg("rh-mn-terms", (v) => bpm.set(+v));
   const lamps = document.getElementById("rh-mn-lamps");
   function setLamps(now = -1) {
     const n = +beats();
@@ -987,6 +988,8 @@ const rhTerm = (bpm) => { const hit = RH_TEMPI.filter(([, , a, b]) => bpm >= a &
   }
   function stats() {
     const v = bpm(), spb = 60 / v;
+    const hit = RH_TEMPI.find(([, , a, b]) => v >= a && v <= b);
+    term.set(hit ? String(Math.round((hit[2] + hit[3]) / 2)) : "", false);
     MB.stat("rh-mn-o-term", rhTerm(v));
     MB.stat("rh-mn-o-beat", rhMs(spb));
     MB.stat("rh-mn-o-bar", rhMs(spb * +beats()));
@@ -1002,9 +1005,10 @@ const rhTerm = (bpm) => { const hit = RH_TEMPI.filter(([, , a, b]) => bpm >= a &
       }
       return { notes: [], clicks, cues, length: n };
     },
-    onUI(ev) { if (ev.kind === "q") setLamps(ev.beat); },
-    onStop() { setLamps(); cv.redraw(); },
+    onUI(ev) { if (ev.kind === "q") { setLamps(ev.beat); swing++; swingBeat = ev.beat; } },
+    onStop() { setLamps(); swing = -1; swingBeat = 0; cv.redraw(); },
   });
+  var swing = -1, swingBeat = 0; // 지금까지 친 박 수: 1·3박 마디에서도 진자가 이어서 흔들리게 한다
   const bd = rhBind("rh-mn-play", pl, ["▶ 시작", "■ 정지"]);
   function restart() { setLamps(); stats(); if (pl.running) { pl.stop(); pl.start(); } }
   const nudge = (f) => () => bpm.set(MB.clamp(Math.round(f(bpm())), 30, 220));
@@ -1027,7 +1031,8 @@ const rhTerm = (bpm) => { const hit = RH_TEMPI.filter(([, , a, b]) => bpm >= a &
   const cv = MB.canvas("#rh-mn-cv", (ctx, W, H) => {
     const P = MB.palette(), cx = W / 2, py = H - 16, L = H - 40;
     const b = pl.running ? pl.beat : 0;
-    const ang = pl.running ? 0.55 * Math.cos(Math.PI * b) : 0;
+    const frac = ((b - swingBeat) % +beats() + +beats()) % +beats();
+    const ang = pl.running && swing >= 0 ? 0.55 * Math.cos(Math.PI * (swing + (frac > 1.5 ? 0 : frac))) : 0;
     ctx.strokeStyle = P.grid; ctx.lineWidth = 1;
     [-0.55, 0.55].forEach((a) => { ctx.beginPath(); ctx.moveTo(cx, py); ctx.lineTo(cx + Math.sin(a) * L, py - Math.cos(a) * L); ctx.stroke(); });
     ctx.fillStyle = P.surface; ctx.beginPath(); ctx.moveTo(cx - 70, py + 10); ctx.lineTo(cx + 70, py + 10); ctx.lineTo(cx + 22, 18); ctx.lineTo(cx - 22, 18); ctx.closePath(); ctx.fill();
@@ -1088,7 +1093,7 @@ const rhTerm = (bpm) => { const hit = RH_TEMPI.filter(([, , a, b]) => bpm >= a &
     onEnd() { phase.className = "rh-phase"; phase.textContent = G && G.taps.length ? "끝! 아래 결과를 보세요. 다시 하려면 ▶ 시작" : "끝. 탭이 기록되지 않았습니다 — 따라 치기 마디에서 두드리세요"; },
     onStop() { if (G) G.phase = "done"; },
   });
-  const b = rhBind("rh-tp-play", pl, ["▶ 시작", "■ 정지"], () => { lockBpm = bpm(); G = null; draw(); });
+  const b = rhBind("rh-tp-play", pl, ["▶ 시작", "■ 정지"], () => { lockBpm = bpm(); G = null; draw(); stats(); });
   function tap() {
     if (snd()) tp.play(84, { dur: 0.12, vel: 0.5 });
     if (!pl.running || !G || G.base == null) return;

@@ -70,14 +70,14 @@ PianoBook은 [MusicBook(fundamentals)](../fundamentals/CONTRIBUTING.md)·[Guitar
 - `PN.isBlack(m)`, `PN.isWhite(m)`, `PN.WHITE_PCS`, `PN.snapWhite(m, dir)`, `PN.keyNumber(m)`(1–88), `PN.freq(m, a4)`, `PN.LOWEST/HIGHEST/MIDDLE_C`.
 - `PN.LETTERS`(C..B), `PN.KO_LETTERS`(C→다 …), `PN.SOLFEGE`, `PN.IV_LABELS`/`PN.intervalLabel(semis)` → `"R" "♭3" "5"…`.
 - 조표 수 `k`(−7..7, 올림 +, 내림 −): `PN.keyFifths(keyPc, minor, prefer)`, `PN.keyAccidentals(k)` → `{C:0, F:1, …}`, `PN.MAJOR_BY_FIFTHS[k]`, `PN.MINOR_BY_FIFTHS[k]`, `PN.SHARP_ORDER`, `PN.FLAT_ORDER`.
-- `PN.spell(m, k, "E♭")` → `{letter, acc, oct, step, name:"E♭4", short, ko:"내림 마", solfege}`. 조표 음은 그대로, 흰 건반 음은 ♮, 그 밖은 올림조 ♯·내림조 ♭(다장조는 C♯ E♭ F♯ G♯ B♭). `PN.name(m, k, ko)`.
+- `PN.spell(m, k, "E♭")` → `{letter, acc, oct, step, name:"E♭4", short, ko:"내림 마", solfege}`. 조표 음은 그대로, 흰 건반 음은 ♮, 그 밖은 올림조 ♯·내림조 ♭(다장조는 C♯ E♭ F♯ G♯ B♭). `PN.name(m, k, ko)`. 화음 구성음은 조표가 아니라 화음의 글자 자리로 적는다: `PN.spellTone("G♭7", 10)` → `"F♭"`, `PN.spellStep("A♭", 2, 11)` → `"C♭"`.
 - 보표 위치 `step = 옥타브·7 + 글자 번호`(C4 = 28, 높은음자리표 아랫줄 E4 = 30, 윗줄 F5 = 38, 낮은음자리표 아랫줄 G2 = 18, 윗줄 A3 = 26): `PN.stepToMidi(step, k)`, `PN.STEP`.
 
 ### 소리
 - `PN.piano({dest, soft, stereo, pn})` 가상 피아노(건반마다 한 음, 같은 건반을 다시 치면 앞 음을 짧게 끊고 새로 친다).
   - `p.noteOn(m, vel=0.7, when)` → voice, `p.noteOff(m, when)`, `p.play(m, {when, dur, vel})`, `p.chord([m…], {when, dur, vel, roll(초)})`.
   - 페달: `p.pedal(true | false | 0..1, when)`(0.3–0.6 = 하프 페달), `p.sostenuto(bool, when)`, `p.soft = true`(우나 코르다: 부드럽고 작게). `p.sustain`, `p.held`, `p.sounding`, `p.stop()`.
-  - `p.on(cb)` → `cb({type:"on"|"off"|"pedal"|"sostenuto", m, vel, when, value})`. `when`은 오디오 시각이므로 화면은 `PN.at(when, fn)`으로 맞춘다.
+  - `p.on(cb)` → `cb({type:"on"|"off"|"pedal"|"sostenuto"|"stop", m, vel, when, value})`. `when`은 오디오 시각이므로 화면은 `PN.at(when, fn)`으로 맞춘다.
   - 페달 판정은 noteOff를 **부르는 순간**의 페달 상태로 한다. 미리 예약하는 재생은 `PN.playEvents`의 페달 이벤트를 쓴다.
   - `PN.default()` 공용 피아노. 정지 버튼은 `p.stop()` 또는 `MB.stopAll()`.
 - 음색 모델: `PN.noteModel(m, layer, o)` → `{f0, B, tau1, partials:[{n, f, a, tau}], dur}`(그림·표용), `PN.buffer(ctx, m, layer, o)` 합성 버퍼(캐시). `layer` 0·1·2 = 여리게·보통·세게(`PN.layerOf(vel)`), `PN.velGain(vel)`. 매개변수 `pn:{B(비조화 배율), decay(배율), strike(타현 위치), bright, unison(센트), soft, layer}`는 `PN.piano({pn})`나 `MB.play(m, {inst:"grand", pn})`에 준다. `MB.play(m, {inst:"grand", dur, vel})`도 된다(`MB.render` 오프라인 렌더 포함).
@@ -87,7 +87,7 @@ PianoBook은 [MusicBook(fundamentals)](../fundamentals/CONTRIBUTING.md)·[Guitar
 
 ### 재생·스케줄
 - `PN.scheduler(events, {bpm:()=>n, length(박), loop, onEvent(ev, when, spb, loopNo), onUI(ev), onEnd, onStop, onStart})` → `{start, stop, toggle, running, setEvents, beat}`. 이벤트는 `{t(박), ...}`. 화면은 `onUI`에서 바꾼다.
-- `PN.playEvents(events, {bpm, piano, loop, length, legato, click, clickOn:()=>bool, beatsPerBar, staff, onNote(ev,i), onSchedule, onTick, onEnd, onStop, swing})` → scheduler. 이벤트 `{t, d, m | ms:[…], vel, hand, roll, legato}` 또는 페달 `{t, pedal:true|false|0.5}`. `staff`를 주면 이벤트 순서 `i`(= 배열 인덱스)로 악보를 강조한다. 건반 표시는 같은 `piano`를 쓰는 건반 위젯이 자동으로 따라간다(`PN.keyboard(sel, {piano})`).
+- `PN.playEvents(events, {bpm, piano, loop, length, legato, click, clickOn:()=>bool, beatsPerBar, staff, onNote(ev,i), onSchedule, onTick, onEnd, onStop, swing})` → scheduler. 이벤트 `{t, d, m | ms:[…], vel(값, 또는 재생 중 바뀌는 값을 돌려주는 함수), hand, roll, legato}` 또는 페달 `{t, pedal:true|false|0.5}`. `staff`를 주면 이벤트 순서 `i`(= 배열 인덱스)로 악보를 강조한다. 건반 표시는 같은 `piano`를 쓰는 건반 위젯이 자동으로 따라간다(`PN.keyboard(sel, {piano})`).
 - `PN.recorder(piano)` → `{start(), stop() → [{t(초), d, m, vel}], toBeats(bpm, grid), notes, pedals, elapsed, recording}`.
 - `PN.midiIn(cb)`(Promise, `{names, stop()}`; cb `{type:"on"|"off"|"pedal"|"cc", m, vel, value}`), `PN.connectMidi(piano, extra)`. 지원하지 않는 브라우저에서는 예외 → 안내 문구를 보여 준다.
 

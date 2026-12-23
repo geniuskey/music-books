@@ -132,7 +132,7 @@
         <div class="stat"><span class="k">코드톤 비율</span><span class="v" id="st-lb-tone">—</span></div>
         <div class="stat"><span class="k">킥과 맞물린 음</span><span class="v" id="st-lb-lock">—</span></div>
       </div>
-      <div class="sim-note">진행을 고치면 악보가 바로 다시 그려집니다 · 스윙은 8분 뒷박을 늦춥니다(33% ≈ 셋잇단). 재즈 진행에는 <b>워킹 베이스</b> + <b>재즈 스윙</b> + 스윙 33%, 모타운에는 <b>모타운</b> 스타일 + <b>모타운</b> 그루브를 맞춰 보세요.</div>
+      <div class="sim-note">진행을 고치면 악보가 바로 다시 그려집니다 · 스윙은 8분 뒷박을 8분음 길이의 몇 %만큼 늦출지입니다(33% ≈ 셋잇단). 재즈 진행에는 <b>워킹 베이스</b> + <b>재즈 스윙</b> + 스윙 33%, 모타운에는 <b>모타운</b> 스타일 + <b>모타운</b> 그루브를 맞춰 보세요.</div>
     </div>
     <div class="callout deep">
       <p><b>"코드톤 비율"은 무엇을 말해 주는가.</b> 근음·3도·5도·옥타브·7도처럼 코드 안에 있는 음의 비율입니다. 이 값이 <b>100%</b>면 안전하지만 밋밋합니다 — 모든 음이 화음에 녹아 들어 선이 느껴지지 않습니다. 워킹 베이스는 보통 <b>70–85%</b>입니다. 나머지 15–30%가 어프로치와 경과음이고, 그 음들이 "다음 코드로 끌려가는" 느낌을 만듭니다(8장). 반대로 50% 아래로 내려가면 화성이 흔들리기 시작합니다.</p>
@@ -407,6 +407,12 @@ STD.score = function (taps, targets, win) {
   const sd = n > 1 ? Math.sqrt(errs.reduce((a, b) => a + (b - bias) * (b - bias), 0) / n) : 0;
   return { hit: n, total: targets.length, rate: targets.length ? n / targets.length : 0, bias, sd };
 };
+/** 미리 예약한 드럼·안내음을 한꺼번에 끊을 수 있는 통로. open()으로 새로 열고 cut()으로 끊는다 */
+STD.lane = function () {
+  let g = null;
+  const cut = () => { if (g) { g.disconnect(); g = null; } };
+  return { cut, open() { cut(); g = MB.ctx().createGain(); g.connect(MB.out); return g; }, get node() { return g; } };
+};
 STD.ms = (sec) => Math.round(sec * 1000);
 STD.fillSelect = function (el, names, initial) {
   Object.entries(names).forEach(([k, v]) => el.add(new Option(v, k)));
@@ -433,7 +439,8 @@ STD.fillSelect = function (el, names, initial) {
   STD.fillSelect(grooveEl, BS.GROOVE_NAMES, "rock8");
   const keys = MB.check("st-lb-keys", () => refresh());
   const band = BS.band({
-    bpm: () => bpm, swing: () => swing / 100, keys: () => keys(),
+    bpm: () => bpm, swing: () => swing / 200, // 슬라이더는 8분음 길이에 대한 비율, 엔진은 한 박에 대한 비율
+    keys: () => keys(),
     progression: () => progEl.value.trim() || "C",
     style: () => styleEl.value,
     groove: () => grooveEl.value,
@@ -542,7 +549,7 @@ STD.fillSelect = function (el, names, initial) {
     gridEl.innerHTML = out.join("");
     const ns = notes();
     tab.setNotes(ns, cs.map((c, i) => ({ t: i * 4, name: c.name })));
-    if (sched) sched.setEvents(ns.map((x, i) => Object.assign({ i, kind: "bass" }, x)));
+    if (sched) sched.setNotes(ns);
     stats(ns, kicks);
   }
   function stats(ns, kicks) {
@@ -597,6 +604,7 @@ STD.fillSelect = function (el, names, initial) {
   const ROOT = 33; // A1
   let bars = 2, bpm = 84, div = 4, strength = 1, recording = false, armed = false;
   let raw = [], recStart = 0, endAt = 0, raf = 0, sched = null;
+  const lane = STD.lane();
   const bass = BS.bass({ tone: "finger" });
   const tab = BS.tab("#st-rc-tab", [], { beatsPerBar: 4 });
   const grooveEl = document.getElementById("st-rc-groove");
@@ -682,18 +690,18 @@ STD.fillSelect = function (el, names, initial) {
   }
   function record() {
     MB.ctx();
-    const spb = 60 / bpm, t0 = MB.now() + 0.25;
+    const spb = 60 / bpm, t0 = MB.now() + 0.25, dest = lane.open();
     raw = []; recStart = t0 + 4 * spb; endAt = recStart + bars * 4 * spb + 0.2;
     recording = true; armed = true;
-    for (let b = 0; b < 4; b++) MB.drum(b === 0 ? "cowbell" : "rim", t0 + b * spb, { vel: b === 0 ? 0.9 : 0.55 });
-    BS.drumEvents(grooveEl.value, bars).forEach((e) => MB.drum(e.drum, recStart + e.t * spb, { vel: e.vel * 0.7 }));
+    for (let b = 0; b < 4; b++) MB.drum(b === 0 ? "cowbell" : "rim", t0 + b * spb, { vel: b === 0 ? 0.9 : 0.55, dest });
+    BS.drumEvents(grooveEl.value, bars).forEach((e) => MB.drum(e.drum, recStart + e.t * spb, { vel: e.vel * 0.7, dest }));
     refresh();
     if (!raf) raf = requestAnimationFrame(ui);
     document.getElementById("st-rc-go").textContent = "■ 중단";
     document.getElementById("st-rc-go").classList.add("playing");
   }
   document.getElementById("st-rc-go").addEventListener("click", () => {
-    if (recording) { endAt = 0; finish(); MB.stopAll(); return; }
+    if (recording) { endAt = 0; finish(); lane.cut(); MB.stopAll(); return; }
     record();
   });
   document.getElementById("st-rc-play").addEventListener("click", function () {
@@ -724,6 +732,7 @@ STD.fillSelect = function (el, names, initial) {
   const ROOT = 33; // A1
   let b0 = 72, b1 = 108, step = 4, bars = 4, target = "beat", guide = true, gap = [0, 0];
   let running = false, cur = null, rows = [], timer = 0, raf = 0;
+  const lane = STD.lane();
   const bass = BS.bass({ tone: "finger" });
   const padEl = document.getElementById("st-tl-pad");
   const bigEl = document.getElementById("st-tl-big");
@@ -759,9 +768,9 @@ STD.fillSelect = function (el, names, initial) {
     for (let b = 0; b < bars; b++) {
       const silent = cycle > 0 && MB.mod(b, cycle) >= gap[0];
       if (silent) continue;
-      for (let i = 0; i < 4; i++) MB.drum(i === 0 ? "cowbell" : "rim", startAt + (b * 4 + i) * spb, { vel: i === 0 ? 0.75 : 0.45 });
+      for (let i = 0; i < 4; i++) MB.drum(i === 0 ? "cowbell" : "rim", startAt + (b * 4 + i) * spb, { vel: i === 0 ? 0.75 : 0.45, dest: lane.node });
     }
-    if (guide) tg.forEach((g) => bass.pluck(g.p.s, g.p.f, { when: startAt + g.t * spb, dur: spb * 0.4, vel: 0.75 }));
+    if (guide) tg.forEach((g) => bass.pluck(g.p.s, g.p.f, { when: startAt + g.t * spb, dur: spb * 0.4, vel: 0.75, dest: lane.node }));
     cur = { k, bpm, spb, startAt, end, targets: tg.map((g) => startAt + g.t * spb), taps: [] };
     MB.stat("st-tl-rung", k + 1 + "단계 · " + bpm + " BPM" + (cycle ? " · 갭 " + gap[0] + "+" + gap[1] : ""));
     bigEl.innerHTML = "♩ " + bpm + "<small>" + (k + 1) + "단계 · " + bars + "마디 · 목표 " + tg.length + "음</small>";
@@ -800,13 +809,14 @@ STD.fillSelect = function (el, names, initial) {
     lamps.forEach((l) => l.classList.remove("a", "c"));
     MB.stat("st-tl-rung", "—");
     go.set(false); bass.stop();
+    if (!done) lane.cut();
     bigEl.innerHTML = "♩ —<small>" + (done ? "끝 템포까지 올라갔습니다. 표에서 처음 실패한 단계의 바로 아래가 지금의 안정 템포입니다." : "▶ 시작을 누르면 한 마디 카운트인 뒤 시작합니다") + "</small>";
   }
   const go = MB.playButton("st-tl-go", () => {
     MB.ctx();
     rows = []; renderRows(); running = true;
-    const spb = 60 / b0, t0 = MB.now() + 0.25;
-    for (let i = 0; i < 4; i++) MB.drum(i === 0 ? "cowbell" : "rim", t0 + i * spb, { vel: i === 0 ? 0.9 : 0.55 });
+    const spb = 60 / b0, t0 = MB.now() + 0.25, dest = lane.open();
+    for (let i = 0; i < 4; i++) MB.drum(i === 0 ? "cowbell" : "rim", t0 + i * spb, { vel: i === 0 ? 0.9 : 0.55, dest });
     runRung(0, b0, t0 + 4 * spb);
     if (!raf) raf = requestAnimationFrame(ui);
   }, () => stop(false), ["▶ 시작", "■ 정지"]);
@@ -872,7 +882,7 @@ STD.fillSelect = function (el, names, initial) {
   const play = MB.playButton("st-ex-play", () => {
     const ns = BS.parseAsciiTab(txtEl.value, { step: cell / 2 });
     if (!ns.length) { play.set(false); return; }
-    sched = BS.playTab(ns, { bpm, bass, loop: false, groove: "rock8",
+    sched = BS.playTab(ns, { bpm: () => bpm, bass, loop: false, groove: "rock8",
       onEnd() { sched = null; play.set(false); }, onStop() { sched = null; } });
     sched.start();
   }, stop, ["▶ 다시 읽어 재생", "■ 정지"]);

@@ -61,7 +61,7 @@
       <li><b>살</b> — 0.1–0.85 사이의 칸. 엇박의 킥, 고스트 노트, 16분음 하이햇처럼 마디마다 있었다 없었다 하며 '살아 있는 반복'을 만드는 자리입니다.</li>
     </ul>
     <figure class="diagram rh-wide">
-      <svg viewBox="0 0 800 170" role="img" aria-label="로파이 드럼의 확률 그리드">
+      <svg viewBox="0 0 900 170" role="img" aria-label="로파이 드럼의 확률 그리드">
         <g class="t" font-size="12"><text x="20" y="45">킥</text><text x="20" y="81">스네어</text><text x="20" y="117">하이햇</text></g>
         <g transform="translate(100,26)">
           <g fill="var(--accent)">
@@ -75,9 +75,9 @@
           <path d="M0 112 H 668" class="s-axis"/>
           <g class="t-mono" font-size="11" text-anchor="middle"><text x="19" y="128">1</text><text x="187" y="128">2</text><text x="355" y="128">3</text><text x="523" y="128">4</text></g>
         </g>
-        <text x="780" y="45" text-anchor="end" class="t-dim">뼈대 1 + 살</text><text x="780" y="81" text-anchor="end" class="t-dim">2·4박 = 1</text><text x="780" y="117" text-anchor="end" class="t-dim">8분 0.8–0.95</text>
+        <text x="786" y="45" class="t-dim">뼈대 1 + 살</text><text x="786" y="81" class="t-dim">2·4박 = 1</text><text x="786" y="117" class="t-dim">8분 0.8–0.95</text>
       </svg>
-      <figcaption><b>그림 3-1.</b> 로파이 붐뱁 그리드(<code>GN.DRUMS.lofi</code>)의 킥·스네어·하이햇. 진할수록 칠 확률이 크고, 숫자가 없는 칸은 확률 1입니다. 맨 아래 숫자는 박.</figcaption>
+      <figcaption><b>그림 3-1.</b> 로파이 붐뱁 그리드(<code>GN.DRUMS.lofi</code>)의 킥·스네어·하이햇. 진할수록 칠 확률이 크고, 숫자가 없는 킥·스네어 칸은 확률 1, 하이햇 8분음표 칸은 0.8–0.95, 빈 칸은 0입니다. 맨 아래 숫자는 박.</figcaption>
     </figure>
     <p>배경음악의 '에너지'를 바꾸는 가장 쉬운 방법은 살의 확률을 한꺼번에 키우거나 줄이는 것입니다. 엔진은 뼈대는 그대로 두고 나머지 칸만 에너지 \(E\)에 비례해 바꿉니다. 그리고 특정 악기는 에너지가 일정 값(\(E_{\min}\)) 아래면 아예 쉬게 합니다(예: 로파이의 셰이커는 0.72부터).</p>
     <div class="formula">

@@ -109,7 +109,7 @@
       <figcaption><b>그림 6-2.</b> 오른손 다장조 운지 1 2 3 · 1 2 3 4 · 5. 위: 첫 손 위치(C D E에 1 2 3), 아래: 엄지가 3번 밑으로 넘어가 F에 놓인 둘째 손 위치(F G A B C에 1 2 3 4 5). 넘기는 순간 손은 엄지를 축으로 오른쪽으로 세 칸 옮겨 간다. 넘기기는 반음(E–F, B–C) 자리에서 일어나 엄지가 이동하는 거리가 짧다.</figcaption>
     </figure>
     <p>왜 하필 3번이나 4번 뒤에서 넘길까요? 엄지는 다른 손가락과 달리 손바닥 쪽으로 접혀 들어갈 수 있는 유일한 손가락이고, 3·4번은 길어서 엄지가 그 밑을 지나갈 공간이 생깁니다. 반대로 5번 손가락은 짧고 약해서 엄지 위로 넘어가거나 엄지가 그 밑을 지나기가 어렵습니다. 그래서 일곱 음을 <b>3 + 4</b>로 나눠 1 2 3 / 1 2 3 4로 치는 것이 가장 자연스러운 분할입니다. 2번 뒤에서 넘기면(1 2 / 1 2 …) 넘기기 횟수가 늘어 레가토가 끊기고 손목이 흔들립니다. 두 옥타브 이상 이어 갈 때는 마지막 5번 대신 엄지로 다음 옥타브를 이어 받습니다.</p>
-    <div class="formula">$$7 = 3 + 4,\qquad \text{넘기기 횟수} = 2\ \text{회/옥타브},\qquad \Delta x_{\text{hand}} = (f_{\text{prev}} - 1)\ \text{건반}$$
+    <div class="formula">$$7 = 3 + 4,\qquad \text{넘기기 횟수} = 2\ \text{회/옥타브},\qquad \Delta x_{\text{hand}} = f_{\text{prev}}\ \text{건반}$$
       <div class="where">\(f_{\text{prev}}\): 엄지가 밑으로 들어가기 직전 손가락 번호. 3번 뒤에 넘기면 손이 흰 건반 3칸, 4번 뒤에 넘기면 4칸 옮겨 간다. 손이 움직이는 시간 동안에도 음은 끊기지 않아야 하므로, 엄지는 넘기기 <b>전에 미리</b> 다음 건반 근처로 가 있어야 한다.</div>
     </div>
 
@@ -168,7 +168,7 @@
         <div class="stat"><span class="k">4번 손가락</span><span class="v" id="sc-pl-o-four">—</span></div>
         <div class="stat"><span class="k">엄지(흰 건반)</span><span class="v" id="sc-pl-o-thumb">—</span></div>
       </div>
-      <div class="sim-note">해볼 것: 열두 조를 차례로 골라 4번 손가락 자리(굵게)를 확인하고, 양손을 골라 두 손의 엄지가 언제 함께 떨어지는지 보세요. 다장조는 엄지가 C와 F에서 동시에 오지 않지만, 내림라장조 같은 검은 건반 조는 두 엄지가 같은 음(C·F)에 함께 오는 경우가 많아 오히려 양손을 맞추기 쉽습니다. 악보의 숫자가 손가락 번호이고(오른손은 위, 왼손은 아래), 건반에는 지금 치는 손가락이 표시됩니다. 운지는 널리 쓰이는 표준 운지이며 교재·지도자에 따라 몇 조(특히 F♯·D♭의 왼손, 화성 단음계)는 다르게 가르치기도 합니다.</div>
+      <div class="sim-note">해볼 것: 열두 조를 차례로 골라 4번 손가락 자리(굵게)를 확인하고, 양손을 골라 두 손의 엄지가 언제 함께 떨어지는지 보세요. 다장조는 오른손 엄지가 C·F, 왼손 엄지가 C·G라서 서로 어긋나는 곳이 있지만, 내림라장조 같은 검은 건반 조는 두 엄지가 같은 음(C·F)에 함께 오는 경우가 많아 오히려 양손을 맞추기 쉽습니다. 악보의 숫자가 손가락 번호이고(오른손은 위, 왼손은 아래), 건반에는 지금 치는 손가락이 표시됩니다. 운지는 널리 쓰이는 표준 운지이며 교재·지도자에 따라 몇 조(특히 F♯·D♭의 왼손, 화성 단음계)는 다르게 가르치기도 합니다.</div>
     </div>
     <div class="callout deep"><strong>심화: 왜 이 운지인가 — 동적 계획법과 비교</strong> 운지는 '손가락 배정의 비용을 최소로 하는 경로 찾기'로 볼 수 있습니다. 엔진의 <code>PN.autoFinger</code>는 음과 음 사이마다 비용(손가락 간격에 비해 너무 넓거나 좁은 음정, 넘기기, 엄지·새끼의 검은 건반, 다른 음에 같은 손가락)을 매기고, 동적 계획법(비터비 알고리즘)으로 전체 비용이 가장 작은 손가락 배열을 고릅니다. 아래 표는 한 옥타브 상행에서 표준 운지와 자동 운지를 비교한 것입니다(다른 손가락은 빨강). 대부분 일치하지만, 자동 운지는 '이 스케일을 다음 옥타브로 이어 간다'거나 '양손을 맞춘다'는 맥락을 모르기 때문에 끝부분에서 달라지기도 합니다. 사람의 운지는 국소 비용에 더해 반복 가능성과 양손 대칭까지 고려한 결과입니다.</div>
     <div class="table-wrap"><table class="sc-auto">
@@ -249,7 +249,7 @@
         <div class="stat"><span class="k">이끎음</span><span class="v" id="sc-mn-o-lt">—</span></div>
         <div class="stat"><span class="k">비교 장조</span><span class="v" id="sc-mn-o-cmp">—</span></div>
       </div>
-      <div class="sim-note">해볼 것: 같은 으뜸음에서 자연 → 화성 → 가락을 차례로 듣고, 'V → i 마침'으로 이끎음이 있는 마침(화성·가락)과 없는 마침(자연: v → i)을 비교하세요. 가락 단음계는 올라갈 때 6·7도를 올리고 내려올 때 자연 단음계로 돌아옵니다(같은 마디 안에서 되돌리면 악보에 제자리표 ♮가 붙고, 새 마디에서는 조표대로 읽습니다). 건반의 청록 점은 자연 단음계에서 반음 올린 음, 회색 테두리는 비교 장조의 음 중 이 단음계에 없는 음입니다. 운지: 자연·화성은 화성 단음계 표준 운지, 가락은 자동 운지(PN.autoFinger)로 계산했습니다.</div>
+      <div class="sim-note">해볼 것: 같은 으뜸음에서 자연 → 화성 → 가락을 차례로 듣고, 'V → i 마침'으로 이끎음이 있는 마침(화성·가락)과 없는 마침(자연: v → i)을 비교하세요. 가락 단음계는 올라갈 때 6·7도를 올리고 내려올 때 자연 단음계로 돌아옵니다(같은 마디 안에서 되돌리면 악보에 제자리표 ♮가 붙고, 새 마디에서는 조표대로 읽습니다). 건반의 주황 점은 자연 단음계에서 반음 올린 음, 회색 테두리는 비교 장조의 음 중 이 단음계에 없는 음입니다. 운지: 자연·화성은 화성 단음계 표준 운지, 가락은 자동 운지(PN.autoFinger)로 계산했습니다.</div>
     </div>
   </section>
 
@@ -293,7 +293,7 @@
     <h2>연습 설계: 템포 사다리</h2>
     <p>스케일 연습의 목표는 '빠르게'가 아니라 <b>고르게</b>입니다. 모든 음의 시간 간격과 세기가 같고, 넘기기 순간에도 소리가 끊기거나 튀지 않는 것. 이를 위해 가장 확실한 방법은 <span class="term">템포 사다리</span><span class="en">(Tempo ladder)</span>입니다. 실수 없이 칠 수 있는 템포에서 시작해 한 번(또는 세 번 연속) 성공할 때마다 메트로놈을 조금씩 올리고, 무너지면 두 칸 내려옵니다. 이렇게 하면 '틀린 동작'을 반복할 일이 줄고 진전이 숫자로 남습니다.</p>
     <div class="formula">$$r = \text{BPM}\cdot\frac{n}{60}\ \ [\text{음/초}],\qquad N_{\text{rungs}} = \left\lceil\frac{\text{BPM}_{\text{goal}} - \text{BPM}_{0}}{\Delta}\right\rceil + 1$$
-      <div class="where">\(n\): 한 박에 치는 음 수(8분 2, 16분 4), \(\Delta\): 한 칸에 올리는 BPM. 16분음표 ♩ = 120이면 초당 8음이다. 60에서 120까지 4씩 올리면 16칸, 한 칸에 두 옥타브 왕복(약 16 s)을 두 번씩이면 9분 남짓 걸린다. 한 번에 크게 올리는 것보다 작은 칸을 여러 번 오르는 것이 손의 긴장을 덜 부른다.</div>
+      <div class="where">\(n\): 한 박에 치는 음 수(8분 2, 16분 4), \(\Delta\): 한 칸에 올리는 BPM. 16분음표 ♩ = 120이면 초당 8음이다. 60에서 120까지 4씩 올리면 16칸, 8분음표로 두 옥타브 왕복(네 마디)과 한 마디 쉼을 한 칸에 두 번씩 하면 7분 30초쯤 걸린다. 한 번에 크게 올리는 것보다 작은 칸을 여러 번 오르는 것이 손의 긴장을 덜 부른다.</div>
     </div>
     <p>스케일 연습에 흔히 쓰는 변형은 세 가지입니다. ① <b>두 옥타브 평행</b>(양손이 한 옥타브 간격으로 같은 방향): 두 손의 넘기기가 서로 다른 순간에 일어나서 협응 훈련이 됩니다. ② <b>반진행</b><span class="en">(Contrary motion)</span>(같은 음에서 출발해 서로 반대 방향): 다장조에서는 두 손의 운지가 거울처럼 같아 처음 양손을 맞출 때 좋습니다. ③ <b>리듬 변형</b>: 같은 스케일을 점8분+16분, 16분+점8분으로 치면 고르지 않던 자리가 드러납니다(<a href="rhythm.html#dots">5장 점음표</a>).</p>
 
@@ -321,7 +321,7 @@
         <div class="stat"><span class="k">초당 음 수</span><span class="v" id="sc-pr-o-rate">—</span></div>
         <div class="stat"><span class="k">전체 예상 시간</span><span class="v" id="sc-pr-o-time">—</span></div>
       </div>
-      <div class="sim-note">해볼 것: 가상 피아노가 각 칸의 템포로 스케일을 친 뒤 한 마디 쉬고(클릭은 계속, 다음 칸의 예비 박) 다음 칸으로 올라갑니다. 실제 피아노 앞에서 같이 치며, 실수한 칸에서 정지하고 그 템포를 시작 템포로 다시 설정하세요. 위 그래프의 막대 높이가 칸별 BPM, 채운 막대가 지난 칸입니다. 반진행은 두 손이 같은 으뜸음(가온 다 근처)에서 출발하므로 두 엄지가 한 건반을 함께 누릅니다.</div>
+      <div class="sim-note">해볼 것: 가상 피아노가 각 칸의 템포로 스케일을 친 뒤 한 마디 쉬고(클릭은 계속, 다음 칸의 예비 박) 다음 칸으로 올라갑니다. 실제 피아노 앞에서 같이 치며, 실수한 칸에서 정지하고 그 템포를 시작 템포로 다시 설정하세요. 위 그래프의 막대 높이가 칸별 BPM, 채운 막대가 지난 칸입니다. 반진행은 두 손이 같은 으뜸음(가온 다 근처)에서 출발하므로 첫 음은 두 손이 한 건반을 함께 누릅니다(다장조라면 두 엄지).</div>
     </div>
     <div class="callout tip"><strong>하루 10분 스케일 루틴</strong> ① <b>2분</b> — 오늘의 조(5도권 순서)를 한 손씩 4분음표로, 운지를 소리 내어 말하며. ② <b>3분</b> — 양손 평행 두 옥타브 템포 사다리(8분음표, +4씩). ③ <b>2분</b> — 반진행 한 옥타브. ④ <b>2분</b> — 리듬 변형(점8분+16분)과 셈여림 변형(올라갈 때 크레셴도, 내려올 때 디미누엔도). ⑤ <b>1분</b> — 같은 조의 으뜸화음과 나란한 단조 화성 단음계 한 번. 그날 도달한 템포를 적어 두면 일주일 뒤 진전이 보입니다. 손목이나 팔이 뻐근하면 템포를 낮추고 쉬세요. 통증은 연습 신호가 아니라 멈춤 신호입니다(<a href="technique.html">12장 테크닉</a>).</div>
   </section>
@@ -331,7 +331,7 @@
     <ol>
       <li>장음계는 온·온·반·온·온·온·반(반음 2 2 1 2 2 2 1, 합 12)이다. 반음은 3–4도와 7–8도에 있고, 7도는 으뜸음으로 끌리는 이끎음이다.</li>
       <li>장음계는 온–온–반 테트라코드 두 개를 온음으로 이은 것이다. 윗 테트라코드로 새 음계를 만들면 5도 위 조가 되고 올림표가 하나 늘어난다.</li>
-      <li>엄지 넘기기·손가락 넘기기는 3·4번 뒤에서 일어난다(7 = 3 + 4). 넘기기는 반음 자리에서 하며, 엄지는 미리 다음 자리로 움직인다.</li>
+      <li>엄지 넘기기·손가락 넘기기는 3·4번 뒤에서 일어난다(7 = 3 + 4). 오른손 다장조에서는 넘기기가 반음 자리(E–F, B–C)에서 일어나며, 엄지는 미리 다음 자리로 움직인다.</li>
       <li>C G D A E장조는 오른손 123 1234 5, 왼손 54321 321. 검은 건반 조는 엄지를 흰 건반에 두는 원칙으로 운지가 정해지고, 4번 손가락 자리를 외우면 쉽다.</li>
       <li>5도권: 으뜸음 pc = 7k mod 12. 올림표 순서 파도솔레라미시, 내림표 순서 시미라레솔도파. 나란한조는 조표가 같고 단조 으뜸음이 단3도 아래다.</li>
       <li>자연 단음계(온반온온반온온), 화성 단음계(7도를 올려 이끎음, 6–7도 증2도), 가락 단음계(올라갈 때 6·7도 올림, 내려올 때 자연).</li>
@@ -404,7 +404,7 @@ function scBind(id, start, labels) {
 function scOnce(id, start) {
   let s = null;
   const halt = () => { if (s && s.running) s.stop(); s = null; scSolo.drop(halt); };
-  document.getElementById(id).addEventListener("click", () => { MB.ctx(); scSolo.take(halt); s = start(() => { s = null; scSolo.drop(halt); }); if (s && !s.running) s.start(); });
+  document.getElementById(id).addEventListener("click", () => { MB.ctx(); halt(); scSolo.take(halt); s = start(() => { s = null; scSolo.drop(halt); }); if (s && !s.running) s.start(); });
   return halt;
 }
 /** 같은 박에 있는 음을 모두 강조 */
@@ -591,7 +591,7 @@ function scChromFinger(m, hand) {
         const i = ev.k, n = seq[i];
         if (i > 0 && isCross(seq[i - 1], n, h)) { crossings++; cross = { from: thumbX, i, t: performance.now(), label: n.finger === 1 ? "엄지 밑으로 넘기기" : n.finger + "번 넘기기(엄지 위로)" }; }
         cur = i; target = thumbFor(n, h);
-        MB.stat("sc-th-o-f", `${n.finger}번 · ${MB.noteName(n.m, PN.keyFifths(key().pc) < 0)}`);
+        MB.stat("sc-th-o-f", `${n.finger}번 · ${scSpell(key().n, n.m, n.deg)}`);
         MB.stat("sc-th-o-x", crossings + "회");
       },
       onEnd: () => { cur = -1; done(); }, onStop: () => { cur = -1; },
@@ -812,7 +812,7 @@ function scChromFinger(m, hand) {
     MB.stat("sc-mn-o-names", up.slice(0, 7).map((x) => x.spell).join(" "));
     const lt = up[6].m === up[7].m - 1;
     MB.stat("sc-mn-o-lt", lt ? `있음 (${up[6].spell}→${up[7].spell})` + (steps.includes(3) ? " · 증2도 있음" : "") : "없음 (7도가 온음 아래)");
-    const diff = cmp() === "rel" ? "조표 같음, 으뜸음 단3도 위" : `조표 차이 ${Math.abs(par.k - K.k)}개(같은 으뜸음)`;
+    const diff = cmp() === "rel" ? "조표 같음, 으뜸음 단3도 위" : `조표 차이 ${par.k === K.k + 3 ? "3개(같은 으뜸음)" : `3개(같은 으뜸음, 장조는 딴이름 ${par.n}로 표기)`}`;
     MB.stat("sc-mn-o-cmp", `${C.n} · ${scKo(C.n, false)} — ${diff}`);
   }
   let hA = () => {}, hB = () => {}, hC = () => {};
@@ -882,7 +882,7 @@ function scChromFinger(m, hand) {
   const click = MB.check("sc-pr-click");
   const p = PN.piano();
   const kb = PN.keyboard("#sc-pr-kb", { from: 36, to: 84, piano: p, labels: "c" });
-  let rungs = [], pos = -1, sched = null, running = false, timer = 0;
+  let lastV = 0, rungs = [], pos = -1, sched = null, running = false, timer = 0;
   function events() {
     const K = key(), rs = scRhStart(K.pc), n = +npb(), f = form();
     let R, L;
@@ -909,7 +909,7 @@ function scChromFinger(m, hand) {
   }
   function show() {
     const v = pos >= 0 ? rungs[pos] : b0();
-    MB.stat("sc-pr-o-bpm", running ? v + " BPM" : "—");
+    MB.stat("sc-pr-o-bpm", running ? v + " BPM" : lastV ? `정지 (${lastV} BPM)` : "—");
     MB.stat("sc-pr-o-rung", running ? `${pos + 1} / ${rungs.length}` : `0 / ${rungs.length}`);
     MB.stat("sc-pr-o-rate", scF((v * +npb()) / 60, 1) + " 음/s");
   }
@@ -922,7 +922,7 @@ function scChromFinger(m, hand) {
     sched.start();
   }
   let pb;
-  function halt() { running = false; clearTimeout(timer); if (sched && sched.running) sched.stop(); sched = null; pos = -1; if (pb) pb.set(false); scSolo.drop(halt); show(); cv.redraw(); }
+  function halt() { lastV = running && pos >= 0 && pos < rungs.length ? rungs[pos] : 0; running = false; clearTimeout(timer); if (sched && sched.running) sched.stop(); sched = null; pos = -1; if (pb) pb.set(false); scSolo.drop(halt); show(); cv.redraw(); }
   pb = MB.playButton("sc-pr-play", () => { scSolo.take(halt); running = true; pos = -1; next(); }, halt, ["▶ 사다리 시작", "■ 정지"]);
   const cv = MB.canvas("#sc-pr-cv", (ctx, W, H) => {
     const P = MB.palette(), n = rungs.length || 1, left = 34, bw = (W - left - 6) / n, top = 10, bot = H - 20;

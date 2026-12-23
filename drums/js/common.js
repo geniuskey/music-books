@@ -250,12 +250,29 @@
 
   /* ------------------------------------------------------------ controls */
   /**
+   * <label class="ctrl"><span>이름 <output></output></span><input></label> 구조에서 label은 첫 labelable 요소인
+   * <output>에 붙어 입력 요소가 이름 없이 남는다. label을 안의 입력 요소에 명시적으로 잇는다(스크린 리더 이름·이름 클릭).
+   */
+  let _labelSeq = 0;
+  MB.linkLabels = function (root = document) {
+    const labels = root.matches?.("label") ? [root] : root.querySelectorAll("label");
+    labels.forEach((label) => {
+      if (label.htmlFor || !label.querySelector("output")) return;
+      const input = label.querySelector("input, select, textarea");
+      if (!input) return;
+      if (!input.id) input.id = "mb-ctrl-" + ++_labelSeq;
+      label.htmlFor = input.id;
+    });
+  };
+  /**
    * range 입력 바인딩. output은 id+"-out" 요소.
    *   const get = MB.range('ev', v => v+' EV', v => redraw());  get() → 현재 값(Number)
    */
   MB.range = function (id, fmt, onInput) {
     const el = typeof id === "string" ? document.getElementById(id) : id;
     const out = document.getElementById(el.id + "-out") || document.querySelector(`output[for="${el.id}"]`);
+    const label = el.closest("label");
+    if (label) MB.linkLabels(label); // 스크립트가 나중에 만든 슬라이더도 잇는다
     const update = (fire) => {
       const v = Number(el.value);
       const pct = ((v - Number(el.min || 0)) / (Number(el.max || 100) - Number(el.min || 0))) * 100;
@@ -1501,6 +1518,9 @@
       <li><a href="${root}../fundamentals/"><span class="num">♪</span><span>MusicBook · 음악 기초</span></a></li>
       <li><a href="${root}../guitar/"><span class="num">♪</span><span>GuitarBook · 기타</span></a></li>
       <li><a href="${root}../piano/"><span class="num">♪</span><span>PianoBook · 피아노</span></a></li>
+      <li><a href="${root}../bass/"><span class="num">♪</span><span>BassBook · 베이스</span></a></li>
+      <li><a href="${root}../ensemble/"><span class="num">♪</span><span>EnsembleBook · 합주</span></a></li>
+      <li><a href="${root}../generative/"><span class="num">♪</span><span>GenBook · 생성 음악</span></a></li>
       <li><a href="https://books.euiyun.com/"><span class="num">↗</span><span>전체 책 보기</span></a></li>
     </ul>`;
     const backdrop = document.createElement("div");
@@ -1576,7 +1596,7 @@
     const foot = document.createElement("footer");
     foot.className = "sb-foot";
     foot.innerHTML = `DrumBook — 듣고 두드리며 배우는 드럼 교과서 · 모든 소리는 브라우저(Web Audio)에서 실시간으로 합성됩니다.
-      <br>함께 읽기: <a href="${root}../fundamentals/">MusicBook · 음악 기초</a> · <a href="${root}../guitar/">GuitarBook · 기타</a> · <a href="${root}../piano/">PianoBook · 피아노</a> · <a href="${root}../">음악 서가</a> · <a href="https://books.euiyun.com/">books.euiyun.com</a>
+      <br>함께 읽기: <a href="${root}../fundamentals/">MusicBook · 음악 기초</a> · <a href="${root}../guitar/">GuitarBook · 기타</a> · <a href="${root}../piano/">PianoBook · 피아노</a> · <a href="${root}../bass/">BassBook · 베이스</a> · <a href="${root}../ensemble/">EnsembleBook · 합주</a> · <a href="${root}../generative/">GenBook · 생성 음악</a> · <a href="${root}../">음악 서가</a> · <a href="https://books.euiyun.com/">books.euiyun.com</a>
       <br>© 2026 <a href="https://euiyun.com">Euiyun Lab</a> ·
       콘텐츠 <a href="https://creativecommons.org/licenses/by/4.0/deed.ko" rel="license">CC BY 4.0</a> ·
       코드 <a href="https://github.com/geniuskey/music-books/blob/main/LICENSE-MIT">MIT</a> ·
@@ -1589,6 +1609,7 @@
     foot.append(" · ", feedbackLink);
     body.appendChild(foot);
 
+    MB.linkLabels();
     document.querySelectorAll(".quiz-q").forEach((q) => {
       const opts = [...q.querySelectorAll("button.opt")];
       opts.forEach((b) => b.addEventListener("click", () => {

@@ -112,7 +112,7 @@
     <p>12번 프렛에서 12.5 cent는 648 mm 스케일 기준으로 프렛이 너트 쪽으로 약 2.4 mm 잘못 박힌 것에 해당합니다. 혼자 연주하면 금방 알아채기 어렵지만, 개방현과 12프렛 음을 같이 울리거나 다른 악기와 합주하면 높은 프렛으로 갈수록 음이 처지는 것이 들립니다. 340 Hz 근처에서 12 cent 차이는 초당 2–3번의 맥놀이를, 660 Hz에서는 초당 4–5번의 맥놀이를 만듭니다(2장). 아래 그림은 이 오차가 프렛을 따라 일직선으로 쌓이는 모습입니다.</p>
     <figure class="diagram">
       <svg viewBox="0 0 800 250" role="img" aria-label="18의 법칙 누적 오차"><g id="fb-fig-r18"></g></svg>
-      <figcaption><b>그림 3-2.</b> 18의 법칙으로 프렛을 박았을 때의 음높이 오차(cent, 왼쪽 축)와 위치 오차(mm, 막대, L = 648 mm). 음높이 오차는 프렛 번호에 정비례해 커지지만, 위치 오차는 칸이 좁아지므로 20번 프렛 근처에서 최대(약 2.5 mm)를 찍고 줄어든다.</figcaption>
+      <figcaption><b>그림 3-2.</b> 18의 법칙으로 프렛을 박았을 때의 음높이 오차(cent, 왼쪽 축)와 위치 오차(mm, 막대, L = 648 mm). 음높이 오차는 프렛 번호에 정비례해 커지지만, 위치 오차는 칸이 좁아지므로 17번 프렛 근처에서 최대(약 2.5 mm)를 찍고 줄어든다.</figcaption>
     </figure>
     <p>몇 가지 이정표를 기억해 두면 편합니다. 12번 프렛은 \(L/2\), 24번 프렛은 \(3L/4\)로 정확합니다. 7번 프렛은 \(0.3326L\)로 \(L/3\)에 아주 가깝고, 5번 프렛은 \(0.2508L\)로 \(L/4\)에 가깝습니다. \(L/3\)과 \(L/4\)는 3번·4번 배음의 마디 자리이므로, 7·5번 프렛 바로 위에서 줄을 살짝 건드리면 하모닉스가 납니다(2장). 마디 자리와 프렛이 0.5 mm쯤 어긋나는 것은 평균율의 완전5도(700 cent)가 순정 3:2(702 cent)보다 2 cent 좁기 때문입니다.</p>
     <div class="table-wrap"><table>
@@ -194,7 +194,7 @@
             <label class="check"><input type="checkbox" id="fb-nm-flat"> ♭으로 표기</label>
           </div>
           <div class="ctrl"><span>한 줄 자연음 오르내리기</span>
-            <select id="fb-nm-str"><option value="0">6번 줄 (E)</option><option value="1">5번 줄 (A)</option><option value="2">4번 줄 (D)</option><option value="3">3번 줄 (G)</option><option value="4">2번 줄 (B)</option><option value="5">1번 줄 (E)</option></select>
+            <select id="fb-nm-str" aria-label="자연음을 칠 줄"><option value="0">6번 줄 (E)</option><option value="1">5번 줄 (A)</option><option value="2">4번 줄 (D)</option><option value="3">3번 줄 (G)</option><option value="4">2번 줄 (B)</option><option value="5">1번 줄 (E)</option></select>
             <div class="btn-row"><button class="btn primary" id="fb-nm-walk">▶ 오르내리기</button><button class="btn" id="fb-nm-stop">■ 정지</button></div>
           </div>
         </div>
@@ -289,7 +289,7 @@
         <div class="stat"><span class="k">음역</span><span class="v" id="fb-oc-o-r">—</span></div>
         <div class="stat"><span class="k">고른 옥타브 쌍</span><span class="v" id="fb-oc-o-p" style="font-size:14px">점을 클릭하세요</span></div>
       </div>
-      <div class="sim-note">점(옥타브 번호 포함 음 이름)을 클릭하면 그 음과 옥타브 짝이 차례로, 그다음 함께 울립니다. 청록 선이 옥타브 모양입니다. 두 줄 건너 모양에서 4→2번, 3→1번 줄 선만 한 칸 더 기울어진 것(+3프렛)을 찾아보세요. 같은 이름의 음이 0–15프렛에서 6–9자리, 옥타브로는 E2–G5 범위 안에서 3–4개 층으로 나타납니다. 모델: 카플러스–스트롱 현 모델.</div>
+      <div class="sim-note">점(옥타브 번호 포함 음 이름)을 클릭하면 그 음과 옥타브 짝이 차례로, 그다음 함께 울립니다. 청록 선이 옥타브 모양입니다. 두 줄 건너 모양에서 4→2번, 3→1번 줄 선만 한 칸 더 기울어진 것(+3프렛)을 찾아보세요. 같은 이름의 음이 0–15프렛에서 7–9자리, 옥타브로는 E2–G5 범위 안에서 3–4개 층으로 나타납니다. 모델: 카플러스–스트롱 현 모델.</div>
     </div>
     <div class="callout tip"><strong>연습법 · 옥타브로 지판 넓히기</strong>
       <p>6번 줄 자연음을 이미 안다면, 각 음에 대해 "두 줄 위·두 프렛 오른쪽"을 짚어 4번 줄의 같은 음을 찾으세요(검지로 6번 줄, 약지나 새끼로 4번 줄). 두 음을 동시에 칠 때는 사이의 5번 줄을 검지 끝으로 살짝 덮어 뮤트합니다 — 록과 재즈에서 쓰는 '옥타브 주법'이 바로 이 모양입니다. 같은 방법으로 5번 줄 → 3번 줄, 그리고 B줄 보정을 의식하며 4번 → 2번, 3번 → 1번 줄로 넓혀 가세요. 메트로놈 60에서 한 박에 한 쌍, 실수 없이 12개 음을 돌면 템포를 10씩 올립니다.</p>
@@ -508,7 +508,7 @@ const FB = (function () {
     if (n > 0) { const h = by - Ymm(d - d18); P.push(`<rect x="${X(n) - 8}" y="${by - h}" width="16" height="${h}" class="f-acc2-soft"/>`); }
     if (n % 3 === 0) P.push(svgEl("text", { x: X(n), y: by + 16, class: "t-mono", "text-anchor": "middle" }, n));
     if (n === 12 || n === 24) P.push(svgEl("text", { x: X(n) + (n === 24 ? -4 : 8), y: Yc(c) - 10, class: "t-acc", "text-anchor": n === 24 ? "end" : "start" }, `${fmt(c, 1)} cent`));
-    if (n === 20) P.push(svgEl("text", { x: X(n), y: by - (by - Ymm(d - d18)) - 6, class: "t-mono", "text-anchor": "middle" }, `${fmt(d - d18, 2)} mm`));
+    if (n === 17) P.push(svgEl("text", { x: X(n), y: by - (by - Ymm(d - d18)) - 6, class: "t-mono", "text-anchor": "middle" }, `${fmt(d - d18, 2)} mm`));
   }
   P.push(`<polyline points="${pts.join(" ")}" class="s-acc" stroke-width="2.5"/>`);
   P.push(`<line x1="${bx}" y1="${by}" x2="${bx + bw}" y2="${by}" class="s-axis"/>`);
@@ -874,7 +874,7 @@ const FB = (function () {
   function update(play, how) {
     const semis = +sel.value, s2 = root.s + k, m0 = GT.midiAt(root.s, root.f);
     const msg = $("fb-iv-msg");
-    if (s2 > 5) { top = null; fb.set([{ s: root.s, f: root.f, cls: "root", label: "R" }]); msg.className = "sim-msg bad"; msg.textContent = `${6 - root.s}번 줄 위에는 ${k}줄 위 줄이 없습니다. 근음을 더 낮은 줄로 옮기세요.`; return; }
+    if (s2 > 5) { top = null; fb.set([{ s: root.s, f: root.f, cls: "root", label: "R" }]); msg.className = "sim-msg bad"; msg.textContent = `${6 - root.s}번 줄 위에는 ${k}줄 위 줄이 없습니다. 근음을 더 낮은 줄로 옮기세요.`; MB.stat("fb-iv-o-iv", `${MB.INTERVALS[semis].short}<small>${semis}반음</small>`); MB.stat("fb-iv-o-n", MB.noteName(m0)); MB.stat("fb-iv-o-df", "—"); return; }
     const diff = GT.STANDARD[s2] - GT.STANDARD[root.s], f2 = root.f + semis - diff;
     MB.stat("fb-iv-o-iv", `${MB.INTERVALS[semis].short}<small>${semis}반음</small>`);
     if (f2 < 0 || f2 > MAXF) { top = null; fb.set([{ s: root.s, f: root.f, cls: "root", label: "R" }]); msg.className = "sim-msg bad"; msg.textContent = `윗음이 ${f2 < 0 ? "너트 아래(" + f2 + "프렛)" : f2 + "프렛"}라 이 자리에서는 낼 수 없습니다. 근음을 ${f2 < 0 ? "오른쪽" : "왼쪽"}으로 옮겨 보세요.`; MB.stat("fb-iv-o-df", `${f2 - root.f >= 0 ? "+" : "−"}${Math.abs(f2 - root.f)}`); MB.stat("fb-iv-o-n", MB.noteName(m0)); return; }
@@ -989,7 +989,8 @@ const FB = (function () {
   }
   function addWeak(pc) { st.weak[pc] = (st.weak[pc] || 0) + 1; }
   function onClick(s, f, midi) {
-    if (!st.running || st.locked || mode() === "name") return true;
+    if (st.running && !st.locked && mode() === "name") { g.pluck(s, f); return false; } // 반짝임에 음 이름이 나오므로 소리만 낸다
+    if (!st.running || st.locked) return true;
     const k = s + "," + f;
     if (st.found.has(k)) return true;
     if (st.need.has(k)) {

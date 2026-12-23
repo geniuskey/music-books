@@ -239,7 +239,7 @@
         <div class="stat"><span class="k">스펙트럼 무게중심</span><span class="v" id="tc-vl-o-c">—</span></div>
         <div class="stat"><span class="k">MIDI 벨로시티</span><span class="v" id="tc-vl-o-m">—</span></div>
       </div>
-      <div class="sim-note">해볼 것: 벨로시티를 0.3 → 0.9로 올리며 높은 배음 막대가 길어지고 무게중심(밝기)이 올라가는 것을 보세요. '음색만 비교'는 여린 레이어와 센 레이어를 <b>같은 음량</b>으로 차례로 칩니다. 크기가 같아도 둘째 음이 더 밝고 단단하게 들리면 그것이 해머 펠트의 비선형성입니다. 세로축은 가장 센 배음 대비 dB, 가로축은 로그 주파수입니다. 모델의 한계: 실제 피아노는 음색이 세기에 따라 연속으로 변하지만 이 합성음은 레이어 3개(여리게 &lt; 0.42 ≤ 보통 &lt; 0.78 ≤ 세게)로 나누어 계단식으로 바뀌고, 음량은 \(0.015 + 0.985\,v^{1.9}\) 곡선으로 매끄럽게 바뀝니다.</div>
+      <div class="sim-note">해볼 것: 벨로시티를 0.3 → 0.9로 올리며 높은 배음 막대가 길어지고 무게중심(밝기)이 올라가는 것을 보세요. '음색만 비교'는 여린 레이어와 센 레이어를 <b>같은 음량</b>으로 차례로 칩니다. 크기가 같아도 둘째 음이 더 밝고 단단하게 들리면 그것이 해머 펠트의 비선형성입니다. 세로축은 fff로 쳤을 때 가장 센 배음 대비 dB, 가로축은 로그 주파수입니다. 모델의 한계: 실제 피아노는 음색이 세기에 따라 연속으로 변하지만 이 합성음은 레이어 3개(여리게 &lt; 0.42 ≤ 보통 &lt; 0.78 ≤ 세게)로 나누어 계단식으로 바뀌고, 음량은 \(0.015 + 0.985\,v^{1.9}\) 곡선으로 매끄럽게 바뀝니다.</div>
     </div>
   </section>
 
@@ -304,7 +304,7 @@
         <div class="stat"><span class="k">선율 − 반주(3음)</span><span class="v" id="tc-bl-o-b">—</span></div>
         <div class="stat"><span class="k">들리는 모습</span><span class="v" id="tc-bl-o-v">—</span></div>
       </div>
-      <div class="sim-note">해볼 것: '같은 세기'와 '선율 살리기'를 번갈아 재생해 선율이 화음에 묻혔다가 떠오르는 것을 들어 보세요. 슬라이더를 바꾸면 악보의 셈여림 기호도 바뀝니다(재생 중 변경은 다음 반복부터). 곡: 프랑스 민요 「아, 말씀드릴게요 어머니」 선율(작은 별, 공유 저작물), 왼손 화음은 이 책에서 붙인 단순 반주. 모델: 음량 = 벨로시티 곡선 × 음 수, 귀의 주파수 감도 차이는 무시.</div>
+      <div class="sim-note">해볼 것: '같은 세기'와 '선율 살리기'를 번갈아 재생해 선율이 화음에 묻혔다가 떠오르는 것을 들어 보세요. 슬라이더를 바꾸면 악보의 셈여림 기호도 바뀝니다(재생 중에 바꾸면 다음 음부터 반영). 곡: 프랑스 민요 「아, 말씀드릴게요 어머니」 선율(작은 별, 공유 저작물), 왼손 화음은 이 책에서 붙인 단순 반주. 모델: 음량 = 벨로시티 곡선 × 음 수, 귀의 주파수 감도 차이는 무시.</div>
     </div>
   </section>
 
@@ -696,6 +696,7 @@ const tcSignedDb = (x) => (x >= 0 ? "+" : "−") + Math.abs(x).toFixed(1) + " dB
     if (quiz.on && quiz.ask) answer(h === quiz.ask[0] && f === quiz.ask[1]);
   });
   function next() {
+    if (!quiz.on) return;
     svg.querySelectorAll(".fg.ask").forEach((g) => g.classList.remove("ask"));
     if (quiz.n >= 10) {
       quiz.on = false; quiz.ask = null;
@@ -711,10 +712,10 @@ const tcSignedDb = (x) => (x >= 0 ? "+" : "−") + Math.abs(x).toFixed(1) + " dB
     const dt = performance.now() - quiz.t0; quiz.n++;
     if (ok) { quiz.ok++; quiz.times.push(dt); }
     MB.stat("tc-fg-o-q", `${quiz.ok}/${quiz.n} <small>${quiz.times.length ? (quiz.times.reduce((a, b) => a + b, 0) / quiz.times.length / 1000).toFixed(2) + "초" : "—"}</small>`);
-    if (!ok) { const P = POS[pos()]; msg.className = "sim-msg bad"; msg.innerHTML = `아니에요. ${quiz.ask[0] === "R" ? "오른손" : "왼손"} ${quiz.ask[1]}번은 <b>${MB.noteName(P[quiz.ask[0]][quiz.ask[1] - 1])}</b> 건반입니다.`; const g = svg.querySelector(`.fg[data-h="${quiz.ask[0]}"][data-f="${quiz.ask[1]}"]`); if (g) g.classList.add("ask"); quiz.ask = null; setTimeout(next, 1300); return; }
-    quiz.ask = null; setTimeout(next, 250);
+    if (!ok) { const P = POS[pos()]; msg.className = "sim-msg bad"; msg.innerHTML = `아니에요. ${quiz.ask[0] === "R" ? "오른손" : "왼손"} ${quiz.ask[1]}번은 <b>${MB.noteName(P[quiz.ask[0]][quiz.ask[1] - 1])}</b> 건반입니다.`; const g = svg.querySelector(`.fg[data-h="${quiz.ask[0]}"][data-f="${quiz.ask[1]}"]`); if (g) g.classList.add("ask"); quiz.ask = null; quiz.tm = setTimeout(next, 1300); return; }
+    quiz.ask = null; quiz.tm = setTimeout(next, 250);
   }
-  document.getElementById("tc-fg-quiz").addEventListener("click", () => { MB.ctx(); Object.assign(quiz, { on: true, n: 0, ok: 0, times: [], ask: null }); MB.stat("tc-fg-o-q", "0/0"); next(); });
+  document.getElementById("tc-fg-quiz").addEventListener("click", () => { MB.ctx(); clearTimeout(quiz.tm); Object.assign(quiz, { on: true, n: 0, ok: 0, times: [], ask: null }); MB.stat("tc-fg-o-q", "0/0"); next(); });
   let player = null;
   document.getElementById("tc-fg-mirror").addEventListener("click", () => {
     MB.ctx(); if (player) player.stop();
@@ -725,7 +726,7 @@ const tcSignedDb = (x) => (x >= 0 ? "+" : "−") + Math.abs(x).toFixed(1) + " dB
     player.start();
     msg.className = "sim-msg"; msg.innerHTML = "두 손이 <b>같은 번호</b>(1 → 5 → 1)로 칩니다. 오른손은 올라가고 왼손은 내려가는 거울 진행입니다.";
   });
-  document.getElementById("tc-fg-stop").addEventListener("click", () => { if (player) player.stop(); p.stop(); quiz.on = false; quiz.ask = null; });
+  document.getElementById("tc-fg-stop").addEventListener("click", () => { if (player) player.stop(); p.stop(); clearTimeout(quiz.tm); svg.querySelectorAll(".fg.ask").forEach((g) => g.classList.remove("ask")); if (quiz.on) { msg.className = "sim-msg"; msg.textContent = "퀴즈를 멈췄습니다. '번호 퀴즈 시작'으로 다시 시작하세요."; } quiz.on = false; quiz.ask = null; });
 })();
 
 /* ---------------------------------------------------------------- 3. 5손가락 자세 */
@@ -825,7 +826,7 @@ const tcSignedDb = (x) => (x >= 0 ? "+" : "−") + Math.abs(x).toFixed(1) + " dB
   }
   info();
   document.getElementById("tc-vl-hit").addEventListener("click", () => { MB.ctx(); p.play(+note(), { vel: vel(), dur: 1.6 }); });
-  document.getElementById("tc-vl-ab").addEventListener("click", () => { MB.ctx(); const t = MB.now() + 0.02; p.play(+note(), { vel: 0.26, dur: 1.4, when: t }); p.play(+note(), { vel: 0.87, dur: 1.4, when: t + 1.6 }); vel.set(0.26); setTimeout(() => vel.set(0.87), 1600); });
+  document.getElementById("tc-vl-ab").addEventListener("click", () => { MB.ctx(); const t = MB.now() + 0.02; p.play(+note(), { vel: 0.26, dur: 1.4, when: t }); p.play(+note(), { vel: 0.87, dur: 1.4, when: t + 1.6 }); vel.set(0.26); PN.at(t + 1.6, () => vel.set(0.87)); });
   document.getElementById("tc-vl-tim").addEventListener("click", () => {
     MB.ctx(); const t = MB.now() + 0.02, m = +note();
     MB.play(m, { inst: "grand", vel: 0.62, dur: 1.4, when: t, pn: { layer: 0 } });
@@ -931,7 +932,7 @@ const tcSignedDb = (x) => (x >= 0 ? "+" : "−") + Math.abs(x).toFixed(1) + " dB
   let player = null;
   function update() {
     const r = R(), l = L();
-    notes.forEach((n) => (n.vel = n.hand === "R" ? r : l));
+
     staff.setOptions({ marks: [{ t: 0, text: tcDynOf(r).sym, staff: "treble", where: "below" }, { t: 0, text: tcDynOf(l).sym, staff: "bass", where: "below" }] });
     const bal = tcDb(PN.velGain(r) / PN.velGain(l)) - 10 * Math.log10(3);
     MB.stat("tc-bl-o-d", `${tcDynOf(r).sym} / ${tcDynOf(l).sym}`);
@@ -941,7 +942,7 @@ const tcSignedDb = (x) => (x >= 0 ? "+" : "−") + Math.abs(x).toFixed(1) + " dB
   update();
   document.getElementById("tc-bl-play").addEventListener("click", () => {
     MB.ctx(); if (player && player.running) return;
-    player = PN.playEvents(notes, { bpm: () => bpm(), piano: p, staff, loop: true, length: 16, legato: 0.96, onStop: () => { player = null; } });
+    player = PN.playEvents(notes.map((n) => Object.assign({}, n, { vel: () => (n.hand === "R" ? R() : L()) })), { bpm: () => bpm(), piano: p, staff, loop: true, length: 16, legato: 0.96, onStop: () => { player = null; } });
     player.start();
   });
   document.getElementById("tc-bl-stop").addEventListener("click", () => { if (player) player.stop(); p.stop(); });

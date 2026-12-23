@@ -199,7 +199,7 @@
         <div class="stat"><span class="k">텍스처</span><span class="v" id="qt-tx-name">—</span></div>
         <div class="stat"><span class="k">동시에 다른 리듬을 가진 성부</span><span class="v" id="qt-tx-ind">—</span></div>
       </div>
-      <div class="sim-note">유니즌·코랄·선율과 반주는 〈환희의 송가〉 주제와 이 책의 화성, 모방은 〈캐논〉의 앞부분입니다. 선율과 반주에서 첼로는 피치카토(뜯기)로 베이스를 짚습니다 · 재생 중에 텍스처를 바꾸면 다음 음부터 바뀝니다.</div>
+      <div class="sim-note">유니즌·코랄·선율과 반주는 〈환희의 송가〉 주제와 이 책의 화성, 모방은 〈캐논〉의 앞부분입니다. 선율과 반주에서 첼로는 피치카토(뜯기)로 베이스를 짚습니다 · 재생 중에 텍스처를 바꾸면 처음부터 새 텍스처로 다시 연주합니다.</div>
     </div>
   </section>
 
@@ -276,7 +276,7 @@
       </div><div class="quiz-exp">제1·제2 바이올린, 비올라, 첼로. 더블베이스는 들어가지 않는다. 첼로가 베이스 성부를 맡는다.</div></div>
       <div class="quiz-q"><p>비올라 파트가 주로 쓰는 음자리표는?</p><div class="opts">
         <button class="opt">높은음자리표</button><button class="opt" data-correct>알토 음자리표</button><button class="opt">테너 음자리표</button><button class="opt">낮은음자리표</button>
-      </div><div class="quiz-exp">알토 음자리표는 가운데 줄을 C4로 정해 비올라의 주 음역(C3–C5)을 덧줄 없이 담는다.</div></div>
+      </div><div class="quiz-exp">알토 음자리표는 가운데 줄을 C4로 정해 비올라의 주 음역(C3–C5)을 덧줄 거의 없이(위아래 하나씩) 담는다.</div></div>
       <div class="quiz-q"><p>병행 5도·8도를 피하는 가장 중요한 음향적 이유는?</p><div class="opts">
         <button class="opt">불협화음이라서</button>
         <button class="opt" data-correct>배음이 많이 겹치는 두 음이 함께 움직이면 귀가 두 성부를 하나로 묶어, 성부의 독립성이 사라지기 때문</button>
@@ -299,15 +299,16 @@ const QS = (function () {
   function staff(clef, ms, o = {}) {
     const sp = 10, W = o.width || 140, y0 = 32, bot = y0 + 4 * sp, H = 108, b = BASE[clef];
     const yOf = (pos) => bot - (pos - b) * (sp / 2);
-    let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="보표">`;
+    const ys = ms.map((m) => yOf(MB.spell(m, o.flat).pos)), top = Math.min(0, ...ys.map((y) => y - 14)), end = Math.max(H, ...ys.map((y) => y + 14));
+    let s = `<svg viewBox="0 ${top} ${W} ${end - top}" role="img" aria-label="보표">`;
     for (let i = 0; i < 5; i++) s += `<line x1="6" x2="${W - 6}" y1="${y0 + i * sp}" y2="${y0 + i * sp}" class="sl"/>`;
     if (clef === "treble") s += `<text x="8" y="${y0 + sp * 3.6}" class="clef" font-size="${sp * 5.2}">𝄞</text>`;
     else if (clef === "bass") s += `<text x="9" y="${y0 + sp * 2.6}" class="clef" font-size="${sp * 3.4}">𝄢</text>`;
     else {
       const cy = yOf(28);
-      s += `<g class="cc"><rect x="10" y="${y0}" width="4" height="${4 * sp}"/><rect x="16" y="${y0}" width="1.5" height="${4 * sp}"/>`;
-      s += `<path d="M18 ${cy} L23 ${cy - 6} C26 ${y0 - 2} 33 ${y0 - 1} 33 ${y0 + 7} C33 ${cy - 4} 26 ${cy - 4} 25 ${cy - 8}" fill="none" stroke="var(--text)" stroke-width="2.4"/>`;
-      s += `<path d="M18 ${cy} L23 ${cy + 6} C26 ${bot + 2} 33 ${bot + 1} 33 ${bot - 7} C33 ${cy + 4} 26 ${cy + 4} 25 ${cy + 8}" fill="none" stroke="var(--text)" stroke-width="2.4"/></g>`;
+      s += `<g class="cc"><rect x="10" y="${cy - 2 * sp}" width="4" height="${4 * sp}"/><rect x="16" y="${cy - 2 * sp}" width="1.5" height="${4 * sp}"/>`;
+      s += `<path d="M18 ${cy} L23 ${cy - 6} C26 ${cy - 22} 33 ${cy - 21} 33 ${cy - 13} C33 ${cy - 4} 26 ${cy - 4} 25 ${cy - 8}" fill="none" stroke="var(--text)" stroke-width="2.4"/>`;
+      s += `<path d="M18 ${cy} L23 ${cy + 6} C26 ${cy + 22} 33 ${cy + 21} 33 ${cy + 13} C33 ${cy + 4} 26 ${cy + 4} 25 ${cy + 8}" fill="none" stroke="var(--text)" stroke-width="2.4"/></g>`;
     }
     const x0 = 52, dx = (W - x0 - 10) / Math.max(1, ms.length);
     ms.forEach((m, i) => {
@@ -530,25 +531,26 @@ const QS = (function () {
   const getMx = () => mx || (mx = EN.mixer({ hall: "chamber" }));
   const roll = EN.roll("#qt-mx-roll", { parts, laneH: 26 });
   const ui = EN.mixerUI("#qt-mx-ui", { channels: parts, mixer: () => mx, pan: false, onChange: mark });
-  const msg = document.getElementById("qt-mx-msg"), guess = document.getElementById("qt-mx-guess"), btn = document.getElementById("qt-mx-play");
+  const msg = document.getElementById("qt-mx-msg"), guess = document.getElementById("qt-mx-guess"), btn = document.getElementById("qt-mx-play"), MSG0 = msg.textContent;
   guess.innerHTML = parts.map((p) => `<button data-id="${p.id}">${p.label}</button>`).join("");
   function mark() {
     const any = parts.some((p) => (ui.state(p.id) || {}).solo);
     parts.forEach((p) => { const s = ui.state(p.id) || {}; p.hidden = hidden ? false : !!s.mute || (any && !s.solo); });
+    document.getElementById("qt-mx-ui").style.visibility = hidden ? "hidden" : ""; // 맞히는 동안에는 미터와 M·S가 답을 알려 주지 않게 가린다
     roll.redraw();
   }
   function load() { parts = EN.arrange(piece, "quartet"); roll.set(parts, EN.PIECES[piece].beats); ui.set(parts); if (mx) ui.sync(); mark(); }
   const pl = EN.player({ parts: () => parts, bpm: () => EN.PIECES[piece].bpm, loop: true, mixer: getMx, length: () => EN.PIECES[piece].beats, onFrame: (b) => roll.at(b),
     onStart: () => { btn.textContent = "■ 정지"; }, onStop: () => { btn.textContent = "▶ 재생"; roll.clear(); } });
-  MB.seg("qt-mx-piece", (v) => { piece = v; const was = pl.running; if (was) pl.stop(); hidden = null; load(); if (was) pl.start(); });
-  btn.addEventListener("click", () => { MB.ctx(); getMx(); ui.sync(); pl.toggle(); });
+  MB.seg("qt-mx-piece", (v) => { piece = v; const was = pl.running; if (was) pl.stop(); hidden = null; load(); guess.querySelectorAll("button").forEach((b) => b.classList.remove("ok", "bad")); msg.textContent = MSG0; if (was) pl.start(); });
+  btn.addEventListener("click", () => { MB.ctx(); getMx(); ui.sync(); if (hidden) mx.channel(hidden).set({ mute: true }); pl.toggle(); });
   document.getElementById("qt-mx-hide").addEventListener("click", () => {
     MB.ctx(); getMx(); ui.sync();
     parts.forEach((p) => mx.channel(p.id, { inst: p.inst }).set({ mute: false, solo: false }));
     hidden = parts[Math.floor(Math.random() * parts.length)].id;
     mx.channel(hidden).set({ mute: true });
     guess.querySelectorAll("button").forEach((b) => b.classList.remove("ok", "bad"));
-    msg.textContent = "한 파트가 꺼졌습니다. 잘 듣고 빠진 파트를 누르세요.";
+    msg.textContent = "한 파트가 꺼졌습니다(믹서는 답을 맞힐 때까지 가려집니다). 잘 듣고 빠진 파트를 누르세요.";
     mark(); if (!pl.running) pl.start();
   });
   guess.addEventListener("click", (e) => {
@@ -559,7 +561,7 @@ const QS = (function () {
     guess.querySelector(`button[data-id="${hidden}"]`).classList.add("ok");
     if (!right) b.classList.add("bad");
     const name = parts.find((p) => p.id === hidden).label;
-    msg.textContent = right ? `맞습니다! ${name}가 빠져 있었습니다. 다시 켰습니다.` : `아쉽네요. 빠진 것은 ${name}였습니다. 다시 켰습니다.`;
+    msg.textContent = right ? `맞습니다! 빠진 파트는 ${name}. 다시 켰습니다.` : `아쉽네요. 빠진 파트는 ${name}. 다시 켰습니다.`;
     hidden = null; ui.sync(); mark();
     MB.stat("qt-mx-score", ok + " / " + tries);
   });

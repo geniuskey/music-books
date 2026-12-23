@@ -91,11 +91,11 @@
           <line x1="0" y1="70" x2="280" y2="70" stroke="var(--grid)" stroke-dasharray="3 4"/>
           <path d="M0 70 L90 30 L280 70" fill="none" stroke="var(--en-str)" stroke-width="2.4"/>
           <path d="M0 70 L190 110 L280 70" fill="none" stroke="var(--en-str)" stroke-width="2.4" opacity=".45"/>
-          <path d="M30 70 Q140 -10 250 70 Q140 150 30 70" fill="none" stroke="var(--text-faint)" stroke-dasharray="2 4"/>
+          <path d="M0 70 Q140 -21.7 280 70 Q140 161.7 0 70" fill="none" stroke="var(--text-faint)" stroke-dasharray="2 4"/>
           <circle cx="90" cy="30" r="4" fill="var(--accent)"/><circle cx="190" cy="110" r="4" fill="var(--accent)" opacity=".5"/>
           <rect x="236" y="20" width="8" height="100" rx="3" fill="var(--accent-2)" opacity=".75"/>
           <text x="240" y="138" text-anchor="middle" class="t-mono">활</text>
-          <text x="0" y="96" class="t-mono">줄받침(너트)</text><text x="280" y="96" text-anchor="end" class="t-mono">브리지</text>
+          <text x="0" y="96" class="t-mono">너트</text><text x="280" y="96" text-anchor="end" class="t-mono">브리지</text>
           <text x="140" y="175" text-anchor="middle" class="t-dim">점착: 활과 함께 → 미끄럼: 빠르게 되돌아옴</text>
         </g>
         <g transform="translate(350,20)">
@@ -215,8 +215,8 @@
           <tr><td>pizzicato</td><td>손가락으로 뜯어서</td><td>짧게 사라지는 '퉁' 소리</td></tr>
           <tr><td>tremolo</td><td>활을 아주 빠르게 왕복</td><td>떨리는 긴장감, 눈보라 같은 배경</td></tr>
           <tr><td>con sordino</td><td>브리지에 약음기를 끼워</td><td>고역이 줄어든 아련하고 먼 소리</td></tr>
-          <tr><td>flautando / 하모닉스</td><td>줄을 살짝 닿게 해 배음만</td><td>휘파람 같은 투명한 소리</td></tr>
-          <tr><td>sul ponticello / sul tasto</td><td>브리지 쪽 / 지판 쪽</td><td>유리 같은 날카로움 / 부드러운 흐림</td></tr>
+          <tr><td>하모닉스<span class="en">(flageolet)</span></td><td>줄을 살짝 닿게 해 배음만</td><td>휘파람 같은 투명한 소리</td></tr>
+          <tr><td>sul ponticello / sul tasto(flautando)</td><td>브리지 쪽 / 지판 쪽(빠르고 가벼운 활)</td><td>유리 같은 날카로움 / 부드러운 흐림</td></tr>
         </tbody>
       </table>
     </div>
@@ -369,7 +369,7 @@ const nm = (m) => { const s = MB.noteName(m); return s.replace(/(-?\d+)$/, (d) =
     document.getElementById("str-bow-m-out").textContent = nm(m);
     MB.stat("str-bow-c", Math.round(EN.centroid(k, m, { vel, art: pos })) + " Hz");
     const beta = BETA[pos], nul = [];
-    for (let n = 2; n <= 40 && nul.length < 3; n++) if (Math.abs(Math.sin(n * Math.PI * beta)) < 0.25 && Math.abs(Math.sin((n - 1) * Math.PI * beta)) >= 0.25) nul.push(n);
+    for (let k = 1; k <= 3 && Math.round(k / beta) <= 40; k++) nul.push(Math.round(k / beta)); // sin(nπβ) = 0 ⇔ nβ가 정수
     MB.stat("str-bow-null", nul.length ? nul.join(", ") + "번째 근처" : "40번째 이상");
     MB.stat("str-bow-dyn", EN.DYN_NAMES[EN.dynOf(vel)]);
     view.redraw();
@@ -428,7 +428,7 @@ const nm = (m) => { const s = MB.noteName(m); return s.replace(/(-?\d+)$/, (d) =
 
 /* ------------------------------------------------------------ 4. 비브라토 */
 (function () {
-  let rate = 5.8, depth = 18, two = false, voices = [], ab = null;
+  let rate = 5.8, depth = 18, two = false, voices = [], ab = null, keep = 18;
   const F = 440, DELAY = 0.2;
   function draw(ctx, w, h) {
     const P = MB.palette(), b = { x: 46, y: 12, w: w - 58, h: h - 36 }, T = 2;
@@ -472,11 +472,12 @@ const nm = (m) => { const s = MB.noteName(m); return s.replace(/(-?\d+)$/, (d) =
   MB.range("str-vib-r", null, (v) => { rate = v; update(); });
   const dR = MB.range("str-vib-d", null, (v) => { depth = v; update(); });
   MB.check("str-vib-two", (v) => { two = v; update(); if (voices.length) start(); });
-  document.getElementById("str-vib-play").addEventListener("click", () => { if (ab) { clearInterval(ab); ab = null; } voices.length ? stop() : start(); });
-  document.getElementById("str-vib-stop").addEventListener("click", () => { if (ab) { clearInterval(ab); ab = null; } stop(); });
+  const endAb = () => { if (!ab) return; clearInterval(ab); ab = null; dR.set(keep); }; // 비교가 끝나면 고른 폭으로 되돌린다
+  document.getElementById("str-vib-play").addEventListener("click", () => { endAb(); voices.length ? stop() : start(); });
+  document.getElementById("str-vib-stop").addEventListener("click", () => { endAb(); stop(); });
   document.getElementById("str-vib-ab").addEventListener("click", () => {
-    if (ab) { clearInterval(ab); ab = null; stop(); return; }
-    let on = false; const keep = depth || 18;
+    if (ab) { endAb(); stop(); return; }
+    let on = false; keep = depth || 18;
     const flip = () => { on = !on; dR.set(on ? keep : 0); };
     dR.set(0); start(); ab = setInterval(flip, 2000);
   });

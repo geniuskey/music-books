@@ -340,7 +340,7 @@
         <div class="stat"><span class="k">3도 맥놀이</span><span class="v" id="tun-tp-o-b">—</span></div>
         <div class="stat"><span class="k">조율</span><span class="v" id="tun-tp-o-m">—</span></div>
       </div>
-      <div class="sim-note">'순정(이 코드만)'은 코드의 각 음을 근음 기준 순정 음정(장3도 −13.69¢, 단3도 +15.64¢, 5도 +1.96¢)으로 옮긴 것으로, 실제 기타에서는 코드마다 줄을 다시 맞춰야 가능합니다. 'B 줄 −14¢'는 B 줄만 내린 스위트닝입니다 — G 코드는 좋아지지만 E·A·Em 코드에서 B 줄 음(5도·근음 위 음)이 어긋나는 것을 표와 소리로 확인하세요. 지속음은 맥놀이가 잘 들리도록 배음 6개 가산 합성으로 계속 울립니다(정지 버튼). 지판의 라벨은 근음 기준 도수입니다.</div>
+      <div class="sim-note">'순정(이 코드만)'은 코드의 각 음을 근음 기준 순정 음정(장3도 −13.69¢, 단3도 +15.64¢, 5도 +1.96¢)으로 옮긴 것으로, 실제 기타에서는 코드마다 줄을 다시 맞춰야 가능합니다. 'B 줄 −14¢'는 B 줄만 내린 스위트닝입니다 — B 줄이 3음을 맡는 G·A 코드는 좋아지지만, B 줄이 5음인 E·Em, 근음인 C·D, 단3음인 Am에서는 그 음이 어긋나는 것을 표와 소리로 확인하세요. 지속음은 맥놀이가 잘 들리도록 배음 6개 가산 합성으로 계속 울립니다(정지 버튼). 지판의 라벨은 근음 기준 도수입니다.</div>
     </div>
   </section>
 
@@ -689,10 +689,11 @@ const TUN_HARM = [1, 0.5, 0.33, 0.22, 0.15];
   const set = INS_UW_EXL110();
   function INS_UW_EXL110() { const LB = 0.45359237 / 0.0254; return [0.00038216, 0.00023964, 0.00012671, 0.00006402, 0.00003744, 0.00002215].map((u) => u * LB); }
   const T = (mu, m) => mu * Math.pow(2 * 0.6477 * MB.mtof(m), 2);
-  const name = (sh, tun) => { const id = GT.identify(sh, { tuning: tun }); return id.length ? id[0].sym : "—"; };
+  const isFlat = () => sel.value === "halfDown";
+  const name = (sh, tun) => { const id = GT.identify(sh, { tuning: tun, flat: isFlat() }); return id.length ? id[0].sym : "—"; };
   function render() {
     const k = sel.value, tun = GT.TUNINGS[k].notes;
-    fb.setTuning(tun); fb.clear();
+    fb.setTuning(tun); fb.setFlat(isFlat()); fb.clear();
     fb.showShape("000000", { label: "notes" });
     const box = document.getElementById("tun-al-shapes");
     box.innerHTML = SHAPES[k].map((sh) => `<button class="btn" data-sh="${sh}">${name(sh, tun)} <small>${sh}</small></button>`).join("");

@@ -70,7 +70,7 @@ window.BOOK_GLOSSARY = {
     {"ko":"셋잇단음표","en":"Triplet","abbr":"","def":"보통 둘로 나눌 길이를 셋으로 고르게 나눈 음표. 8분 셋잇단음표는 한 박에 세 개가 들어간다.","chapters":["tab","strumming"]},
     {"ko":"싱코페이션","en":"Syncopation","abbr":"","def":"약박이나 엇박에 악센트를 두어 기대한 강박을 비키는 리듬. 앞 박의 엇박 음이 다음 강박까지 이어지는 '당김음'이 대표적이다.","chapters":["tab","strumming"]},
     {"ko":"엇박","en":"Off-beat","abbr":"","def":"박과 박 사이의 '앤' 자리. 8분음표에서는 짝수 번째 음이며, 업 스트로크가 떨어지는 곳이다.","chapters":["tab","strumming"]},
-    {"ko":"데드 노트","en":"Dead Note (Ghost Note)","abbr":"x","def":"왼손으로 줄을 살짝 대고 쳐서 음높이 없이 '틱' 하는 타격음만 내는 음. TAB에서 x로 쓴다.","chapters":["tab","strumming"],"audio":"dead"},
+    {"ko":"데드 노트","en":"Dead Note (Ghost Note)","abbr":"x","def":"왼손으로 줄을 살짝 대고 쳐서 음높이 없이 '틱' 하는 타격음만 내는 음. TAB에서 x로 쓴다.","chapters":["tab","strumming","techniques"],"audio":"dead"},
 
     /* ---------------------------------------------------------- 05 오픈 코드 */
     {"ko":"코드 다이어그램","en":"Chord Diagram","abbr":"","def":"세로선이 줄(왼쪽이 6번 줄), 가로선이 프렛인 코드 그림. ○는 개방현, ×는 치지 않는 줄, 점 안의 숫자는 손가락 번호.","chapters":["open-chords","barre-caged"]},
@@ -91,7 +91,7 @@ window.BOOK_GLOSSARY = {
     {"ko":"8비트","en":"Eighth-note Feel","abbr":"","def":"한 박을 8분음표 둘로 나누어 연주하는 리듬 느낌. 한 마디에 8칸, 손은 다운–업을 반복한다.","chapters":["strumming"]},
     {"ko":"16비트","en":"Sixteenth-note Feel","abbr":"","def":"한 박을 16분음표 넷으로 나누는 리듬 느낌. 손은 한 박에 다운–업–다운–업 두 번 왕복한다. 펑크·발라드에 쓴다.","chapters":["strumming"]},
     {"ko":"악센트","en":"Accent","abbr":">","def":"특정 음이나 스트로크를 더 세게 쳐서 강조하는 것. 같은 패턴도 악센트 위치로 그루브가 달라진다.","chapters":["strumming"]},
-    {"ko":"팜 뮤트","en":"Palm Mute","abbr":"P.M.","def":"오른손 날을 브리지 바로 앞 줄 위에 살짝 얹고 치는 주법. 서스테인이 짧아지고 '둥둥' 하는 단단한 저음이 난다.","chapters":["strumming","tone"],"audio":"pm"},
+    {"ko":"팜 뮤트","en":"Palm Mute","abbr":"P.M.","def":"오른손 날을 브리지 바로 앞 줄 위에 살짝 얹고 치는 주법. 서스테인이 짧아지고 '둥둥' 하는 단단한 저음이 난다.","chapters":["strumming","tone","techniques"],"audio":"pm"},
     {"ko":"칙","en":"Chuck (Percussive Mute)","abbr":"X","def":"왼손 힘을 빼거나 오른손으로 줄을 덮으며 쳐서 음 없이 '칙' 하는 타격음만 내는 스트로크. 보통 2·4박(백비트)에 넣는다.","chapters":["strumming"],"audio":"chuck"},
     {"ko":"스윙","en":"Swing","abbr":"","def":"8분음표 쌍을 길게–짧게(셋잇단음표의 2:1 근처) 연주하는 리듬 느낌. 재즈와 블루스의 기본.","chapters":["strumming","scales"],"audio":"swing"},
 
@@ -159,13 +159,13 @@ window.BOOK_GLOSSARY = {
     {"ko":"레가토","en":"Legato","abbr":"","def":"음과 음을 끊지 않고 매끄럽게 잇는 연주. 기타에서는 해머온·풀오프·슬라이드로 피킹 없이 음을 이어 간다.","chapters":["techniques"]},
     {"ko":"해머온","en":"Hammer-on","abbr":"h","def":"이미 울리는 줄의 더 높은 프렛을 왼손가락으로 망치처럼 내리쳐 피킹 없이 다음 음을 내는 기법.","chapters":["techniques","tab"],"audio":"hammer"},
     {"ko":"풀오프","en":"Pull-off","abbr":"p","def":"누르던 손가락을 옆으로 튕기듯 떼어 줄을 뜯으며 더 낮은 음(아래 프렛이나 개방현)을 내는 기법.","chapters":["techniques","tab"],"audio":"pull"},
-    {"ko":"슬라이드","en":"Slide","abbr":"/ \\","def":"줄을 누른 채 손가락을 프렛 위로 미끄러뜨려 음높이를 연속으로 바꾸는 기법. TAB에서 올라가면 /, 내려가면 \\.","chapters":["techniques","tab"],"audio":"slide"},
+    {"ko":"슬라이드","en":"Slide","abbr":"/ \\","def":"줄을 누른 채 손가락을 프렛 위로 미끄러뜨려 끊지 않고 다른 음으로 옮기는 기법. 프렛 위에서는 음높이가 반음 계단으로 변한다. TAB에서 올라가면 /, 내려가면 \\.","chapters":["techniques","tab"],"audio":"slide"},
     {"ko":"벤딩","en":"Bend","abbr":"b","def":"누른 줄을 지판 위에서 옆으로 밀어 장력을 높여 음을 올리는 기법. 반음(하프)·온음(풀) 벤딩이 기본이며, 목표 음높이에 정확히 맞추는 것이 핵심이다.","chapters":["techniques","tab"],"audio":"bend"},
     {"ko":"릴리스","en":"Release","abbr":"r","def":"벤딩으로 올린 음을 줄을 놓지 않은 채 원래 음으로 되돌리는 것.","chapters":["techniques","tab"],"audio":"release"},
     {"ko":"비브라토","en":"Vibrato","abbr":"~","def":"음높이를 주기적으로 흔들어 음을 살아 있게 하는 기법. 기타에서는 보통 초당 4–7회 정도 작은 벤딩을 반복한다.","chapters":["techniques","tab"],"audio":"vibrato"},
     {"ko":"자연 하모닉스","en":"Natural Harmonics","abbr":"","def":"개방현의 진동 마디 위(12·7·5프렛 바로 위)를 손가락으로 살짝 대고 쳐서 배음만 울리게 하는 기법. 12프렛은 2배음(옥타브), 7프렛은 3배음(옥타브+5도), 5프렛은 4배음(2옥타브).","chapters":["techniques","tuning"],"audio":"harm"},
     {"ko":"인공 하모닉스","en":"Artificial Harmonics","abbr":"A.H.","def":"왼손으로 누른 프렛보다 12프렛 위 지점을 오른손 검지로 살짝 대고 엄지나 다른 손가락으로 쳐서 내는 하모닉스. 아무 음에서나 옥타브 위 배음을 낼 수 있다.","chapters":["techniques","fingerstyle"]},
-    {"ko":"피킹 하모닉스","en":"Pinch Harmonic","abbr":"P.H.","def":"피크로 치는 순간 엄지 옆면이 줄을 스치게 해 높은 배음을 끌어내는 기법. 드라이브 톤에서 '끼잉' 하는 소리가 난다.","chapters":["techniques","tone"]},
+    {"ko":"핀치 하모닉스","en":"Pinch Harmonic","abbr":"P.H.","def":"피크로 치는 순간 엄지 옆면이 줄을 스치게 해 높은 배음을 끌어내는 기법. 드라이브 톤에서 '끼잉' 하는 소리가 난다.","chapters":["techniques","tone"]},
     {"ko":"진동 마디","en":"Node","abbr":"","def":"정상파에서 진동하지 않는 점. 줄 길이의 1/2·1/3·1/4 지점에 손을 대면 그곳을 마디로 하는 배음만 남는다.","chapters":["techniques","instrument"]},
     {"ko":"탭핑","en":"Tapping","abbr":"T","def":"오른손 손가락으로 지판을 두드려 해머온처럼 음을 내고, 풀오프로 왼손 음과 잇는 기법. 넓은 음역을 빠르게 오갈 수 있다.","chapters":["techniques"]},
 
@@ -186,7 +186,7 @@ window.BOOK_GLOSSARY = {
     {"ko":"브리지 픽업","en":"Bridge Pickup","abbr":"","def":"브리지 쪽 픽업. 줄 끝에 가까워 높은 배음이 상대적으로 많이 잡혀 소리가 밝고 날카롭다.","chapters":["tone"]},
     {"ko":"빗살 필터","en":"Comb Filter","abbr":"","def":"일정한 주파수 간격으로 골이 생기는 필터. 픽업은 위치에 진동 마디가 있는 배음을 잡지 못해 스펙트럼에 빗살 모양 골이 생긴다.","chapters":["tone"]},
     {"ko":"공진 피크","en":"Resonant Peak","abbr":"","def":"픽업 코일의 인덕턴스와 케이블 정전용량이 공진해 주파수 응답에 생기는 봉우리. 보통 수 kHz 부근이며 케이블이 길수록 낮아지고 무뎌진다.","chapters":["tone"]},
-    {"ko":"톤 노브","en":"Tone Knob","abbr":"","def":"가변저항과 커패시터로 된 고음 감쇠 회로. 돌릴수록 높은 주파수를 접지로 흘려 소리가 어두워진다.","chapters":["tone"]},
+    {"ko":"톤 노브","en":"Tone Knob","abbr":"","def":"가변저항과 커패시터로 된 고음 감쇠 회로. 낮출수록 높은 주파수를 접지로 흘려 소리가 어두워진다.","chapters":["tone"]},
     {"ko":"앰프","en":"Amplifier","abbr":"Amp","def":"기타의 작은 신호를 키워 스피커를 울리는 장치. 프리앰프(음색·게인)와 파워앰프(출력)로 나뉘고, 그 자체가 음색의 큰 부분이다.","chapters":["tone"]},
     {"ko":"게인","en":"Gain","abbr":"","def":"신호를 키우는 정도. 높이면 신호가 회로 한계를 넘어 클리핑되며 드라이브가 걸린다.","chapters":["tone"]},
     {"ko":"클리핑","en":"Clipping","abbr":"","def":"신호가 한계를 넘어 파형 꼭대기가 잘리는 것. 부드럽게 눌리면 소프트 클리핑, 칼같이 잘리면 하드 클리핑이며 새 배음이 생긴다.","chapters":["tone"]},

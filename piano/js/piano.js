@@ -113,7 +113,7 @@
     return b;
   };
   PN.layerOf = (vel) => (vel < 0.42 ? 0 : vel < 0.78 ? 1 : 2);
-  /** 벨로시티(0–1) → 음량 배율. 해머 속도와 음압은 대략 지수 관계라 곡선을 준다(ppp ≈ −36 dB) */
+  /** 벨로시티(0–1) → 음량 배율. 해머 속도와 음압은 대략 지수 관계라 곡선을 준다(ppp ≈ −27 dB, 0 ≈ −36 dB) */
   PN.velGain = (vel) => 0.015 + 0.985 * Math.pow(clamp(vel, 0, 1), 1.9);
   /** 댐퍼 없는 최고음역: F♯6(90)부터 위는 댐퍼가 없어 건반을 떼도 울린다 */
   PN.NO_DAMPER = 90;
@@ -139,6 +139,8 @@
     const v = {
       end: end0, m, buffer: buf,
       release(t, rr) {
+        // 아직 시작하지 않은 예약 음을 강제로 멈추면 아예 울리지 않게 한다(정지 뒤에 딸깍 소리가 이어지지 않도록)
+        if (rr != null && rr <= 0.05 && t != null && t < t0) { try { src.stop(t); } catch (er) {} v.end = t; return t; }
         t = Math.max(t != null ? t : ctx.currentTime, t0 + 0.004);
         // 짧은 rr(≤0.05)은 강제 정지(정지 버튼). 그 밖에는 댐퍼 모델: 최고음역은 댐퍼가 없다
         if (rr == null && m >= PN.NO_DAMPER && !p.forceDamp) return end0;
@@ -168,10 +170,21 @@
     idle(step);
   };
 
-  /** 오디오 시각 when에 fn을 실행(화면 갱신용) */
+  /** 오디오 시각 when에 fn을 실행(화면 갱신용). 기다리는 동안 MB.stopAll()을 부르면 함께 취소된다 */
+  const _atTimers = new Set();
   PN.at = function (when, fn) {
     const dt = Math.max(0, (when - MB.now()) * 1000);
-    return dt < 4 ? (fn(), 0) : setTimeout(fn, dt);
+    if (dt < 4) { fn(); return 0; }
+    const id = setTimeout(() => { _atTimers.delete(id); fn(); }, dt);
+    _atTimers.add(id);
+    return id;
+  };
+  const _stopHooks = []; // 건반 위젯: 모든 소리가 멈추면 눌림 표시도 지운다
+  const _mbStopAll = MB.stopAll;
+  MB.stopAll = function () {
+    _mbStopAll();
+    _atTimers.forEach((id) => clearTimeout(id)); _atTimers.clear();
+    _stopHooks.forEach((fn) => fn());
   };
 
   /* ------------------------------------------------------------ virtual piano */
@@ -180,9 +193,10 @@
    *   const p = PN.piano({dest, soft, stereo, pn:{...음색 매개변수}});
    *   p.noteOn(m, vel, when) · p.noteOff(m, when) · p.play(m, {when, dur, vel}) · p.chord([m…], {when, dur, vel, roll})
    *   p.pedal(true|false|0..1, when) 댐퍼 · p.sostenuto(bool, when) · p.soft = true(우나 코르다)
-   *   p.on(cb) → cb({type:"on"|"off"|"pedal"|"sostenuto", m, vel, when, value})
+   *   p.on(cb) → cb({type:"on"|"off"|"pedal"|"sostenuto"|"stop", m, vel, when, value})
    */
   PN.piano = function (o = {}) {
+    const planned = new Set();  // play()로 예약한 음(정지할 때 아직 시작하지 않은 음까지 멈춘다)
     const held = new Map();     // 손가락이 누르고 있는 건반 m → voice
     const ringing = new Map();  // 건반은 뗐지만 페달로 울리는 m → voice
     const sost = new Set();     // 소스테누토가 잡고 있는 건반
@@ -223,6 +237,8 @@
         const t = p.when != null ? p.when : ctx.currentTime + 0.01;
         const v = api.noteOn(m, p.vel != null ? p.vel : 0.7, t);
         api.noteOff(m, t + (p.dur != null ? p.dur : 0.6));
+        planned.forEach((q) => { if (q.end < ctx.currentTime) planned.delete(q); });
+        if (v) planned.add(v);
         return v;
       },
       /** 화음. roll(초)만큼 아래에서 위로 흩어 친다(아르페지아토) */
@@ -255,7 +271,9 @@
         const t = ctx.currentTime;
         held.forEach((v, m) => { v.release(t, 0.05); emit({ type: "off", m, when: t }); });
         ringing.forEach((v) => v.release(t, 0.05));
-        held.clear(); ringing.clear(); sost.clear(); sustain = 0;
+        planned.forEach((v) => { if (v.end > t) v.release(t, 0.05); });
+        held.clear(); ringing.clear(); sost.clear(); planned.clear(); sustain = 0;
+        emit({ type: "stop", when: t });
       },
     };
     return api;
@@ -337,7 +355,7 @@
   };
 
   /**
-   * 음표 목록 재생. 이벤트 {t, d, m | ms:[…], vel, hand} 또는 페달 {t, pedal:true|false|0.5}.
+   * 음표 목록 재생. 이벤트 {t, d, m | ms:[…], vel(값 또는 함수), hand} 또는 페달 {t, pedal:true|false|0.5}.
    *   PN.playEvents(events, {bpm, piano, loop, length, legato(0–1), click(박마다 메트로놈), beatsPerBar,
    *                          staff(highlight), keyboard, onNote(ev, i), onEnd, onStop, swing(0.5–0.75)})
    *   → scheduler. 재생 중 건반 표시는 piano.on으로 자동으로 따라간다(keyboard는 piano를 공유할 때만 필요 없음).
@@ -367,7 +385,8 @@
         const w = when + (sw(ev.t) - ev.t) * spb;
         if (ev.pedal != null) { piano.pedal(ev.pedal, w); return; }
         const ms = ev.ms || (ev.m != null ? [ev.m] : []);
-        ev._v = ms.map((m, k) => piano.noteOn(m, ev.vel != null ? ev.vel : 0.7, w + k * (ev.roll || 0)));
+        const vel = typeof ev.vel === "function" ? ev.vel() : ev.vel; // 함수로 주면 재생 중에 바뀐 세기가 다음 음부터 반영된다
+        ev._v = ms.map((m, k) => piano.noteOn(m, vel != null ? vel : 0.7, w + k * (ev.roll || 0)));
         o.onSchedule && o.onSchedule(ev, w, spb);
       },
       onUI(ev) {
@@ -438,6 +457,17 @@
     const koAcc = acc === 1 ? "올림 " : acc === -1 ? "내림 " : acc === 2 ? "겹올림 " : acc === -2 ? "겹내림 " : "";
     return { letter, acc, oct, step, li, name: letter + PN.accStr(acc) + oct, short: letter + PN.accStr(acc), ko: koAcc + PN.KO_LETTERS[letter], solfege: ["도", "레", "미", "파", "솔", "라", "시"][li] + (acc > 0 ? "♯" : acc < 0 ? "♭" : "") };
   };
+  /** 기준 음이름에서 글자로 steps칸 떨어진 자리에 피치 클래스 pc를 적는다: PN.spellStep("A♭", 2, 11) → "C♭" (♭3은 언제나 세 번째 글자) */
+  PN.spellStep = function (from, steps, pc) {
+    const li = MB.mod(PN.LETTERS.indexOf(from[0]) + steps, 7), acc = MB.mod(pc - PN.LETTER_PC[li] + 6, 12) - 6;
+    return PN.LETTERS[li] + (acc === 0 ? "" : PN.accStr(acc) || (acc > 0 ? "♯" : "♭").repeat(Math.abs(acc)));
+  };
+  /** 화음 구성음 이름: 화음 이름(또는 근음 이름)의 근음에서 d반음 위 음을 화음의 글자 자리로 적는다. PN.spellTone("G♭7", 10) → "F♭" */
+  PN.spellTone = function (chord, d) {
+    const name = /^[A-G][♯♭]?/.exec(chord)[0], x = MB.mod(d, 12), root = MB.parseNote(name + "4");
+    const step = /°7|dim7/.test(chord) && x === 9 ? 6 : [0, 1, 1, 2, 2, 3, 4, 4, 5, 5, 6, 6][x];
+    return PN.spellStep(name, step, MB.mod(root + x, 12));
+  };
   /** 보표 위치(step = 옥타브·7 + 글자 번호, C4 = 28)와 조표 → MIDI */
   PN.stepToMidi = function (step, k = 0) {
     const li = MB.mod(step, 7), oct = Math.floor(step / 7), L = PN.LETTERS[li];
@@ -464,7 +494,8 @@
       8: { rh: "34123123", lh: "32143213" }, 3: { rh: "31234123", lh: "21432132" }, 10: { rh: "21231234", lh: "21321432" },
     },
   };
-  PN.SCALE_FINGERS.minor = PN.SCALE_FINGERS.harmonicMinor;
+  // 자연단음계는 7음이 반음 낮다. G♯단조 왼손만 그 음(F♯)이 검은 건반이 되어 운지가 달라진다
+  PN.SCALE_FINGERS.minor = Object.assign({}, PN.SCALE_FINGERS.harmonicMinor, { 8: { rh: "34123123", lh: "32132143" } });
   /**
    * 스케일 음과 운지: PN.scaleFingering(keyPc, "major", "R", {octaves:1, start(MIDI), down:true(내려오기 포함)})
    * → [{m, finger, deg}] (운지표가 없으면 PN.autoFinger로 계산)
@@ -477,9 +508,11 @@
     const tbl = PN.SCALE_FINGERS[scale] && PN.SCALE_FINGERS[scale][MB.mod(keyPc, 12)];
     if (tbl && steps.length === 7) {
       const f = (hand === "R" ? tbl.rh : tbl.lh).split("").map(Number);
+      // 가운데 으뜸음: 엄지로 시작하는 오른손 운지만 처음 손가락(1)으로 되돌아가고, 나머지는 한 옥타브의 끝 손가락을 쓴다
+      const mid = f[0] === 1 ? 1 : f[7];
       up.forEach((n, i) => {
         const j = i % 7, last = i === up.length - 1;
-        n.finger = last ? f[7] : f[j];
+        n.finger = last || (j === 0 && i > 0) ? (last ? f[7] : mid) : f[j];
       });
     } else {
       PN.autoFinger(up.map((n) => n.m), hand).forEach((f, i) => (up[i].finger = f));
@@ -488,8 +521,7 @@
     const down = up.slice(0, -1).reverse().map((n) => Object.assign({}, n));
     if (tbl && steps.length === 7) {
       // 내려올 때는 같은 음에 같은 손가락(꼭대기 음만 마지막 손가락)
-      const f = (hand === "R" ? tbl.rh : tbl.lh).split("").map(Number);
-      down.forEach((n) => { const i = up.findIndex((u) => u.m === n.m); n.finger = i % 7 === 0 && i > 0 && i < up.length - 1 ? f[0] : up[i].finger; });
+      down.forEach((n) => { n.finger = up.find((u) => u.m === n.m).finger; });
     }
     return up.concat(down);
   };
@@ -540,13 +572,13 @@
 
   /* ------------------------------------------------------------ chord names & voicings */
   const QUALITY_ALIASES = [
-    ["maj13", "maj9"], ["maj9", "maj9"], ["maj7#11", "maj7s11"], ["maj7♯11", "maj7s11"], ["maj7", "maj7"], ["M7", "maj7"], ["Δ7", "maj7"], ["Δ", "maj7"],
+    ["maj13", "maj9"], ["maj6", "maj6"], ["maj9", "maj9"], ["maj7#11", "maj7s11"], ["maj7♯11", "maj7s11"], ["maj7", "maj7"], ["M7", "maj7"], ["Δ7", "maj7"], ["Δ", "maj7"],
     ["m(maj7)", "mMaj7"], ["mMaj7", "mMaj7"], ["m7b5", "hdim7"], ["m7♭5", "hdim7"], ["ø7", "hdim7"], ["ø", "hdim7"],
     ["m11", "min11"], ["m9", "min9"], ["m7", "min7"], ["-7", "min7"], ["m6", "min6"], ["min", "min"], ["m", "min"], ["-", "min"],
     ["dim7", "dim7"], ["°7", "dim7"], ["o7", "dim7"], ["dim", "dim"], ["°", "dim"], ["o", "dim"],
     ["aug7", "aug7"], ["7#5", "aug7"], ["7♯5", "aug7"], ["+7", "aug7"], ["aug", "aug"], ["+", "aug"],
     ["7sus4", "sus47"], ["7sus", "sus47"], ["sus4", "sus4"], ["sus2", "sus2"], ["sus", "sus4"], ["add9", "add9"], ["add2", "add9"],
-    ["7b9", "dom7b9"], ["7♭9", "dom7b9"], ["7#9", "dom7s9"], ["7♯9", "dom7s9"], ["13", "dom13"], ["11", "dom11"], ["9", "dom9"], ["7", "dom7"], ["6", "maj6"], ["5", "pow"], ["", "maj"],
+    ["7b9", "dom7b9"], ["7♭9", "dom7b9"], ["7#9", "dom7s9"], ["7♯9", "dom7s9"], ["13", "dom13"], ["11", "dom11"], ["9", "dom9"], ["7", "dom7"], ["6", "maj6"], ["5", "pow"], ["maj", "maj"], ["M", "maj"], ["", "maj"],
   ];
   /** "Cmaj7", "F#m7b5", "B♭7/D", "Am" → {root(pc), quality(MB.CHORDS 키), bass(pc|null), sym, flat} */
   PN.parseChord = function (name) {
@@ -664,7 +696,7 @@
       case "waltz": for (let b = 0; b < beats; b++) { if (b % 3 === 0) L(b, 1, R); else Rh(b, 0.85, lowTri, 0.7); } break;
       case "stride": for (let b = 0; b < beats; b++) { if (b % 2 === 0) L(b, 0.9, b % 4 === 0 ? R - 12 >= 28 ? R - 12 : R : fifth - 12 >= 28 ? fifth - 12 : fifth); else E.push({ t: t0 + b, d: 0.8, ms: lowTri, hand: "L", vel: vel * 0.75 }); } break;
       case "bossa": { const f5 = fifth - (fifth - R > 9 ? 12 : 0); L(0, 1.5, R); L(1.5, 0.5, f5, 0.8); L(2, 1.5, f5); L(3.5, 0.5, R, 0.8); [[0, 0.5], [1.5, 0.5], [3, 0.5]].forEach(([t, d]) => Rh(t, d, v.rh, 0.75)); if (beats > 4) for (let b = 4; b < beats; b += 4) { L(b, 1.5, R); L(b + 1.5, 0.5, f5, 0.8); L(b + 2, 1.5, f5); L(b + 3.5, 0.5, R, 0.8); } break; }
-      case "boogie": { const ivs = [0, 4, 7, 9, 10, 9, 7, 4]; for (let i = 0; i < beats * 2; i++) L(i / 2, 0.5, R + ivs[i % 8], i % 2 ? 0.75 : 1); break; }
+      case "boogie": { const x3 = c.iv.includes(3) ? 3 : 4, x5 = c.iv.includes(6) && !c.iv.includes(7) ? 6 : 7, ivs = [0, x3, x5, 9, 10, 9, x5, x3]; for (let i = 0; i < beats * 2; i++) L(i / 2, 0.5, R + ivs[i % 8], i % 2 ? 0.75 : 1); break; }
       case "charleston": L(0, 1, R); L(2, 1, fifth - (fifth - R > 9 ? 12 : 0), 0.85); Rh(0, 0.7, v.rh); Rh(1.5, 0.5, v.rh, 0.85); break;
       default: L(0, beats, R); Rh(0, beats, v.rh); break;
     }
@@ -746,13 +778,15 @@
     return best;
   }
   const downKeys = new Map();
+  let pedalKb = null; // 스페이스로 페달을 밟고 있는 건반
+  const pedalUp = () => { if (!pedalKb) return; pedalKb.piano.pedal(false); pedalKb.el.classList.remove("pedal"); pedalKb = null; };
   document.addEventListener("keydown", (e) => {
     if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
     const tg = e.target; if (tg && (tg.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName) && tg.type !== "range" && tg.type !== "checkbox")) return;
     const k = e.key.toLowerCase();
     const kb = pickKeyboard(); if (!kb) return;
     if (k === "z" || k === "x") { kb.shiftOctave(k === "z" ? -1 : 1); e.preventDefault(); return; }
-    if (k === " " && kb.spacePedal) { kb.piano.pedal(true); kb.el.classList.add("pedal"); e.preventDefault(); return; }
+    if (k === " " && kb.spacePedal) { pedalKb = kb; kb.piano.pedal(true); kb.el.classList.add("pedal"); e.preventDefault(); return; }
     if (!(k in QWERTY)) return;
     const m = kb.qwertyBase + QWERTY[k];
     if (downKeys.has(k)) return;
@@ -762,11 +796,11 @@
   });
   document.addEventListener("keyup", (e) => {
     const k = e.key.toLowerCase();
-    if (k === " ") { const kb = pickKeyboard(); if (kb && kb.spacePedal) { kb.piano.pedal(false); kb.el.classList.remove("pedal"); e.preventDefault(); } return; }
+    if (k === " ") { if (pedalKb) { pedalUp(); e.preventDefault(); } return; }
     const d = downKeys.get(k); if (!d) return;
     downKeys.delete(k); d.kb.release(d.m, "key");
   });
-  window.addEventListener("blur", () => { downKeys.forEach((d) => d.kb.release(d.m, "key")); downKeys.clear(); });
+  window.addEventListener("blur", () => { downKeys.forEach((d) => d.kb.release(d.m, "key")); downKeys.clear(); pedalUp(); });
 
   /**
    * 건반 위젯. PN.keyboard(sel, {from:48, to:72, labels:"none"|"names"|"octave"|"solfege"|"ko"|"degrees"|"midi"|"c",
@@ -852,7 +886,8 @@
       svg.addEventListener("pointerdown", (e) => {
         if (e.button > 0) return;
         const hit = keyFrom(e); if (!hit) return;
-        activeKb = api; e.preventDefault();
+        if (api.qwerty) activeKb = api;
+        e.preventDefault();
         try { svg.setPointerCapture(e.pointerId); } catch (er) {}
         pointers.set(e.pointerId, hit.m); api.press(hit.m, hit.vel, "pointer");
       });
@@ -882,11 +917,18 @@
     const range = (a, b) => { const r = []; for (let m = a; m <= b; m++) r.push(m); return r; };
     api.down = (m) => { downSet.add(m); const k = svg && svg.querySelector(`.k[data-m="${m}"]`); if (k) k.classList.add("down"); return api; };
     api.up = (m) => { downSet.delete(m); const k = svg && svg.querySelector(`.k[data-m="${m}"]`); if (k) k.classList.remove("down"); return api; };
-    if (o.follow !== false) piano.on((ev) => {
-      if (ev.type === "on") PN.at(ev.when, () => api.down(ev.m));
-      else if (ev.type === "off") PN.at(ev.when, () => api.up(ev.m));
-      else if (ev.type === "pedal") PN.at(ev.when, () => host.classList.toggle("pedal", ev.value > 0.15));
-    });
+    if (o.follow !== false) {
+      const waits = new Set(), sounding = new Set();
+      const later = (when, fn) => { let id = 0; id = PN.at(when, () => { waits.delete(id); fn(); }); if (id) waits.add(id); };
+      const reset = () => { waits.forEach((id) => clearTimeout(id)); waits.clear(); sounding.forEach((m) => api.up(m)); sounding.clear(); host.classList.remove("pedal"); };
+      piano.on((ev) => {
+        if (ev.type === "on") later(ev.when, () => { sounding.add(ev.m); api.down(ev.m); });
+        else if (ev.type === "off") later(ev.when, () => { sounding.delete(ev.m); api.up(ev.m); });
+        else if (ev.type === "pedal") later(ev.when, () => host.classList.toggle("pedal", ev.value > 0.15));
+        else if (ev.type === "stop") reset();
+      });
+      _stopHooks.push(() => { waits.forEach((id) => clearTimeout(id)); waits.clear(); sounding.forEach((m) => api.up(m)); sounding.clear(); });
+    }
     const norm = (it) => (typeof it === "number" ? { m: it } : it);
     api.mark = (list, cls) => { (Array.isArray(list) ? list : [list]).forEach((it) => { const n = norm(it); marks.set(n.m, { cls: n.cls || cls || "mark", label: n.label }); }); drawMarks(); return api; };
     api.clear = (cls) => { if (!cls) marks.clear(); else [...marks].forEach(([m, mk]) => { if (mk.cls === cls) marks.delete(m); }); drawMarks(); return api; };
@@ -956,7 +998,9 @@
       const bpl = opts.barsPerLine || Math.max(1, Math.min(bars, Math.floor((W - left0 - 8) / (bpb * minBeat + 14))));
       const lines = Math.ceil(bars / bpl);
       const hasF = opts.fingering && list.some((n) => n.finger != null);
-      const aboveH = (opts.chords && opts.chords.length ? 34 : 24) + (hasF ? 22 : 0) + (opts.above || 0), staffH = SP * 4, gapGrand = 64 + (hasF && opts.clef === "grand" ? 16 : 0), below = 30 + (hasF ? 14 : 0) + (opts.names ? 6 : 0) + (opts.below || 0);
+      const fingOver = hasF && staves[0] === "treble"; // 손가락 번호가 윗줄 위에 붙으므로 코드 이름·표시를 그 위로 올린다
+      const fingN = fingOver ? Math.max(0, ...list.map((n) => (Array.isArray(n.finger) && n.staff !== "bass" && n.hand !== "L" ? n.finger.length - 1 : 0))) : 0, fingStack = fingN ? fingN * 10 + 10 : 0; // 화음에 쌓은 번호의 높이(+ 위로 뻗은 기둥)
+      const aboveH = (opts.chords && opts.chords.length ? 34 : 24) + (hasF ? 22 : 0) + fingStack + (opts.above || 0), staffH = SP * 4, gapGrand = 64 + (hasF && opts.clef === "grand" ? 16 : 0), below = 30 + (hasF ? 14 : 0) + (opts.names ? 6 : 0) + (opts.below || 0);
       const sysH = aboveH + staffH + (staves.length > 1 ? gapGrand + staffH : 0) + below;
       const H = lines * sysH + 4;
       const P = [];
@@ -1054,7 +1098,7 @@
         if (!it.ms.length) { G.push(restGlyph(x, si.yS[sname], d)); G.push(`</g>`); P.push(G.join("")); return; }
         const steps = it.sp.map((s) => s.step);
         const filled = d < 2 - 1e-6, stemmed = d < 4 - 1e-6;
-        const dotted = [3, 1.5, 0.75, 0.375].some((v) => Math.abs(d - v) < 1e-6);
+        const dots = [3, 1.5, 0.75, 0.375].some((v) => Math.abs(d - v) < 1e-6) ? 1 : [3.5, 1.75, 0.875].some((v) => Math.abs(d - v) < 1e-6) ? 2 : 0;
         // 2도 겹침: 기둥 반대쪽으로 머리를 민다
         const offs = steps.map(() => 0);
         for (let j = 1; j < steps.length; j++) if (steps[j] - steps[j - 1] === 1 && offs[j - 1] === 0) offs[j] = it.up ? 11 : -11;
@@ -1083,7 +1127,7 @@
           const y = yOf(sname, s.step, si), hx = x + offs[j];
           G.push(`<ellipse class="head${filled ? "" : " open"}" cx="${hx}" cy="${y}" rx="${d >= 4 ? 6.4 : 5.6}" ry="${d >= 4 ? 4.4 : 4.1}" transform="rotate(-18 ${hx} ${y})"/>`);
           heads.push({ it, j, x: hx, y, m: it.ms[j] });
-          if (dotted) G.push(`<circle class="ndot" cx="${x + 10 + Math.max(0, ...offs)}" cy="${y - (s.step % 2 === 0 ? SP / 2 : 0)}" r="1.6"/>`);
+          for (let q = 0; q < dots; q++) G.push(`<circle class="ndot" cx="${x + 10 + q * 5 + Math.max(0, ...offs)}" cy="${y - (s.step % 2 === 0 ? SP / 2 : 0)}" r="1.6"/>`);
         });
         // 기둥과 꼬리
         if (stemmed) {
@@ -1166,10 +1210,10 @@
         });
       });
       // 코드 기호, 표시, 페달
-      (opts.chords || []).forEach((c) => { const { si, x } = xAt(c.t + 1e-6); P.push(`<text class="chname" x="${x - 4}" y="${si.yS[staves[0]] - 16}">${c.name}</text>`); });
+      (opts.chords || []).forEach((c) => { const { si, x } = xAt(c.t + 1e-6); P.push(`<text class="chname" x="${x - 4}" y="${si.yS[staves[0]] - 16 - (fingOver ? 16 + fingStack : 0)}">${c.name}</text>`); });
       (opts.marks || []).forEach((mk) => {
         const { si, x } = xAt(mk.t + 1e-6), sname = mk.staff || staves[staves.length - 1];
-        const y = mk.where === "above" ? si.yS[sname] - 14 : mk.where === "between" && staves.length > 1 ? si.yS.treble + staffH + gapGrand / 2 + 4 : si.yS[sname] + staffH + 22;
+        const y = mk.where === "above" ? si.yS[sname] - 14 - (fingOver && sname === "treble" ? 14 + fingStack : 0) : mk.where === "between" && staves.length > 1 ? si.yS.treble + staffH + gapGrand / 2 + 4 : si.yS[sname] + staffH + 22;
         P.push(`<text class="mark-t${/^[pmfsz]+$/.test(mk.text) ? " dyn" : ""}" x="${x}" y="${y}">${mk.text}</text>`);
       });
       (opts.pedal || []).forEach((pd) => {

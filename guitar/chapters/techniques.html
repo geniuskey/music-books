@@ -48,7 +48,7 @@
     <h2>레가토: 해머온과 풀오프</h2>
     <p>오른손으로 줄을 한 번 뜯으면 줄은 몇 초 동안 계속 떨립니다. 그 사이에 왼손이 진동 길이를 바꾸면, 줄은 <b>새로 뜯지 않았는데도</b> 새 음높이로 계속 울립니다. 이것이 레가토<span class="en">(Legato)</span> 기술의 핵심입니다. 1장에서 본 것처럼 줄의 기본 주파수는 진동하는 부분의 길이 \(L_v\)에 반비례하므로, 프렛에서 브리지까지의 길이가 짧아지면 음이 올라갑니다.</p>
     <div class="formula">$$f = \frac{1}{2L_v}\sqrt{\frac{T}{\mu}}, \qquad L_v(n) = L\cdot 2^{-n/12} \;\;\Rightarrow\;\; \frac{f(n_2)}{f(n_1)} = 2^{(n_2-n_1)/12}$$
-      <div class="where">\(L\): 스케일 길이(너트–새들, 648 mm), \(n\): 누른 프렛 번호, \(T\): 장력, \(\mu\): 선밀도. 5프렛에서 7프렛으로 해머온하면 진동 길이가 \(2^{-2/12}\approx 0.891\)배(약 54 mm 짧아짐)가 되어 음이 온음 올라간다. 줄은 원래 떨던 에너지를 그대로 가지고 더 짧은 길이로 '갈아탄다'.</div>
+      <div class="where">\(L\): 스케일 길이(너트–새들, 648 mm), \(n\): 누른 프렛 번호, \(T\): 장력, \(\mu\): 선밀도. 5프렛에서 7프렛으로 해머온하면 진동 길이가 \(2^{-2/12}\approx 0.891\)배(약 53 mm 짧아짐)가 되어 음이 온음 올라간다. 줄은 원래 떨던 에너지를 그대로 가지고 더 짧은 길이로 '갈아탄다'.</div>
     </div>
     <p><b>해머온</b><span class="en">(Hammer-on)</span>은 손가락 끝을 망치처럼 프렛 바로 뒤에 내리쳐 줄을 프렛에 붙이는 동작입니다. 줄이 이미 떨고 있다면 진동이 이어지고, 손가락이 줄을 때리는 충격이 약간의 에너지를 더 보탭니다. 그래서 개방현이나 낮은 프렛을 뜯지 않고 손가락으로만 때려도 소리가 납니다(왼손만으로 치는 '해머온 프롬 나싱'<span class="en">(Hammer-on from nowhere)</span>). <b>풀오프</b><span class="en">(Pull-off)</span>는 반대로, 누르고 있던 손가락을 그냥 들어 올리는 것이 아니라 줄을 옆으로(바닥 쪽으로) 살짝 걸어 당기면서 떼는 동작입니다. 사실상 <b>왼손 손가락으로 줄을 뜯는</b> 셈이어서, 아래 음(더 낮은 프렛이나 개방현)은 미리 짚어 두어야 합니다.</p>
     <figure class="diagram">
@@ -309,7 +309,7 @@
     <h2>인공 하모닉스와 핀치 하모닉스</h2>
     <p>자연 하모닉스는 개방현의 배음만 낼 수 있습니다. 하지만 프렛을 누르면 진동하는 줄의 길이가 \(L_f = L\cdot2^{-f/12}\)인 새 줄이 생기고, 그 줄의 마디는 누른 프렛에서 다시 \(1/2, 1/3, 1/4\)… 지점에 있습니다. 프렛 간격은 길이에 비례해 줄어드므로 이 마디들은 정확히 <b>누른 프렛 + 12, +7(과 +19), +5</b>프렛 위에 옵니다. 이 원리로 아무 음이나 하모닉스로 내는 것이 <b>인공 하모닉스</b><span class="en">(Artificial harmonics)</span>입니다.</p>
     <div class="formula">$$x_{\text{터치}} = d_f + \frac{L_f}{n} = d_{f + 12\log_2\frac{n}{n-1}}, \qquad n=2 \Rightarrow f+12, \quad n=3 \Rightarrow f+7.02, \quad n=4 \Rightarrow f+4.98$$
-      <div class="where">\(d_f = L(1-2^{-f/12})\): 너트에서 \(f\)프렛까지 거리. 누른 점을 새 너트로 보면 1절의 프렛 공식이 그대로 반복된다. 카포를 끼운 기타의 하모닉스 자리가 카포 프렛만큼 그대로 올라가는 것과 같은 이치다.</div>
+      <div class="where">\(d_f = L(1-2^{-f/12})\): 너트에서 \(f\)프렛까지 거리. 누른 점을 새 너트로 보면 3장의 프렛 공식이 그대로 반복된다. 카포를 끼운 기타의 하모닉스 자리가 카포 프렛만큼 그대로 올라가는 것과 같은 이치다.</div>
     </div>
     <div class="tq-fig-row">
       <figure class="diagram">
@@ -382,7 +382,7 @@
       <div class="sim-note">손날 위치 0 mm는 새들 위에 겨우 닿은 가장 가벼운 뮤트, 30 mm는 음높이가 흐려지는 무거운 뮤트입니다. 리프를 재생하면서 슬라이더를 움직여 '단단한 척'이 나는 자리(대략 8–15 mm)를 찾아보세요. 그래프: 6번 줄 E2 기본음의 진폭 감쇠(dB). 회색은 개방, 강조색은 지금 뮤트 위치. 리프는 모두 이 책을 위해 만든 연습용입니다. 모델: 뮤트는 카플러스–스트롱 루프 감쇠를 \(1-(0.0012 + 8.2\times10^{-5}x^2)\)로, 밝기를 \(0.6-0.012x\)로 바꾸고 2.2 kHz 저역 통과 필터를 통과시키는 근사(위 식의 \(x^2\) 의존성을 반영). 데드 노트는 짧은 잡음 타격음입니다.</div>
     </div>
 
-    <div class="callout tip"><strong>연습법: 팜 뮤트</strong> ① 손날을 새들 위에 올려 뮤트가 거의 안 되는 자리에서 시작해, 6번 줄 개방을 8분음표로 치면서 1 mm씩 앞으로 옮겨 '단단하지만 음높이가 들리는' 자리를 찾습니다. 그 자리를 손이 기억하게 하는 것이 목표입니다. ② 손목을 바디에 고정하지 말고, 손날이 줄 위에서 가볍게 '떠 있는' 느낌으로. 눌러 버리면 음이 플랫됩니다(줄이 새들 쪽으로 눌려 장력이 변함). ③ 뮤트 음과 개방 악센트를 번갈아 치는 리프(위 '8분 척')를 템포 90 → 140으로. ④ 데드 노트는 왼손 손가락 서너 개를 줄에 평평하게 얹고, 소리가 '칙' 하나만 날 때까지 힘을 조절합니다. 줄이 프렛에 닿으면 음이 섞입니다.</div>
+    <div class="callout tip"><strong>연습법: 팜 뮤트</strong> ① 손날을 새들 위에 올려 뮤트가 거의 안 되는 자리에서 시작해, 6번 줄 개방을 8분음표로 치면서 1 mm씩 앞으로 옮겨 '단단하지만 음높이가 들리는' 자리를 찾습니다. 그 자리를 손이 기억하게 하는 것이 목표입니다. ② 손목을 바디에 고정하지 말고, 손날이 줄 위에서 가볍게 '떠 있는' 느낌으로. 눌러 버리면 음이 샤프됩니다(줄이 아래로 눌려 장력이 커짐). ③ 뮤트 음과 개방 악센트를 번갈아 치는 리프(위 '8분 척')를 템포 90 → 140으로. ④ 데드 노트는 왼손 손가락 서너 개를 줄에 평평하게 얹고, 소리가 '칙' 하나만 날 때까지 힘을 조절합니다. 줄이 프렛에 닿으면 음이 섞입니다.</div>
   </section>
 
   <!-- =============================================================== 9 -->
@@ -764,7 +764,7 @@ const TQX = {
     if (t0) { const t = MB.now() - t0; ctx.fillStyle = P.warn; ctx.fillRect(X(Math.min(t, plan.total)) - 1, y1, 2, y0 - y1); }
   }, { aspect: 0.36, minHeight: 160, maxHeight: 240 });
   document.getElementById("tq-sl-play").addEventListener("click", play);
-  document.getElementById("tq-sl-stop").addEventListener("click", stop);
+  document.getElementById("tq-sl-stop").addEventListener("click", () => { stop(); update(); });
   document.querySelectorAll("#sim-tq-slide [data-pre]").forEach((b) => b.addEventListener("click", () => {
     const [a, bb, du] = b.dataset.pre.split(",").map(Number); A.set(a, false); B.set(bb, false); D.set(du, false); update(); play();
   }));
@@ -777,10 +777,10 @@ const TQX = {
   const STR = [{ s: 5, d: 0.254, lab: "1번 줄 .010" }, { s: 4, d: 0.3302, lab: "2번 줄 .013" }, { s: 3, d: 0.4318, lab: "3번 줄 .017" }];
   const strSel = MB.seg("tq-bd-str", () => { stopVoice(); setup(); });
   const fret = MB.range("tq-bd-fret", (v) => v + "프렛", () => { stopVoice(); setup(); });
-  const tgt = MB.seg("tq-bd-tgt", () => { refresh(); });
+  const tgt = MB.seg("tq-bd-tgt", () => { marks(); refresh(); });
   const dR = MB.range("tq-bd-d", (v) => v.toFixed(1) + " mm", () => { ensureVoice(); refresh(true); });
-  const fb = GT.fretboard("#tq-bd-fb", { frets: 17, labels: "none", play: false, onClick(s, f) {
-    const k = STR.findIndex((o) => o.s === s); if (k < 0 || f < 3) { msg("벤딩 트레이너는 1–3번 줄의 3–17프렛을 씁니다.", ""); return false; }
+  const fb = GT.fretboard("#tq-bd-fb", { frets: 20, labels: "none", play: false, onClick(s, f) {
+    const k = STR.findIndex((o) => o.s === s); if (k < 0 || f < 3 || f > 17) { msg("벤딩 트레이너는 1–3번 줄의 3–17프렛을 씁니다.", ""); return false; }
     strSel.set(String(k), false); fret.set(f, false); stopVoice(); setup(); pick(); return false; } });
   let voice = null, vEnd = 0, game = null, tries = 0, hits = 0, holdRaf = 0, animRaf = 0;
   const S = () => STR[+strSel()];
@@ -797,12 +797,11 @@ const TQX = {
   const target = () => +tgt() * 100;
   const midi0 = () => GT.STANDARD[S().s] + fret();
   function msg(t, cls) { const el = document.getElementById("tq-bd-msg"); el.innerHTML = t; el.className = "sim-msg" + (cls ? " " + cls : ""); }
-  function setup() {
-    dR.set(0, false);
+  function marks() {
     const tg = S().s, f = fret();
-    fb.set([{ s: tg, f, cls: "root", label: String(f) }, { s: tg, f: Math.min(f + +tgt(), 17), cls: "ghost", label: "목" }]);
-    refresh();
+    fb.set([{ s: tg, f, cls: "root", label: String(f) }, { s: tg, f: f + +tgt(), cls: "ghost", label: "목" }]);
   }
+  function setup() { dR.set(0, false); marks(); refresh(); }
   function refresh(live) {
     const m = model(dR()), c = m.cents, err = c - target();
     MB.stat("tq-bd-o-c", `+${c.toFixed(0)}¢ <small>${TQX.centsName(midi0() + c / 100)}</small>`);
@@ -864,7 +863,7 @@ const TQX = {
   document.getElementById("tq-bd-ref").addEventListener("click", () => {
     MB.ctx(); const m = midi0() + +tgt();
     const v = TQX.sus(m, { dur: 3, decay: 0.999, vel: 0.75 }); if (v) v.release(MB.now() + 1.6, 0.1);
-    fb.flash(S().s, Math.min(fret() + +tgt(), 17), 500);
+    fb.flash(S().s, fret() + +tgt(), 500);
   });
   document.querySelectorAll("#sim-tq-bend [data-demo]").forEach((b) => b.addEventListener("click", () => {
     const k = b.dataset.demo, dh = need(100), dw = need(200);
@@ -927,10 +926,10 @@ const TQX = {
   function live() {
     if (!cur) return;
     const ctx = MB.ctx(), t = ctx.currentTime, tg = targets();
-    if (t < cur.t0 + del()) return; // 아직 시작 전이면 예약값 유지
-    cur.osc.frequency.setTargetAtTime(rate(), t, 0.03);
+    const at = Math.max(t, cur.t0 + cur.del); // 아직 시작 전이면 비브라토가 시작되는 순간부터 반영
+    cur.osc.frequency.setTargetAtTime(rate(), at, 0.03);
     cur.osc.setPeriodicWave(style() === "rock" ? cosWave : sineWave);
-    cur.amp.gain.setTargetAtTime(tg.amp, t, 0.05); cur.off.offset.setTargetAtTime(tg.off, t, 0.05);
+    [[cur.amp.gain, tg.amp], [cur.off.offset, tg.off]].forEach(([p, v]) => { p.cancelScheduledValues(at); p.setTargetAtTime(v, at, 0.05); });
   }
   let sineWave = null;
   function stop() { if (cur) { const t = MB.now(); try { cur.v.release(t, 0.06); cur.osc.stop(t + 0.1); cur.off.stop(t + 0.1); } catch (e) {} cur = null; } }
@@ -944,7 +943,7 @@ const TQX = {
     amp.gain.value = 0; off.offset.value = 0;
     osc.connect(amp); amp.connect(v.src.playbackRate); off.connect(v.src.playbackRate);
     osc.start(t0 + del()); off.start(t0);
-    cur = { v, osc, amp, off, t0, end: t0 + 6.2 };
+    cur = { v, osc, amp, off, t0, del: del(), end: t0 + 6.2 };
     const tg = targets();
     amp.gain.setTargetAtTime(tg.amp, t0 + del(), 0.08); off.offset.setTargetAtTime(tg.off, t0 + del(), 0.08);
     v.release(t0 + 6, 0.3);
@@ -960,20 +959,20 @@ const TQX = {
   }
   const SPAN = 2.5;
   const cv = MB.canvas("#tq-vb-cv", (ctx, w, h) => {
-    const P = MB.palette(), x0 = 46, x1 = w - 10, yc = h / 2, sc = (h / 2 - 18) / 110;
+    const P = MB.palette(), x0 = 46, x1 = w - 10, yc = h / 2, top = Math.max(110, 1.1 * (style() === "rock" ? wid() : wid() / 2)), sc = (h / 2 - 18) / top;
     const Y = (c) => yc - c * sc;
     ctx.font = "10px " + TQX.mono(); ctx.textAlign = "right"; ctx.textBaseline = "middle";
-    [-100, -50, 0, 50, 100].forEach((c) => { ctx.strokeStyle = c ? P.grid : P.axis; ctx.beginPath(); ctx.moveTo(x0, Y(c)); ctx.lineTo(x1, Y(c)); ctx.stroke(); ctx.fillStyle = P.dim; ctx.fillText((c > 0 ? "+" : "") + c + "¢", x0 - 4, Y(c)); });
+    (top > 130 ? [-200, -100, 0, 100, 200].filter((c) => Math.abs(c) <= top) : [-100, -50, 0, 50, 100]).forEach((c) => { ctx.strokeStyle = c ? P.grid : P.axis; ctx.beginPath(); ctx.moveTo(x0, Y(c)); ctx.lineTo(x1, Y(c)); ctx.stroke(); ctx.fillStyle = P.dim; ctx.fillText((c > 0 ? "+" : "") + c + "¢", x0 - 4, Y(c)); });
     let pts;
     if (cur && trace.length) pts = trace.map(([t, c]) => [t - (trace[trace.length - 1][0] - SPAN), c]);
     else { // 미리보기
       pts = []; const st = style(), W = wid();
       for (let i = 0; i <= 400; i++) { const t = (i / 400) * SPAN, env = t < del() ? 0 : 1 - Math.exp(-(t - del()) / 0.08); pts.push([t, cAt(st, W, 2 * Math.PI * rate() * Math.max(0, t - del()), env)]); }
     }
-    ctx.beginPath(); pts.forEach(([t, c], i) => { const x = x0 + (Math.max(0, t) / SPAN) * (x1 - x0); i ? ctx.lineTo(x, Y(MB.clamp(c, -110, 210))) : ctx.moveTo(x, Y(c)); });
+    ctx.beginPath(); pts.forEach(([t, c], i) => { const x = x0 + (Math.max(0, t) / SPAN) * (x1 - x0); i ? ctx.lineTo(x, Y(MB.clamp(c, -top, top))) : ctx.moveTo(x, Y(c)); });
     ctx.strokeStyle = P.accent; ctx.lineWidth = 2.2; ctx.stroke();
     const mean = style() === "rock" ? wid() / 2 : 0;
-    ctx.setLineDash([6, 4]); ctx.strokeStyle = P.accent2; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(x0, Y(Math.min(mean, 105))); ctx.lineTo(x1, Y(Math.min(mean, 105))); ctx.stroke(); ctx.setLineDash([]);
+    ctx.setLineDash([6, 4]); ctx.strokeStyle = P.accent2; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(x0, Y(mean)); ctx.lineTo(x1, Y(mean)); ctx.stroke(); ctx.setLineDash([]);
     ctx.textAlign = "left"; ctx.fillStyle = P.dim; ctx.font = "11px " + TQX.font();
     ctx.fillText(cur ? "실시간 음높이 (최근 2.5초)" : "미리보기 — ▶ 피킹으로 소리 내기", x0 + 4, 10);
   }, { aspect: 0.42, minHeight: 190, maxHeight: 280 });
@@ -982,8 +981,8 @@ const TQX = {
     const t = MB.now() - cur.t0;
     if (MB.now() > cur.end) { cur = null; cv.redraw(); return; }
     if (t < 0) return;
-    if (t > del()) phase += 2 * Math.PI * rate() * dt;
-    const env = t < del() ? 0 : 1 - Math.exp(-(t - del()) / 0.08);
+    if (t > cur.del) phase += 2 * Math.PI * rate() * dt;
+    const env = t < cur.del ? 0 : 1 - Math.exp(-(t - cur.del) / 0.08);
     trace.push([t, cAt(style(), wid(), phase, env)]);
     while (trace.length && trace[0][0] < t - SPAN) trace.shift();
     cv.redraw();

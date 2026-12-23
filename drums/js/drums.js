@@ -632,7 +632,7 @@
       toggle() { running ? api.stop() : api.start(); return running; },
       setEvents(ev) { list = ev.slice().sort((a, b) => a.t - b.t); if (running) { idx = list.findIndex((e) => e.t >= beatPos + EPS); if (idx < 0) idx = list.length; } },
       /** 지금 재생 위치(박, 대략, 0 ≤ beat < length) */
-      get beat() { if (!running) return 0; const spb = 60 / bpm(); const b = beatPos + (MB.now() - lastTime) / spb; return b < 0 ? b + length() : b; },
+      get beat() { if (!running) return 0; const spb = 60 / bpm(); const b = beatPos + (MB.now() - lastTime) / spb; return b < 0 ? (loopNo ? b + length() : 0) : b; },
       get loopNo() { return loopNo; },
       get running() { return running; },
     };
@@ -865,7 +865,7 @@
     flam_tap:    { pas: 22, ko: "플램 탭", en: "Flam Tap", div: 4, sticking: "lR^ R rL^ L lR^ R rL^ L", group: "flam" },
     flamacue:    { pas: 23, ko: "플라마큐", en: "Flamacue", div: 4, sticking: "lR L^ R L lR - - -", group: "flam" },
     flam_pd:     { pas: 24, ko: "플램 패러디들", en: "Flam Paradiddle", div: 4, sticking: "lR^ L R R rL^ R L L", group: "flam" },
-    pataflafla:  { pas: 27, ko: "파타플라플라", en: "Pataflafla", div: 4, sticking: "lR L R rL rL R L lR", group: "flam" },
+    pataflafla:  { pas: 27, ko: "파타플라플라", en: "Pataflafla", div: 4, sticking: "lR^ L R rL^ lR^ L R rL^", group: "flam" },
     swiss:       { pas: 28, ko: "스위스 아미 트리플렛", en: "Swiss Army Triplet", div: 3, sticking: "lR^ R L lR^ R L", group: "flam" },
     drag:        { pas: 31, ko: "드래그(러프)", en: "Drag", div: 2, sticking: "llR^ - rrL^ -", group: "drag" },
     drag_tap:    { pas: 32, ko: "싱글 드래그 탭", en: "Single Drag Tap", div: 2, sticking: "llR L^ rrL R^", group: "drag" },
@@ -958,7 +958,7 @@
   document.addEventListener("keydown", (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
     const tag = (e.target && e.target.tagName) || "";
-    if (/INPUT|TEXTAREA|SELECT/.test(tag) || (e.target && e.target.isContentEditable)) return;
+    if (/TEXTAREA|SELECT/.test(tag) || (tag === "INPUT" && e.target.type !== "range") || (e.target && e.target.isContentEditable)) return;
     const k = e.key.toLowerCase(), m = DR.KEYS[k]; if (!m) return;
     const t = keyTarget(); if (!t) return;
     if (k === " " || e.target === document.body) e.preventDefault();

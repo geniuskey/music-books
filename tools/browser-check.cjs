@@ -62,8 +62,12 @@ function pages() {
         document.querySelectorAll(".seg button").forEach((b) => b.click());
       }).catch((e) => errs.push("controls: " + e.message));
       await page.waitForTimeout(300);
-      const m = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: innerWidth, nan: [...document.querySelectorAll(".stat .v, output")].filter((e) => /NaN|Infinity|undefined/.test(e.textContent)).map((e) => e.id || e.textContent).slice(0, 5) }));
+      const m = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: innerWidth,
+        unnamed: [...document.querySelectorAll("main button, main input, main select, main textarea")].filter((e) => e.getClientRects().length
+          && !(e.getAttribute("aria-label") || e.getAttribute("aria-labelledby") || e.title || e.placeholder || e.textContent.trim() && e.tagName === "BUTTON" || [...(e.labels || [])].some((l) => l.textContent.trim()))).map((e) => e.id || e.outerHTML.slice(0, 60)),
+        nan: [...document.querySelectorAll(".stat .v, output")].filter((e) => /NaN|Infinity|undefined/.test(e.textContent)).map((e) => e.id || e.textContent).slice(0, 5) }));
       if (m.sw > m.iw + 1) errs.push(`horizontal overflow ${m.sw} > ${m.iw}`);
+      if (m.unnamed.length) errs.push(`${m.unnamed.length} control(s) without an accessible name: ${m.unnamed.slice(0, 5).join(", ")}`);
       if (m.nan.length) errs.push("NaN/Infinity in readouts: " + m.nan.join(", "));
       if (shots) await page.screenshot({ path: path.join(shots, rel.replace(/\//g, "__").replace(/\.html$/, "") + `.${name}.png`), fullPage: false });
       if (errs.length) { bad++; console.log(`FAIL ${rel} [${name}]\n  ` + [...new Set(errs)].slice(0, 8).join("\n  ")); }

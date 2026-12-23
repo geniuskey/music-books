@@ -94,7 +94,7 @@ GuitarBook은 [MusicBook(fundamentals)](../fundamentals/CONTRIBUTING.md)과 같�
   - `fb.mark([{s,f,label,cls}], cls)`, `fb.set(list, cls)`, `fb.clear(cls?)`, `fb.unmark(s,f)`, `fb.has(s,f)`, `fb.flash(s,f,ms)`(줄 떨림 포함), `fb.showShape(shape, {fingers, root, label:"fingers"|"notes"|"intervals", cls, keep})`, `fb.showScale(rootPc, steps, {from, to, label:"notes"|"none", keep})`, `fb.setLabels(mode, root)`, `fb.setTuning(t)`, `fb.setCapo(c)`, `fb.setRange(from, frets)`, `fb.guitar`(내장 기타), `fb.pos(s,f)`.
   - 점 cls: `mark`(주색) `alt`(보조색) `root`(빨강) `open`(테두리) `ghost` `dim` `ok` `bad` `x`(×). `onClick`이 `false`를 돌려주면 소리를 내지 않는다.
 - `GT.chordDiagram(el|null, shape, {name, fingers, barre, base, labels:"fingers"|"notes"|"intervals"|"none", root, tuning, capo, highlight:[s…], interactive, onPick(s,f), rows})` 세로 다이어그램. `el`이 null이면 SVG 문자열을 돌려준다. 코드 카드 격자: `<div class="gt-chords"><button>${svg}<small>설명</small></button>…</div>`(`.on` 강조).
-- `GT.tab(sel, notes, {beatsPerBar:4, chords:[{t,name}], rhythm:true, barsPerLine})` TAB 악보 → `{highlight(i), at(beat), clear(), setNotes(notes, chords), notes}`. 음표 `{t(박), d(박), s, f, tech:"h"|"p"|"/"|"\\"|"b"|"r"|"~"|"x"|"harm"|"pm", bend(반음)}`.
+- `GT.tab(sel, notes, {beatsPerBar:4, beam:1(들보로 묶는 박 단위, 6/8은 1.5), chords:[{t,name}], rhythm:true, barsPerLine})` TAB 악보 → `{highlight(i), at(beat), clear(), setNotes(notes, chords), notes}`. 음표 `{t(박), d(박), s, f, tech:"h"|"p"|"/"|"\\"|"b"|"r"|"~"|"x"|"harm"|"pm", bend(반음)}`.
 - `GT.parseAsciiTab(text, {step:0.5})` 텍스트 TAB(1번 줄부터 6줄) → 음표.
 - CSS: `.gt-strum`(스트럼 슬롯 격자, `style="--n:8"`, 버튼 `.beat .d .u .x .now`), `.gt-big`(큰 숫자).
 

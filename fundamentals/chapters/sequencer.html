@@ -599,7 +599,7 @@ function bjorklund(k, n) {
       h += `<input type="range" min="-12" max="12" step="1" value="${s.tune}" data-t="${ti}" data-k="tune" style="--fill:${((s.tune + 12) / 24) * 100}%" aria-label="${t.name} 음높이">`;
       h += `<input type="range" min="0.3" max="4" step="0.1" value="${s.decay}" data-t="${ti}" data-k="decay" style="--fill:${((s.decay - 0.3) / 3.7) * 100}%" aria-label="${t.name} 감쇠">`;
       h += `<input type="checkbox" data-t="${ti}" data-k="swing" ${s.swing ? "checked" : ""} aria-label="${t.name} 스윙">`;
-      h += t.alts.length > 1 ? `<select class="vcol" data-t="${ti}" data-k="voice">${t.alts.map((a) => `<option value="${a}" ${a === s.voice ? "selected" : ""}>${MB.DRUM_NAMES[a]}</option>`).join("")}</select>` : `<span class="vcol">${MB.DRUM_NAMES[t.alts[0]]}</span>`;
+      h += t.alts.length > 1 ? `<select class="vcol" data-t="${ti}" data-k="voice" aria-label="트랙 ${ti + 1} 음색">${t.alts.map((a) => `<option value="${a}" ${a === s.voice ? "selected" : ""}>${MB.DRUM_NAMES[a]}</option>`).join("")}</select>` : `<span class="vcol">${MB.DRUM_NAMES[t.alts[0]]}</span>`;
     });
     mixEl.innerHTML = h;
   }

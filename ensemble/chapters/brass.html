@@ -84,7 +84,7 @@
     <p>그리고 몇몇 배음은 평균율과 맞지 않습니다. 배음 \(n\)의 평균율 대비 어긋남은 다음과 같습니다.</p>
     <div class="formula">
       $$\Delta_n = 1200\log_2 n \;-\; 100\cdot\operatorname{round}\!\Big(12\log_2 n\Big)\ \text{센트}$$
-      <div class="where">3배음(5도)은 +2센트로 거의 맞고, 5배음(장3도)은 −14센트로 약간 낮습니다. 그러나 <b>7배음은 −31센트</b>(B♭보다 꽤 낮음), <b>11배음은 −49센트</b>(F와 F♯의 정확히 중간), 13배음은 −59센트입니다. 그래서 7·11·13배음은 보통 쓰지 않거나, 입술로 끌어올려(립 벤딩) 씁니다.</div>
+      <div class="where">3배음(5도)은 +2센트로 거의 맞고, 5배음(장3도)은 −14센트로 약간 낮습니다. 그러나 <b>7배음은 −31센트</b>(B♭보다 꽤 낮음), <b>11배음은 −49센트</b>(F♯보다 낮아 F와 F♯의 거의 한가운데), 13배음은 +41센트(A♭보다 높고 A보다 59센트 낮음)입니다. 그래서 7·11·13배음은 보통 쓰지 않거나, 입술로 끌어올려(립 벤딩) 씁니다.</div>
     </div>
     <p>군대 나팔(뷰글) 신호는 밸브 없는 관 하나로 부는 음악이라, 3·4·5·6·8배음, 곧 도·미·솔의 화음 음만으로 지어집니다. 아래의 '나팔 신호'는 이 책이 그 방식으로 지은 짧은 신호입니다.</p>
 
@@ -117,14 +117,14 @@
         <thead><tr><th>누르는 밸브</th><th>0</th><th>2</th><th>1</th><th>1+2 (또는 3)</th><th>2+3</th><th>1+3</th><th>1+2+3</th></tr></thead>
         <tbody>
           <tr><td>낮아지는 반음</td><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td></tr>
-          <tr><td>실제 어긋남(트럼펫)</td><td>0</td><td>0</td><td>0</td><td>+10¢ (3번만: 0)</td><td>+16¢</td><td>+30¢</td><td>+53¢</td></tr>
+          <tr><td>실제 어긋남(트럼펫)</td><td>0</td><td>0</td><td>0</td><td>+10¢ (3번만: 0)</td><td>+16¢</td><td>+30¢</td><td>+54¢</td></tr>
         </tbody>
       </table>
     </div>
-    <p>여섯 반음을 낮출 수 있으면 4도 간격인 배음 2와 3 사이(완전5도 = 7반음)를 제외한 모든 빈칸이 메워져, 관 하나로 반음계 전체를 낼 수 있습니다. 문제는 <b>조합</b>입니다. 반음 \(s\)를 낮추려면 관 전체 길이를 \(2^{s/12}\)배로 늘려야 하는데, 각 밸브의 우회관은 <b>원래 관 \(L_0\)</b>를 기준으로 재어 두었습니다.</p>
+    <p>2배음 위에서 가장 넓은 빈칸은 배음 2와 3 사이(완전5도 = 7반음)이고, 그 사이의 음은 여섯 개입니다. 그래서 여섯 반음을 낮출 수 있으면 2배음 위의 모든 빈칸이 메워져, 관 하나로 반음계 전체를 낼 수 있습니다. 문제는 <b>조합</b>입니다. 반음 \(s\)를 낮추려면 관 전체 길이를 \(2^{s/12}\)배로 늘려야 하는데, 각 밸브의 우회관은 <b>원래 관 \(L_0\)</b>를 기준으로 재어 두었습니다.</p>
     <div class="formula">
       $$\text{필요한 길이}\;=\;L_0\big(2^{s/12}-1\big), \qquad \text{1번 + 3번}\;=\;L_0\big(2^{2/12}-1\big)+L_0\big(2^{3/12}-1\big) = 0.312\,L_0 \;\lt\; 0.335\,L_0$$
-      <div class="where">1번 밸브를 누르면 관이 이미 길어진 상태라, 그 위에 3번 밸브로 단3도를 더 낮추려면 3번 관이 더 길어야 합니다. 조합할수록 우회관이 모자라 음이 <b>높게</b> 납니다. 1+3은 약 +30센트, 1+2+3은 +53센트로 거의 반음의 절반입니다.</div>
+      <div class="where">1번 밸브를 누르면 관이 이미 길어진 상태라, 그 위에 3번 밸브로 단3도를 더 낮추려면 3번 관이 더 길어야 합니다. 조합할수록 우회관이 모자라 음이 <b>높게</b> 납니다. 1+3은 약 +30센트, 1+2+3은 +54센트로 반음의 절반쯤입니다.</div>
     </div>
     <p>그래서 트럼펫에는 1·3번 우회관에 손가락으로 당기는 고리(트리거·킥 슬라이드)가 있고, 튜바·유포니움·호른은 보정용 관을 따로 두는 <b>보정 시스템</b><span class="en">(Compensating system)</span>을 씁니다. 트롬본은 이 문제가 없습니다. 슬라이드를 원하는 만큼 정확히 뺄 수 있기 때문입니다. 슬라이드의 일곱 <b>포지션</b>은 반음씩 낮추고, 관 길이가 지수적으로 늘어나야 하므로 아래 포지션으로 갈수록 간격이 넓어집니다(1→2 포지션 약 8 cm, 6→7 포지션 약 11 cm).</p>
 
@@ -161,7 +161,7 @@
           <tr><td><b>호른</b></td><td>약 3.7 m (F) / 2.7 m (B♭)</td><td>좁은 관이 점점 넓어지는 원뿔, 큰 벨</td><td>F: 적은 음보다 완전5도 아래</td><td>둥글고 어둡다. 벨이 뒤를 향해 벽에 반사된 소리를 듣는다.</td></tr>
           <tr><td><b>트럼펫</b></td><td>약 1.48 m (B♭)</td><td>대부분 원통, 끝만 벌어짐</td><td>B♭: 장2도 아래</td><td>밝고 멀리 간다. 벨이 객석을 향한다.</td></tr>
           <tr><td><b>트롬본</b></td><td>약 2.75 m (B♭)</td><td>슬라이드 구간은 원통</td><td>없음(실음, 낮은음·테너 음자리표)</td><td>여리게는 부드럽고 세게는 가장 '찢어지는' 금관.</td></tr>
-          <tr><td><b>튜바</b></td><td>약 5.5 m (F) – 5.8 m (B♭, C)</td><td>굵은 원뿔</td><td>없음(실음)</td><td>금관과 오케스트라 전체의 바닥.</td></tr>
+          <tr><td><b>튜바</b></td><td>약 3.7 m (F) – 5.5 m (B♭)</td><td>굵은 원뿔</td><td>없음(실음)</td><td>금관과 오케스트라 전체의 바닥.</td></tr>
         </tbody>
       </table>
     </div>
@@ -175,7 +175,7 @@
           <path d="M70 -5 Q95 -6 110 -24 L110 24 Q95 6 70 5 Z" fill="var(--en-br)"/>
           <g fill="none" stroke="var(--accent)" stroke-width="2"><path d="M125 -22 Q140 0 125 22"/><path d="M150 -34 Q172 0 150 34"/><path d="M178 -44 Q204 0 178 44"/></g>
           <path d="M205 0 H260" stroke="var(--accent)" stroke-width="2" marker-end="url(#br-ar)"/>
-          <text x="236" y="22" text-anchor="middle" class="t-mono">고역은 앞으로 곧게</text>
+          <text x="262" y="22" text-anchor="middle" class="t-mono">고역은 앞으로 곧게</text>
         </g>
         <text x="510" y="22" text-anchor="middle" class="t">호른: 벨이 뒤로</text>
         <g transform="translate(470,110)">
@@ -285,8 +285,8 @@
     <ol>
       <li>금관악기의 리드는 <b>입술</b>이다. 입술의 떨림을 관의 공명이 붙잡아, 연주자는 몇 번째 공명에 올라탈지를 고른다.</li>
       <li>벨과 마우스피스가 관의 공명을 \(f_n \approx n f_0\)로 맞춰 놓았다. 관 하나로 낼 수 있는 음이 <b>자연 배음열</b>이다.</li>
-      <li>7배음 −31¢, 11배음 −49¢, 13배음 −59¢로 평균율과 크게 어긋난다. 뷰글 신호는 3·4·5·6·8배음(화음의 음)만으로 짓는다.</li>
-      <li>밸브 2·1·3은 반음·온음·단3도를 낮추고 조합으로 여섯 반음까지 낮춘다. 각 우회관이 원래 관 기준이라 1+3(+30¢), 1+2+3(+53¢)은 높게 난다 — 트리거와 보정 시스템이 필요한 이유.</li>
+      <li>7배음 −31¢, 11배음 −49¢, 13배음 +41¢로 평균율과 크게 어긋난다. 뷰글 신호는 3·4·5·6·8배음(화음의 음)만으로 짓는다.</li>
+      <li>밸브 2·1·3은 반음·온음·단3도를 낮추고 조합으로 여섯 반음까지 낮춘다. 각 우회관이 원래 관 기준이라 1+3(+30¢), 1+2+3(+54¢)은 높게 난다 — 트리거와 보정 시스템이 필요한 이유.</li>
       <li>트롬본의 일곱 포지션은 반음씩 낮추고, 관 길이가 지수적으로 늘어야 하므로 아래 포지션일수록 간격이 넓다.</li>
       <li>금관은 세게 불수록 고역 배음이 살아나 밝아진다(입술 펄스 + 관 속 비선형 전파). 셈여림이 곧 음색이다.</li>
       <li>약음기는 저역을 깎고 특정 대역을 공명시켜 가늘게, 호른의 막은 음은 거칠고 금속적으로 바꾼다. 호른은 벨이 뒤를 향해 둥글게 들린다.</li>
@@ -304,7 +304,7 @@
       </div><div class="quiz-exp">입술의 긴장과 바람은 '몇 번째 공명'에 올라탈지를 정하고, 실제 주파수는 관의 공명이 붙잡는다. 그래서 밸브를 누르지 않고 낼 수 있는 음이 배음열로 한정된다.</div></div>
       <div class="quiz-q"><p>C를 기준음으로 하는 자연 배음열에서 '평균율에서 가장 크게 어긋나는' 배음은?</p><div class="opts">
         <button class="opt">3배음 (G)</button><button class="opt">4배음 (C)</button><button class="opt">5배음 (E)</button><button class="opt" data-correct>11배음 (F와 F♯ 사이)</button>
-      </div><div class="quiz-exp">11배음은 평균율의 F보다 약 49센트 높아 F와 F♯의 정확히 중간이다. 3배음은 +2센트, 5배음은 −14센트로 훨씬 가깝다.</div></div>
+      </div><div class="quiz-exp">11배음은 평균율의 F♯보다 약 49센트 낮고 F보다 약 51센트 높아, 두 음의 거의 한가운데다. 3배음은 +2센트, 5배음은 −14센트로 훨씬 가깝다.</div></div>
       <div class="quiz-q"><p>트럼펫의 1+3 밸브 조합이 높게 나는 이유는?</p><div class="opts">
         <button class="opt">3번 밸브가 고장 나기 쉬워서</button>
         <button class="opt" data-correct>각 우회관이 원래 관 길이 기준으로 재어져, 이미 길어진 관을 다시 낮추기엔 모자라서</button>
@@ -448,6 +448,7 @@ const BR = {
     MB.ctx(); BR.clear(); MB.stopAll();
     const f7 = 7 * BR.F0[inst], fet = MB.mtof(Math.round(MB.ftom(f7)));
     [f7, fet, f7, fet].forEach((f, i) => BR.timers.push(setTimeout(() => { show(7); MB.stat("br-se-c", i % 2 ? "평균율 " + BR.name(fet) : MB.signed(BR.dev(7), 1) + " ¢ (7배음)"); BR.play(inst, f, { dur: 0.9, vel: 0.6 }); }, i * 1000)));
+    BR.timers.push(setTimeout(() => show(7), 4100));
   });
   render(); show(4);
 })();
@@ -486,15 +487,15 @@ const BR = {
     const el = document.getElementById("br-vl-svg");
     if (mode === "valve") {
       const v = [1, 2, 3].map((k) => valves.has(k));
-      el.innerHTML = `<svg viewBox="0 0 600 220" role="img" aria-label="트럼펫 밸브 관">
-        <path d="M30 110 H130" stroke="var(--en-br)" stroke-width="10" fill="none" stroke-linecap="round"/>
+      el.innerHTML = `<svg viewBox="0 0 600 254" role="img" aria-label="트럼펫 밸브 관">
+        <path d="M30 110 H158 M442 110 H504" stroke="var(--en-br)" stroke-width="10" fill="none" stroke-linecap="round"/>
         ${[0, 1, 2].map((i) => {
           const x = 180 + i * 120, on = v[i], len = [VL[1], VL[2], VL[3]][i];
           const loop = 28 + len * 18;
           return `<rect x="${x - 22}" y="78" width="44" height="64" rx="10" fill="${on ? "var(--en-br)" : "var(--bg-elev)"}" stroke="var(--en-br)" stroke-width="2"/>
             <text x="${x}" y="116" text-anchor="middle" class="mono">${i + 1}</text>
             <path d="M${x - 14} 142 V${142 + loop} H${x + 14} V142" fill="none" stroke="${on ? "var(--accent)" : "var(--text-faint)"}" stroke-width="${on ? 6 : 3}" ${on ? "" : 'stroke-dasharray="4 4"'}/>
-            <text x="${x}" y="${152 + loop}" text-anchor="middle" class="lbl">${["온음", "반음", "단3도"][i]}</text>
+            <text x="${x}" y="${161 + loop}" text-anchor="middle" class="lbl">${["온음", "반음", "단3도"][i]}</text>
             ${i < 2 ? `<path d="M${x + 22} 110 H${x + 98}" stroke="var(--en-br)" stroke-width="10"/>` : ""}`;
         }).join("")}
         <path d="M502 110 H540 Q560 108 575 80 L575 140 Q560 112 540 110" fill="var(--en-br)" stroke="var(--en-br)" stroke-width="6"/>
@@ -581,6 +582,7 @@ EN.rangeChart("#br-range", { insts: ["horn", "trumpet", "trombone", "tuba"], wri
       MB.stat("br-dy-r", k ? "ff" : "p (크기만 키움)");
       EN.note(inst, MID[inst], { dur: 1, vel: k ? fv : pv, level: k ? 1 : boost });
     }, i * 1150)));
+    BR.timers.push(setTimeout(update, 4 * 1150));
   });
   update();
 })();
@@ -605,8 +607,8 @@ EN.rangeChart("#br-range", { insts: ["horn", "trumpet", "trombone", "tuba"], wri
   }
   const shift = () => (inst === "trumpet" ? 0 : inst === "horn" ? -5 : -12);
   const parts = () => [{ id: "br-mu", inst, notes: EN.shift(PHR, shift()), art }];
-  function stop() { if (ab) { clearInterval(ab); ab = null; } if (pl) { pl.stop(); pl = null; } }
-  function start() { stop(); MB.ctx(); pl = EN.player({ parts, bpm: 88, loop: true }); pl.start(); }
+  function stop() { if (ab) { clearInterval(ab); ab = null; } if (pl) { pl.stop(); pl = null; } if (art !== artSeg()) { art = artSeg(); update(); } }
+  function start(a) { stop(); if (a != null) art = a; MB.ctx(); pl = EN.player({ parts, bpm: 88, loop: true }); pl.start(); }
   MB.seg("br-mu-inst", (v) => { inst = v; update(); });
   const artSeg = MB.seg("br-mu-art", (v) => { art = v; update(); });
   document.getElementById("br-mu-play").addEventListener("click", () => (pl ? stop() : start()));
@@ -614,7 +616,7 @@ EN.rangeChart("#br-range", { insts: ["horn", "trumpet", "trombone", "tuba"], wri
   document.getElementById("br-mu-ab").addEventListener("click", () => {
     if (ab) { stop(); return; }
     const want = art || "mute"; let open = true;
-    art = ""; start(); update();
+    start(""); update();
     ab = setInterval(() => { open = !open; art = open ? "" : want; update(); }, (60 / 88) * 8 * 1000);
   });
   update();

@@ -94,14 +94,14 @@
           <path d="M0 240 L560 240 L560 60 Z" fill="color-mix(in srgb, var(--text-faint) 14%, transparent)"/>
           <path d="M0 240 L560 60 L560 0 L520 0 L0 200 Z" class="f-acc-soft" stroke="none"/>
           <path d="M0 220 L560 30" class="s-acc" stroke-dasharray="6 5"/>
-          <text x="120" y="60" class="t" style="fill:var(--bad);font-weight:700">불안 · 좌절</text>
-          <text x="120" y="78" class="jam-small">성공률이 너무 낮음: 템포를 내리거나 더 잘게 나눈다</text>
+          <text x="50" y="60" class="t" style="fill:var(--bad);font-weight:700">불안 · 좌절</text>
+          <text x="50" y="78" class="jam-small">성공률이 너무 낮음: 템포를 내리거나 더 잘게 나눈다</text>
           <text x="380" y="200" class="t-dim" style="font-weight:700">지루함 · 정체</text>
           <text x="340" y="218" class="jam-small">이미 되는 것만 반복: 목표를 올린다</text>
           <text x="300" y="104" class="t-acc" transform="rotate(-18 300 104)">학습 구역 (성공률 ≈ 60–80%)</text>
-          <circle cx="90" cy="198" r="6" class="f-acc"/><circle cx="210" cy="166" r="6" class="f-acc"/><circle cx="330" cy="128" r="6" class="f-acc"/><circle cx="450" cy="96" r="6" class="f-acc"/>
-          <path d="M90 198 L210 166 L330 128 L450 96" class="jam-s2"/>
-          <text x="460" y="88" class="jam-small" style="fill:var(--accent-2)">목표를 조금씩 올리며 구역 안에 머무르기</text>
+          <circle cx="90" cy="198" r="6" class="f-acc"/><circle cx="210" cy="162" r="6" class="f-acc"/><circle cx="330" cy="124" r="6" class="f-acc"/><circle cx="450" cy="84" r="6" class="f-acc"/>
+          <path d="M90 198 L210 162 L330 124 L450 84" class="jam-s2"/>
+          <text x="368" y="140" class="jam-small" style="fill:var(--accent-2)">목표를 조금씩 올리며 구역 안에 머무르기</text>
           <text x="280" y="268" class="t-dim" text-anchor="middle">현재 기술 수준 →</text>
           <text x="-14" y="120" class="t-dim" text-anchor="middle" transform="rotate(-90 -14 120)">과제의 난이도 →</text>
         </g>
@@ -131,7 +131,7 @@
         <div class="stat"><span class="k">재생 구간</span><span class="v" id="jam-ck-r1">—</span></div>
         <div class="stat"><span class="k">음 수 · 길이</span><span class="v" id="jam-ck-r2">—</span></div>
       </div>
-      <div class="sim-note">TAB은 A 단조 펜타토닉(5프렛 근처)으로 만든 16음 연습 프레이즈입니다. 덩어리 버튼을 눌러 켜고 끄면, 켠 덩어리들의 처음부터 끝까지가 반복됩니다(사이에 꺼진 덩어리가 있으면 함께 포함). 반복 사이에는 한 박을 쉽니다. 재생 중에도 구간과 템포를 바꿀 수 있습니다. 해볼 것: 덩어리 1만 → 1+2 → 2+3 → 전체 순서로, 각 단계에서 실제 기타로 따라 쳐 3번 연속 깨끗하면 다음 단계로. 모델: 가상 기타(스틸 음색) KS 현 모델, 클릭은 림샷 합성음.</div>
+      <div class="sim-note">TAB은 A 단조 펜타토닉(5프렛 근처)으로 만든 16음 연습 프레이즈입니다. 덩어리 버튼을 눌러 켜고 끄면, 켠 덩어리들의 처음부터 끝까지가 반복됩니다(사이에 꺼진 덩어리가 있으면 함께 포함). 반복 사이에는 한 박 남짓 쉽니다. 재생 중에도 구간과 템포를 바꿀 수 있습니다. 해볼 것: 덩어리 1만 → 1+2 → 2+3 → 전체 순서로, 각 단계에서 실제 기타로 따라 쳐 3번 연속 깨끗하면 다음 단계로. 모델: 가상 기타(스틸 음색) KS 현 모델, 클릭은 림샷 합성음.</div>
     </div>
     <div class="callout tip"><strong>연습법 · 거꾸로 쌓기</strong> 곡의 끝부분이 늘 불안하다면 <b>마지막 덩어리부터</b> 익히세요. 4 → 3+4 → 2+3+4 → 전체. 이렇게 하면 언제나 가장 익숙한 부분을 향해 연주하게 되어, 처음부터 쌓을 때 생기는 '앞부분만 잘하는' 문제를 피할 수 있습니다. 덩어리는 손 모양이 바뀌는 지점이나 숨 쉬는 지점에서 자르는 것이 좋습니다.</div>
   </section>
@@ -166,9 +166,9 @@
         <div class="ctrl"><span>분할</span><div class="seg" id="jam-mt-sub"><button data-value="1" class="on">4분</button><button data-value="2">8분</button><button data-value="3">셋잇단</button><button data-value="4">16분</button></div></div>
         <div class="ctrl"><span>소리</span><div class="seg" id="jam-mt-snd"><button data-value="click" class="on">클릭</button><button data-value="wood">림샷</button><button data-value="drum">드럼</button></div></div>
         <div class="ctrl"><label class="check"><input type="checkbox" id="jam-mt-auto"> 자동 템포 상승</label>
-          <div class="ctrl-row"><select id="jam-mt-every" class="jam-input" style="width:auto"><option value="2">2마디마다</option><option value="4" selected>4마디마다</option><option value="8">8마디마다</option></select><select id="jam-mt-inc" class="jam-input" style="width:auto"><option value="1">+1</option><option value="2" selected>+2</option><option value="4">+4</option><option value="5">+5</option></select><select id="jam-mt-max" class="jam-input" style="width:auto"><option value="100">최대 100</option><option value="120" selected>최대 120</option><option value="160">최대 160</option><option value="200">최대 200</option></select></div></div>
+          <div class="ctrl-row"><select id="jam-mt-every" aria-label="템포를 올리는 간격" class="jam-input" style="width:auto"><option value="2">2마디마다</option><option value="4" selected>4마디마다</option><option value="8">8마디마다</option></select><select id="jam-mt-inc" aria-label="템포 상승 폭" class="jam-input" style="width:auto"><option value="1">+1</option><option value="2" selected>+2</option><option value="4">+4</option><option value="5">+5</option></select><select id="jam-mt-max" aria-label="최대 템포" class="jam-input" style="width:auto"><option value="100">최대 100</option><option value="120" selected>최대 120</option><option value="160">최대 160</option><option value="200">최대 200</option></select></div></div>
         <div class="ctrl"><label class="check"><input type="checkbox" id="jam-mt-gap"> 무음 마디(속으로 세기)</label>
-          <div class="ctrl-row"><select id="jam-mt-on" class="jam-input" style="width:auto"><option value="1">1마디 소리</option><option value="2" selected>2마디 소리</option><option value="4">4마디 소리</option></select><select id="jam-mt-off" class="jam-input" style="width:auto"><option value="1">1마디 무음</option><option value="2" selected>2마디 무음</option><option value="4">4마디 무음</option></select></div></div>
+          <div class="ctrl-row"><select id="jam-mt-on" aria-label="소리 나는 마디 수" class="jam-input" style="width:auto"><option value="1">1마디 소리</option><option value="2" selected>2마디 소리</option><option value="4">4마디 소리</option></select><select id="jam-mt-off" aria-label="무음 마디 수" class="jam-input" style="width:auto"><option value="1">1마디 무음</option><option value="2" selected>2마디 무음</option><option value="4">4마디 무음</option></select></div></div>
         <div class="btn-row"><button class="btn" id="jam-mt-tap">탭 템포</button></div>
       </div>
       <div class="sim-readout">
@@ -532,7 +532,7 @@ const JAM = (function () {
     onStep(step, time) {
       if (step === 0) {
         bar++;
-        if (auto.checked && bar > 0 && bar % +sel("jam-mt-every").value === 0) st.bpm = Math.min(+sel("jam-mt-max").value, st.bpm + +sel("jam-mt-inc").value);
+        if (auto.checked && bar > 0 && bar % +sel("jam-mt-every").value === 0) st.bpm = Math.max(st.bpm, Math.min(+sel("jam-mt-max").value, st.bpm + +sel("jam-mt-inc").value)); // 이미 최대보다 빠르면 그대로 둔다
       }
       if (muted(bar)) return;
       const beat = Math.floor(step / st.sub), subi = step % st.sub;
@@ -549,7 +549,7 @@ const JAM = (function () {
       msg.textContent = m ? "무음 마디: 속으로 박을 세며 계속 치세요" : gap.checked ? "소리 마디" : "재생 중";
       MB.stat("jam-mt-r3", m ? "무음" : "소리");
     },
-    onStop() { lamps.querySelectorAll("button").forEach((b) => b.classList.remove("now")); btn.textContent = "▶ 시작"; msg.classList.remove("quiet"); msg.textContent = "정지됨"; },
+    onStop() { lamps.querySelectorAll("button").forEach((b) => b.classList.remove("now")); btn.textContent = "▶ 시작"; msg.classList.remove("quiet"); msg.textContent = "정지됨"; MB.stat("jam-mt-r3", "정지"); },
   });
   btn.addEventListener("click", () => { if (clk.running) { clk.stop(); return; } if (!MB.ctx()) return; bar = -1; clk.start(); btn.textContent = "■ 정지"; });
   sel("jam-mt-tap").addEventListener("click", () => {
@@ -592,7 +592,7 @@ const JAM = (function () {
     MB.stat("jam-ld-r1", st.cur >= st.target ? "도달!" : n + " <small>칸</small>");
     const ok = st.hist.filter((p) => p.ok).length;
     MB.stat("jam-ld-r2", st.hist.length + " · " + (st.hist.length ? Math.round((100 * ok) / st.hist.length) : 0) + " <small>%</small>");
-    MB.stat("jam-ld-r3", st.best + " <small>BPM</small>");
+    MB.stat("jam-ld-r3", ok || st.best > st.start ? st.best + " <small>BPM</small>" : "—");
     cv.redraw();
   }
   const msg = document.getElementById("jam-ld-msg");
@@ -638,7 +638,7 @@ const JAM = (function () {
     { id: "review", name: "정리 · 녹음 듣기 · 기록", c: "var(--warn)" },
   ];
   const TPL = {
-    15: { warm: 2, chord: 5, jam: 6, review: 2 },
+    15: { warm: 2, chord: 7, jam: 5, review: 1 },
     30: { warm: 4, tech: 6, chord: 6, jam: 10, review: 4 },
     60: { warm: 5, tech: 10, chord: 8, rhythm: 8, song: 12, jam: 10, ear: 4, review: 3 },
   };
@@ -689,7 +689,7 @@ const JAM = (function () {
     if (!run.started) { run.started = true; run.remain = p[run.idx].min * 60; chime(false); }
     run.ticking = true; run.endAt = Date.now() + run.remain * 1000; clearInterval(run.timer); run.timer = setInterval(tick, 250); renderTL(); renderClock();
   });
-  document.getElementById("jam-rt-skip").addEventListener("click", () => { if (!run.started) { run.started = true; run.ticking = true; run.timer = setInterval(tick, 250); } MB.ctx(); advance(); });
+  document.getElementById("jam-rt-skip").addEventListener("click", () => { if (!plan().length) return; if (!run.started) { run.started = true; run.ticking = true; run.timer = setInterval(tick, 250); } MB.ctx(); advance(); });
   document.getElementById("jam-rt-reset").addEventListener("click", () => { resetRun(); renderTL(); renderClock(); });
   function changed() { save(); if (!run.started) resetRun(); renderTL(); renderClock(); }
   list.addEventListener("change", (e) => { const i = +e.target.dataset.i; if (e.target.type === "checkbox") st.items[i].on = e.target.checked; else st.items[i].min = MB.clamp(Math.round(+e.target.value || 1), 1, 60); tplSeg.set("", false); st.tpl = ""; changed(); });
@@ -845,7 +845,7 @@ const JAM = (function () {
     onStop() {
       btn.textContent = "▶ 재생"; g.stop();
       if (bassV) { try { bassV.release(MB.now(), 0.03); } catch (er) {} bassV = null; }
-      $("jam-st-pos").textContent = "1 · 1";
+      curBar = 0; showFb(0); $("jam-st-pos").textContent = "1 · 1";
     },
   });
   btn.addEventListener("click", () => {
@@ -872,10 +872,14 @@ const JAM = (function () {
     MB.stat("jam-st-r2", chords.length + " <small>마디 · " + ((chords.length * 4 * 60) / bpm).toFixed(1) + "초</small>");
     if (rebuildEvents && sch.running) sch.setEvents(buildEvents());
   }
+  let autoDrum = null;
   function applyPreset(i) {
     const p = PRESETS[i]; if (!p) return;
     st.mode = p.m; st.key = p.k; modeSeg.set(p.m, false); $("jam-st-key").value = p.k; $("jam-st-prog").value = p.p;
-    if (p.p.includes("7")) { st.drum = "shuffle"; $("jam-st-drum").value = "shuffle"; }
+    // 7화음 블루스 프리셋은 셔플로 바꾸되, 다른 프리셋으로 가면 고르기 전 드럼으로 되돌린다
+    if (p.p.includes("7")) { if (autoDrum === null) autoDrum = st.drum; st.drum = "shuffle"; }
+    else if (autoDrum !== null) { if (st.drum === "shuffle") st.drum = autoDrum; autoDrum = null; }
+    $("jam-st-drum").value = st.drum;
     refresh();
   }
   const modeSeg = MB.seg("jam-st-mode", (v) => { st.mode = v; refresh(); });

@@ -68,6 +68,16 @@
   const IV_LABELS = ["R", "♭2", "2", "♭3", "3", "4", "♭5", "5", "♭6", "6", "♭7", "7"];
   BS.IV_LABELS = IV_LABELS;
   BS.intervalLabel = (semis) => IV_LABELS[MB.mod(semis, 12)];
+  /** 근음을 ♭으로 적을지: 단조 계열이면 C♯·F♯·G♯은 ♯, E♭·B♭은 ♭. 장조 계열은 D♭·E♭·A♭·B♭ */
+  BS.rootFlat = (pc, minor) => [3, 10].includes(MB.mod(pc, 12)) || (!minor && [1, 5, 8].includes(MB.mod(pc, 12)));
+  /** 근음에서 iv반음 위 음의 이름을 도수에 맞는 글자로 적는다. BS.degName(0, 3) → "E♭"(D♯이 아니라) */
+  BS.degName = function (rootPc, iv, minor) {
+    const LET = "CDEFGAB", PC = [0, 2, 4, 5, 7, 9, 11], k = MB.mod(iv, 12);
+    const root = MB.pcName(rootPc, BS.rootFlat(rootPc, minor)), deg = [1, 2, 2, 3, 3, 4, 5, 5, 6, 6, 7, 7][k];
+    const li = (LET.indexOf(root[0]) + deg - 1) % 7;
+    const acc = MB.mod(rootPc + k - PC[li] + 6, 12) - 6;
+    return Math.abs(acc) > 1 ? MB.pcName(rootPc + k, acc < 0) : LET[li] + ["♭", "", "♯"][acc + 1];
+  };
 
   /* ------------------------------------------------------------ chord symbols */
   const Q_ALIAS = [
@@ -704,6 +714,7 @@
   };
   /**
    * 근음 자리(s, f)를 기준으로 한 음정 모양: intervals(반음, 음수 가능) → 손 범위 [f−2, f+4] 안의 자리 [{s,f,iv,label}]
+   * 근음을 중지로 누른 한 손 자리(f−1 … f+3)를 먼저 쓴다. ♭3은 같은 줄 세 프렛 위(새끼), 장3도는 다음 줄 한 프렛 아래(검지).
    * 예: BS.shape(0, 3, [0, 7, 12]) → G 근음–5도–옥타브.
    */
   BS.shape = function (s0, f0, intervals, { tuning } = {}) {
@@ -713,7 +724,8 @@
       const cands = [];
       for (let s = 0; s < t.length; s++) { const f = m - t[s]; if (f >= 0 && f >= f0 - 2 && f <= f0 + 4) cands.push({ s, f }); }
       if (!cands.length) for (let s = 0; s < t.length; s++) { const f = m - t[s]; if (f >= 0 && f <= 24) cands.push({ s, f }); }
-      cands.sort((a, b) => Math.abs(a.f - f0) - Math.abs(b.f - f0) || a.s - b.s);
+      const out = (c) => (c.f >= f0 - 1 && c.f <= f0 + 3 ? 0 : 1);
+      cands.sort((a, b) => out(a) - out(b) || Math.abs(a.f - f0) - Math.abs(b.f - f0) || a.s - b.s);
       return cands[0] ? Object.assign(cands[0], { iv, label: IV_LABELS[MB.mod(iv, 12)], midi: m }) : null;
     }).filter(Boolean);
   };
@@ -767,7 +779,7 @@
         const txt = nt.f == null || nt.tech === "dead" || nt.tech === "x" ? "×" : nt.tech === "harm" ? `&lt;${nt.f}&gt;` : String(nt.f);
         const w = 6 + 6.4 * String(txt).replace(/&[lg]t;/g, "<").length;
         P.push(`<g class="tn" data-i="${i}"><rect x="${x - w / 2}" y="${y - 7}" width="${w}" height="14" rx="3"/><text x="${x}" y="${y + 4}">${txt}</text></g>`);
-        if (nt.tech === "slap" || nt.tech === "pop") P.push(`<text class="techl" x="${x}" y="${line * lineH + topPad + span + 12}" text-anchor="middle">${TECH_TEXT[nt.tech]}</text>`);
+        if (nt.tech === "slap" || nt.tech === "pop") P.push(`<text class="techl" x="${x}" y="${line * lineH + topPad + span + 15}" text-anchor="middle">${TECH_TEXT[nt.tech]}</text>`);
         if (nt.tech === "~") P.push(`<text class="techl" x="${x + w / 2 + 2}" y="${y - 6}">~~</text>`);
         if (nt.tech === "pm") P.push(`<text class="techl" x="${x - 6}" y="${line * lineH + topPad - 3}">P.M.</text>`);
       });
@@ -842,28 +854,31 @@
   /**
    * TAB 음표 재생(기법 반영) → BS.scheduler 객체
    *   BS.playTab(notes, {bpm, bass, loop, tab, groove(드럼 그루브 이름), swing, onNote(i, n), onEnd, onStop})
+   *   bpm·groove는 함수로 줄 수 있다(재생 중 바뀐 값을 읽는다). 반환값의 setNotes(notes)는 드럼을 남긴 채 베이스 음표만 바꾼다.
+   *   음표마다 pos·bright·decay·tone으로 음색을 바꿀 수 있다.
    */
   BS.playTab = function (notes, o = {}) {
     const b = o.bass || BS.default();
     const sorted = notes.filter((n) => n && n.s != null).slice().sort((a, b2) => a.t - b2.t || a.s - b2.s);
     const total = o.length || Math.max(4, Math.ceil(sorted.reduce((m, n) => Math.max(m, n.t + (n.d || 1)), 0) / 4 - 1e-6) * 4);
-    const evs = sorted.map((n, i) => Object.assign({}, n, { i, kind: "bass" }));
-    if (o.groove) BS.drumEvents(o.groove, total / 4).forEach((e) => evs.push(e));
+    const groove = () => (typeof o.groove === "function" ? o.groove() : o.groove);
+    const events = (list) => list.map((n, i) => Object.assign({}, n, { i, kind: "bass" })).concat(groove() ? BS.drumEvents(groove(), total / 4) : []);
     const voices = {};
-    return BS.scheduler(evs, {
+    const sch = BS.scheduler(events(sorted), {
       bpm: o.bpm || 90, loop: !!o.loop, length: total, swing: o.swing,
       onEvent(n, when, spb) {
         if (n.kind === "drum") { MB.drum(n.drum, when, { vel: n.vel * 0.75 }); return; }
         const d = (n.d || 1) * spb * 0.95;
-        if (n.tech === "dead" || n.tech === "x" || n.f == null) { b.dead(n.s, { when }); return; }
+        if (n.tech === "dead" || n.tech === "x" || n.f == null) { b.dead(n.s, { when, vel: n.vel }); return; }
         if ((n.tech === "/" || n.tech === "\\") && voices[n.s]) {
           const pv = voices[n.s]; pv.bend((n.f - pv._f) * 100, when, Math.min(0.12, spb * 0.4)); pv.release(when + d, 0.06); return;
         }
         const legato = n.tech === "h" || n.tech === "p";
         const v = b.pluck(n.s, n.f, { when, dur: d, vel: (legato ? 0.5 : 1) * (n.vel || 0.85),
           tone: n.tech === "slap" ? "slap" : n.tech === "pop" ? "pop" : n.tech === "pm" ? "muted" : n.tone,
-          pos: n.tech === "harm" ? 0.5 : undefined, bright: n.tech === "harm" ? 0.95 : undefined });
+          pos: n.tech === "harm" ? 0.5 : n.pos, bright: n.tech === "harm" ? 0.95 : n.bright, decay: n.decay });
         if (!v) return;
+        if (n.tech === "b") v.bend(100, when + 0.08, Math.min(0.3, spb * 0.4)); // 반음 벤딩
         if (n.tech === "harm") { const mult = { 12: 2, 7: 3, 19: 3, 5: 4, 24: 4, 4: 5, 9: 5 }[n.f] || 2; v.bend(1200 * Math.log2(mult) - n.f * 100, when, 0.002); }
         if (n.tech === "~") for (let k = 0; k < 10; k++) v.bend(k % 2 ? 0 : 25, when + 0.12 + k * 0.1, 0.1);
         voices[n.s] = v;
@@ -872,10 +887,12 @@
       onEnd() { if (o.tab) o.tab.clear(); o.onEnd && o.onEnd(); },
       onStop() { if (o.tab) o.tab.clear(); b.stop(); o.onStop && o.onStop(); },
     });
+    sch.setNotes = (nn) => sch.setEvents(events(nn.filter((n) => n && n.s != null)));
+    return sch;
   };
   /**
    * 텍스트 TAB → 음표. 가는 줄부터 줄마다 한 행(G|D|A|E, 5현이면 G|D|A|E|B), 칸 하나 = step박.
-   *   숫자 두 자리, 기법 문자 h p / \ x(데드) T P(슬랩·팝, 숫자 바로 뒤) 인식.
+   *   숫자는 24까지 두 자리로 읽고(33은 3과 3), 기법 문자 h p / \ x(데드) T P(슬랩·팝, 숫자 바로 뒤) 인식.
    */
   BS.parseAsciiTab = function (text, { step = 0.5 } = {}) {
     const rows = text.trim().split(/\n/).map((r) => r.replace(/^[^|]*\|/, "").replace(/\|\s*$/, "")).filter((r) => r.length);
@@ -887,7 +904,7 @@
         if (c === "|") continue;
         if (/\d/.test(c)) {
           const t0 = col * step;
-          let num = c; if (/\d/.test(row[i + 1] || "")) { num += row[i + 1]; i++; col++; }
+          let num = c; if (/\d/.test(row[i + 1] || "") && +(c + row[i + 1]) <= 24) { num += row[i + 1]; i++; col++; }
           const note = { t: t0, d: step, s, f: +num };
           if (lastTech) { note.tech = lastTech; lastTech = null; }
           if (row[i + 1] === "T") note.tech = "slap"; else if (row[i + 1] === "P") note.tech = "pop";
@@ -906,7 +923,7 @@
   /* ------------------------------------------------------------ bass-clef staff */
   /**
    * 낮은음자리표 한 단 보표(조표 없음, 임시표만). 베이스 악보 관례대로 실음보다 한 옥타브 위에 적는다(written = midi + 12).
-   *   notes: [{t(박), d(박), m(MIDI 실음) | rest:true}]
+   *   notes: [{t(박), d(박), m(MIDI 실음), flat(이 음만 ♭으로) | rest:true}]
    *   BS.staff(el, notes, {beatsPerBar:4, chords:[{t,name}], flat, labels:"none"|"notes", concert:false(실음 그대로)})
    *   → {highlightAt(t), at(beat), clear(), setNotes(notes, chords)}
    */
@@ -931,6 +948,7 @@
     let list = notes.slice().sort((a, b) => a.t - b.t);
     const bpb = o.beatsPerBar || 4;
     let layout = null, curT = null, curBeat = -1;
+    const flatOf = (n) => (n.flat != null ? n.flat : o.flat);
     function render() {
       const width = Math.max(300, host.clientWidth || 640);
       const last = list.reduce((m, n) => Math.max(m, n.t + (n.d || 1)), 0);
@@ -954,11 +972,24 @@
         P.push(`<rect class="playhead" data-line="${L}" x="-10" y="${y0 - 10}" width="3" height="${sp * 4 + 20}" rx="1.5"/>`);
       }
       (o.chords || []).forEach((c) => { const { x, line } = xOf(c.t); P.push(`<text class="chname" x="${x - 4}" y="${line * lineH + top - 22}">${c.name}</text>`); });
-      const beams = new Map();
+      // 한 박 안의 8분·16분음은 빔으로 묶는다. 기둥은 묶음의 방향·높이에 맞춰야 하므로 먼저 계산해 둔다.
+      const beams = new Map(), stems = new Map();
+      list.forEach((n, i) => {
+        const d = n.d || 1;
+        if (n.rest || n.m == null || d >= 1 - 1e-6) return;
+        const { x, line } = xOf(n.t), pos = MB.spell(n.m + (o.concert ? 0 : 12), flatOf(n)).pos, k = line + ":" + Math.floor(n.t + 1e-6);
+        if (!beams.has(k)) beams.set(k, []);
+        beams.get(k).push({ i, x, y: yOf(pos, line), d, up: pos < bottomPos + 4 });
+      });
+      beams.forEach((grp) => {
+        const up = grp.filter((g) => g.up).length >= grp.length / 2;
+        const yb = up ? Math.min(...grp.map((g) => g.y)) - 28 : Math.max(...grp.map((g) => g.y)) + 28;
+        grp.forEach((g) => { g.up = up; g.sx = g.x + (up ? 5 : -5); g.yb = yb; stems.set(g.i, g); });
+      });
       list.forEach((n, i) => {
         const { x, line } = xOf(n.t); const d = n.d || 1;
         if (n.rest || n.m == null) { P.push(restGlyph(x, line * lineH + top, sp, d)); return; }
-        const sp_ = MB.spell(n.m + (o.concert ? 0 : 12), o.flat);
+        const sp_ = MB.spell(n.m + (o.concert ? 0 : 12), flatOf(n));
         const y = yOf(sp_.pos, line), y0 = line * lineH + top;
         P.push(`<g class="n" data-i="${i}">`);
         // 덧줄
@@ -967,21 +998,26 @@
         if (sp_.acc) P.push(`<text class="acc" x="${x - 13}" y="${y + 5}">${sp_.acc > 0 ? "♯" : "♭"}</text>`);
         const hollow = d >= 2;
         P.push(`<ellipse class="head${hollow ? " hollow" : ""}" cx="${x}" cy="${y}" rx="5.4" ry="3.9" transform="rotate(-20 ${x} ${y})"/>`);
-        const up = sp_.pos < bottomPos + 4; // 가운데 줄 아래면 기둥 위로
-        const sx = up ? x + 5 : x - 5, sy2 = up ? y - 28 : y + 28;
+        const bm = stems.get(i);
+        const up = bm ? bm.up : sp_.pos < bottomPos + 4; // 가운데 줄 아래면 기둥 위로
+        const sx = up ? x + 5 : x - 5, sy2 = bm ? bm.yb : up ? y - 28 : y + 28;
         if (d < 4) P.push(`<line class="stem" x1="${sx}" y1="${y}" x2="${sx}" y2="${sy2}"/>`);
         if ([3, 1.5, 0.75].some((v) => Math.abs(d - v) < 1e-6)) P.push(`<circle class="head" cx="${x + 9}" cy="${y - 2}" r="1.6"/>`);
-        if (o.labels === "notes") P.push(`<text class="lab" x="${x}" y="${y0 + sp * 4 + 44}">${MB.pcName(n.m, o.flat)}</text>`);
+        if (o.labels === "notes") P.push(`<text class="lab" x="${x}" y="${y0 + sp * 4 + 44}">${MB.pcName(n.m, flatOf(n))}</text>`);
         P.push(`</g>`);
-        if (d < 1 - 1e-6) { const k = line + ":" + Math.floor(n.t + 1e-6); if (!beams.has(k)) beams.set(k, []); beams.get(k).push({ x: sx, y: sy2, d, up }); }
       });
       beams.forEach((grp) => {
-        if (grp.length === 1) { const g = grp[0]; const k2 = g.d <= 0.25 + 1e-6 ? 2 : 1; for (let k = 0; k < k2; k++) P.push(`<path class="flag" d="M${g.x} ${g.y + (g.up ? k * 5 : -k * 5)} q7 ${g.up ? 4 : -4} 8 ${g.up ? 12 : -12}"/>`); return; }
-        const up = grp.filter((g) => g.up).length >= grp.length / 2;
-        const a = grp[0], b = grp[grp.length - 1];
-        const yb = up ? Math.min(...grp.map((g) => g.y)) : Math.max(...grp.map((g) => g.y));
-        P.push(`<line class="beam" x1="${a.x}" y1="${yb}" x2="${b.x}" y2="${yb}"/>`);
-        if (grp.some((g) => g.d <= 0.25 + 1e-6)) P.push(`<line class="beam" x1="${a.x}" y1="${yb + (up ? 5 : -5)}" x2="${b.x}" y2="${yb + (up ? 5 : -5)}"/>`);
+        const is16 = (g) => g.d <= 0.25 + 1e-6;
+        if (grp.length === 1) { const g = grp[0]; const k2 = is16(g) ? 2 : 1; for (let k = 0; k < k2; k++) P.push(`<path class="flag" d="M${g.sx} ${g.yb + (g.up ? k * 5 : -k * 5)} q7 ${g.up ? 4 : -4} 8 ${g.up ? 12 : -12}"/>`); return; }
+        const { up, yb } = grp[0], y2 = yb + (up ? 5 : -5);
+        P.push(`<line class="beam" x1="${grp[0].sx}" y1="${yb}" x2="${grp[grp.length - 1].sx}" y2="${yb}"/>`);
+        // 둘째 빔은 16분음끼리만 잇고, 혼자인 16분음은 짧은 조각으로
+        grp.forEach((g, j) => {
+          if (!is16(g)) return;
+          const nx = grp[j + 1], pv = grp[j - 1];
+          if (nx && is16(nx)) P.push(`<line class="beam" x1="${g.sx}" y1="${y2}" x2="${nx.sx}" y2="${y2}"/>`);
+          else if (!pv || !is16(pv)) P.push(`<line class="beam" x1="${g.sx}" y1="${y2}" x2="${g.sx + (pv ? -7 : 7)}" y2="${y2}"/>`);
+        });
       });
       P.push(`</svg>`);
       host.innerHTML = P.join("");

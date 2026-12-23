@@ -14,7 +14,7 @@
 <meta property="og:site_name" content="MusicBooks">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:title" content="MusicBooks · 음악 교과서 서가">
-<meta property="og:description" content="파동과 배음에서 화음과 리듬까지. 브라우저에서 직접 소리를 만들며 음악의 원리를 배웁니다.">
+<meta property="og:description" content="음악 기초부터 기타·피아노·드럼·베이스, 합주, 생성 음악까지. 브라우저에서 직접 소리를 만들며 배우는 음악 교과서 7권.">
 <meta property="og:url" content="https://music.euiyun.com/">
 <meta property="og:image" content="https://music.euiyun.com/og.png">
 <meta property="og:image:width" content="1200">
@@ -52,11 +52,11 @@
         </div>
         <div class="welcome-side">
           <p>배음을 쌓고, 화음을 듣고, 리듬을 만들어 봅니다. MusicBook의 음악 기초와 기타·피아노·드럼·베이스 교과서, 여러 악기를 함께 섞어 듣는 합주 교과서, 규칙과 우연과 AI로 배경음악을 짓는 생성 음악 교과서가 꽂힌 음악 서가입니다.</p>
-          <p class="stats" id="stats"><span><b>1</b>권 공개</span><span>음악 기초 · 기타 · 피아노 · 드럼 · 베이스 · 합주 · 생성 음악</span></p>
+          <p class="stats" id="stats"><span><b>7</b>권 공개</span><span>음악 기초 · 기타 · 피아노 · 드럼 · 베이스 · 합주 · 생성 음악</span></p>
         </div>
       </div>
       <div class="shelf-controls">
-        <div class="filters" id="filters" role="group" aria-label="분야 선택 · 음악 기초와 악기"></div>
+        <div class="filters" id="filters" role="group" aria-label="분야 선택"></div>
         <div class="shelf-tools">
           <label class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input id="book-search" type="search" placeholder="책 이름·주제 찾기" aria-label="책 이름과 주제로 검색" autocomplete="off"></label>
           <span id="book-count" aria-live="polite"></span>
@@ -77,9 +77,15 @@
         </div>
         <p>질문 하나를 골라 시뮬레이터를 움직여 보세요. 각 실험은 해당 교과서의 그 장면으로 바로 이어집니다.</p>
       </div>
-      <div class="experiments" id="experiments" style="--gaps:1">
+      <div class="experiments" id="experiments" style="--gaps:7">
 <a class="experiment" data-book="musicbook" href="fundamentals/chapters/harmonics.html#sim-additive"><span class="experiment-image"><img src="shared/img/sims/musicbook-sim-additive.jpg" alt="배음을 쌓으면 악기 소리가 될까?" width="720" height="540" loading="lazy"></span><span class="experiment-body"><span class="experiment-book">MusicBook · 음악 기초</span><strong>배음을 쌓으면 악기 소리가 될까?</strong><span class="experiment-desc">16개의 배음을 조절하며 음색이 달라지는 과정을 들어 봅니다.</span><span class="experiment-action">직접 듣고 조작하기 →</span></span></a>
 <a class="experiment" data-book="musicbook" href="fundamentals/chapters/progressions.html#sim-prg-playground"><span class="experiment-image"><img src="shared/img/sims/musicbook-sim-prg-playground.jpg" alt="같은 멜로디에 다른 화음을 붙이면?" width="720" height="540" loading="lazy"></span><span class="experiment-body"><span class="experiment-book">MusicBook · 음악 기초</span><strong>같은 멜로디에 다른 화음을 붙이면?</strong><span class="experiment-desc">코드 패드를 눌러 진행을 만들고 건반과 오선보로 확인합니다.</span><span class="experiment-action">직접 듣고 조작하기 →</span></span></a>
+<a class="experiment" data-book="guitarbook" href="guitar/chapters/tone.html#sim-tn-position"><span class="experiment-image"><img src="shared/img/sims/guitarbook-sim-tn-position.jpg" alt="픽업 자리를 옮기면 왜 톤이 바뀔까?" width="720" height="405" loading="lazy"></span><span class="experiment-body"><span class="experiment-book">GuitarBook · 기타</span><strong>픽업 자리를 옮기면 왜 톤이 바뀔까?</strong><span class="experiment-desc">픽업과 뜯는 자리를 움직여 어떤 배음이 사라지는지 보고 듣습니다.</span><span class="experiment-action">직접 듣고 조작하기 →</span></span></a>
+<a class="experiment" data-book="pianobook" href="piano/chapters/voicings.html#sim-vc-rootless"><span class="experiment-image"><img src="shared/img/sims/pianobook-sim-vc-rootless.jpg" alt="근음을 빼면 재즈처럼 들릴까?" width="720" height="405" loading="lazy"></span><span class="experiment-body"><span class="experiment-book">PianoBook · 피아노</span><strong>근음을 빼면 재즈처럼 들릴까?</strong><span class="experiment-desc">루트리스 A·B 보이싱으로 ii–V–I을 이으며 손이 얼마나 덜 움직이는지 봅니다.</span><span class="experiment-action">직접 듣고 조작하기 →</span></span></a>
+<a class="experiment" data-book="drumbook" href="drums/chapters/instrument.html#sim-ins-mode"><span class="experiment-image"><img src="shared/img/sims/drumbook-sim-ins-mode.jpg" alt="북은 치는 자리마다 왜 다르게 울릴까?" width="720" height="405" loading="lazy"></span><span class="experiment-body"><span class="experiment-book">DrumBook · 드럼</span><strong>북은 치는 자리마다 왜 다르게 울릴까?</strong><span class="experiment-desc">막의 진동 모드를 골라 보고, 친 자리가 어떤 모드를 깨우는지 듣습니다.</span><span class="experiment-action">직접 듣고 조작하기 →</span></span></a>
+<a class="experiment" data-book="bassbook" href="bass/chapters/groove.html#sim-gr-lock"><span class="experiment-image"><img src="shared/img/sims/bassbook-sim-gr-lock.jpg" alt="베이스와 킥이 맞물리면 무엇이 달라질까?" width="720" height="405" loading="lazy"></span><span class="experiment-body"><span class="experiment-book">BassBook · 베이스</span><strong>베이스와 킥이 맞물리면 무엇이 달라질까?</strong><span class="experiment-desc">16분 격자에 베이스를 놓으며 킥과 겹치는 칸과 비운 칸을 비교합니다.</span><span class="experiment-action">직접 듣고 조작하기 →</span></span></a>
+<a class="experiment" data-book="ensemblebook" href="ensemble/chapters/orchestra.html#sim-orc-seat"><span class="experiment-image"><img src="shared/img/sims/ensemblebook-sim-orc-seat.jpg" alt="오케스트라 자리를 바꾸면 소리도 바뀔까?" width="720" height="405" loading="lazy"></span><span class="experiment-body"><span class="experiment-book">EnsembleBook · 합주</span><strong>오케스트라 자리를 바꾸면 소리도 바뀔까?</strong><span class="experiment-desc">무대 위 섹션을 끌어 옮기며 좌우와 거리가 달라지는 것을 듣습니다.</span><span class="experiment-action">직접 듣고 조작하기 →</span></span></a>
+<a class="experiment" data-book="genbook" href="generative/chapters/harmony.html#sim-hm-walk"><span class="experiment-image"><img src="shared/img/sims/genbook-sim-hm-walk.jpg" alt="주사위가 고른 코드 진행도 음악이 될까?" width="720" height="405" loading="lazy"></span><span class="experiment-body"><span class="experiment-book">GenBook · 생성 음악</span><strong>주사위가 고른 코드 진행도 음악이 될까?</strong><span class="experiment-desc">화음 그래프 위를 확률로 걸으며 온도에 따라 진행이 어떻게 달라지는지 듣습니다.</span><span class="experiment-action">직접 듣고 조작하기 →</span></span></a>
       </div>
     </div>
   </section>
@@ -91,10 +97,10 @@
           <div class="eyebrow">읽는 순서</div>
           <h2 id="paths-title">어디서 시작할까요?</h2>
         </div>
-        <p>처음이라면 소리의 원리부터, 연주가 궁금하다면 화음과 리듬부터 시작하세요.</p>
+        <p>처음이라면 소리의 원리부터, 연주가 궁금하다면 마음 가는 악기부터 시작하세요.</p>
       </div>
       <div class="shelf-map" id="shelf-map" aria-label="서가 지도"></div>
-      <div class="path-list"><article class="path"><h3>소리부터 차근차근</h3><p>파동과 음색을 이해하고 음악의 언어로 넘어갑니다.</p><ol><li><a data-book="musicbook" href="fundamentals/chapters/sound.html">소리는 신호다</a></li><li><a data-book="musicbook" href="fundamentals/chapters/harmonics.html">배음과 음색</a></li><li><a data-book="musicbook" href="fundamentals/chapters/scales.html">음계와 선법</a></li></ol></article><article class="path"><h3>화음으로 음악 만들기</h3><p>화음의 구조를 익히고 코드 진행과 선율을 엮습니다.</p><ol><li><a data-book="musicbook" href="fundamentals/chapters/chords.html">화음의 구조</a></li><li><a data-book="musicbook" href="fundamentals/chapters/progressions.html">코드 진행</a></li><li><a data-book="musicbook" href="fundamentals/chapters/melody.html">선율과 작곡</a></li></ol></article><article class="path"><h3>리듬에서 한 곡으로</h3><p>박자를 느끼고 패턴을 쌓아 나만의 루프를 만듭니다.</p><ol><li><a data-book="musicbook" href="fundamentals/chapters/rhythm.html">리듬과 박자</a></li><li><a data-book="musicbook" href="fundamentals/chapters/sequencer.html">리듬 시퀀서</a></li><li><a data-book="musicbook" href="fundamentals/chapters/studio.html">종합 작업실</a></li></ol></article>
+      <div class="path-list"><article class="path"><h3>소리부터 차근차근</h3><p>파동과 음색을 이해하고 음악의 언어로 넘어갑니다.</p><ol><li><a data-book="musicbook" href="fundamentals/chapters/sound.html">소리는 신호다</a></li><li><a data-book="musicbook" href="fundamentals/chapters/harmonics.html">배음과 음색</a></li><li><a data-book="musicbook" href="fundamentals/chapters/scales.html">음계와 선법</a></li></ol></article><article class="path"><h3>화음으로 음악 만들기</h3><p>화음의 구조를 익히고 코드 진행과 선율을 엮습니다.</p><ol><li><a data-book="musicbook" href="fundamentals/chapters/chords.html">화음의 구조</a></li><li><a data-book="musicbook" href="fundamentals/chapters/progressions.html">코드 진행</a></li><li><a data-book="musicbook" href="fundamentals/chapters/melody.html">선율과 작곡</a></li></ol></article><article class="path"><h3>리듬에서 한 곡으로</h3><p>박자를 느끼고 패턴을 쌓아 나만의 루프를 만듭니다.</p><ol><li><a data-book="musicbook" href="fundamentals/chapters/rhythm.html">리듬과 박자</a></li><li><a data-book="musicbook" href="fundamentals/chapters/sequencer.html">리듬 시퀀서</a></li><li><a data-book="musicbook" href="fundamentals/chapters/studio.html">종합 작업실</a></li></ol></article><article class="path"><h3>악기 하나 골라 연주하기</h3><p>순서는 상관없습니다. 마음 가는 악기를 골라 가상 악기를 눌러 봅니다.</p><ol><li><a data-book="guitarbook" href="guitar/">기타</a></li><li><a data-book="pianobook" href="piano/">피아노</a></li><li><a data-book="drumbook" href="drums/">드럼</a></li><li><a data-book="bassbook" href="bass/">베이스</a></li></ol></article><article class="path"><h3>밴드에서 오케스트라로</h3><p>킥과 베이스의 맞물림에서 여러 악기의 섞임으로 넓혀 갑니다.</p><ol><li><a data-book="drumbook" href="drums/chapters/beat.html">첫 번째 록 비트</a></li><li><a data-book="bassbook" href="bass/chapters/groove.html">그루브와 킥 드럼</a></li><li><a data-book="ensemblebook" href="ensemble/chapters/together.html">소리가 섞일 때</a></li><li><a data-book="ensemblebook" href="ensemble/chapters/orchestra.html">오케스트라와 무대</a></li></ol></article><article class="path"><h3>코드로 배경음악 짓기</h3><p>확률로 음을 고르고, 게임처럼 반응하는 음악까지 만듭니다.</p><ol><li><a data-book="genbook" href="generative/chapters/machine.html">기계가 짓는 음악</a></li><li><a data-book="genbook" href="generative/chapters/chance.html">우연을 음악으로</a></li><li><a data-book="genbook" href="generative/chapters/adaptive.html">반응하는 음악</a></li><li><a data-book="genbook" href="generative/chapters/studio.html">BGM 스튜디오</a></li></ol></article>
       </div>
     </div>
   </section>

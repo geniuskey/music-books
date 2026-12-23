@@ -207,7 +207,7 @@
         <div class="stat"><span class="k">걸음 모양이 남은 마디</span><span class="v" id="ml-mt-r2">—</span></div>
         <div class="stat"><span class="k">반복률(4음 패턴)</span><span class="v" id="ml-mt-r3">—</span></div>
       </div>
-      <div class="sim-note">'걸음 모양'은 이웃한 두 음 사이의 음계 칸 수(예: +1 +1 −2)가 원형과 같거나, 전위처럼 부호만 뒤집혔거나, 역행처럼 거꾸로 놓인 경우를 셉니다 · 모델: 동기는 GN.motif.make(8분음 격자)로 짓고 C 화음 위에 실현. '확대'는 원형의 앞 반 마디를 두 배로 늘여 한 마디를 채우고, '리듬만'은 같은 리듬에 새 걸음을, '음높이만'은 같은 음 순서에 새 리듬을 줍니다.</div>
+      <div class="sim-note">'걸음 모양'은 이웃한 두 음 사이의 음계 칸 수(예: +1 +1 −2)가 원형과 같거나, 전위처럼 부호만 뒤집혔거나, 역행처럼 거꾸로 놓였거나, 둘을 합친 역행 전위인 경우를 셉니다 · 모델: 동기는 GN.motif.make(8분음 격자)로 짓고 C 화음 위에 실현. '확대'는 원형의 앞 반 마디를 두 배로 늘여 한 마디를 채우고, '리듬만'은 같은 리듬에 새 걸음을, '음높이만'은 같은 음 순서에 새 리듬을 줍니다.</div>
     </div>
     <div class="callout tip">
       <p><b>들어 보기 · 무엇이 '같은 동기'일까.</b> 2–4마디를 모두 '리듬만 남기기'로 두고 들은 뒤, 모두 '음높이만 남기기'로 바꿔 들어 보세요. 대부분 리듬이 남은 쪽이 훨씬 '같은 노래'처럼 들립니다. 그다음 '이조 +1칸 → 이조 +2칸 → 반복'을 들어 보면 반복 진행이 만드는 '계단을 오르는' 기대감이 느껴질 것입니다. BGM 엔진이 프레이즈의 1·3마디와 2·4마디에 같은 동기를 쓰는 이유입니다(<a href="arrange.html">8장</a>).</p>
@@ -359,7 +359,7 @@
       </div><div class="quiz-exp">분모는 가우스 함수의 너비다. 좁히면 목표 근처의 몇 음만 큰 무게를 받아 윤곽은 정확해지지만, 화음음이나 걸음이 그 근처에 없으면 어색한 선택이 늘 수 있다.</div></div>
       <div class="quiz-q"><p>음계 칸으로 잰 걸음이 +2, −1, +1인 동기를 전위하면 걸음은?</p><div class="opts">
         <button class="opt">+1, −1, +2</button><button class="opt" data-correct>−2, +1, −1</button><button class="opt">+2, −1, +1</button><button class="opt">−1, +1, −2</button>
-      </div><div class="quiz-exp">전위는 첫 음을 축으로 위아래를 뒤집으므로 모든 걸음의 부호가 바뀐다. 순서까지 거꾸로 하면(−1, +1, −2) 역행 전위가 된다.</div></div>
+      </div><div class="quiz-exp">전위는 첫 음을 축으로 위아래를 뒤집으므로 모든 걸음의 부호가 바뀐다. 시간을 거꾸로 읽는 역행은 (−1, +1, −2), 전위한 것을 다시 거꾸로 읽는 역행 전위는 (+1, −1, +2)이다.</div></div>
       <div class="quiz-q"><p>악절의 앞 프레이즈(전악절)는 보통 어떻게 끝나는가?</p><div class="opts">
         <button class="opt">으뜸화음에서 완전히 끝난다</button>
         <button class="opt" data-correct>딸림화음 V에서 멈춰 '아직 안 끝났다'는 느낌을 남긴다(반종지)</button>
@@ -548,6 +548,7 @@ const mlRange = (ns, flat) => { if (!ns.length) return "—"; const ms = ns.map(
   const stepsOf = (ns) => ns.slice(1).map((n, i) => K.index(n.m) - K.index(ns[i].m)).join(",");
   const negOf = (ns) => ns.slice(1).map((n, i) => -(K.index(n.m) - K.index(ns[i].m))).join(",");
   const revOf = (ns) => ns.slice(1).map((n, i) => -(K.index(n.m) - K.index(ns[i].m))).reverse().join(",");
+  const riOf = (ns) => ns.slice(1).map((n, i) => K.index(n.m) - K.index(ns[i].m)).reverse().join(",");
   const rhOf = (ns) => ns.map((n) => n.t.toFixed(3)).join(",");
   function build() {
     const M = GN.motif.make(GN.rng(seed).fork("motif"), { bpb, density: 0.55, grid: 0.5, rest: 0.1 });
@@ -557,9 +558,9 @@ const mlRange = (ns, flat) => { if (!ns.length) return "—"; const ms = ns.map(
     bars.forEach((ns, b) => ns.forEach((n) => all.push(Object.assign({}, n, { t: n.t + b * bpb, role: "melody" }))));
     roll.label(0, "원형"); ops.forEach((op, j) => roll.label(j + 1, SHORT[op]));
     roll.set(all, 4 * bpb);
-    const o0 = stepsOf(orig), oN = negOf(orig), oR = revOf(orig), r0 = rhOf(orig);
+    const o0 = stepsOf(orig), oN = negOf(orig), oR = revOf(orig), oRI = riOf(orig), r0 = rhOf(orig);
     let rh = 0, st = 0;
-    bars.slice(1).forEach((ns) => { if (rhOf(ns) === r0) rh++; const s = stepsOf(ns); if (s === o0 || s === oN || s === oR) st++; });
+    bars.slice(1).forEach((ns) => { if (rhOf(ns) === r0) rh++; const s = stepsOf(ns); if (s === o0 || s === oN || s === oR || s === oRI) st++; });
     MB.stat("ml-mt-r1", rh + " / 3");
     MB.stat("ml-mt-r2", st + " / 3");
     MB.stat("ml-mt-r3", Math.round(GN.repetition(all, 4) * 100) + "%");

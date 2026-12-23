@@ -29,7 +29,7 @@
   /**
    * lo/hi: 실음 음역(MIDI), comfy: 편하게 쓰는 음역, transpose: 실음 = 기보 + transpose(반음),
    * clef: 주로 쓰는 음자리표, x/y: 무대 자리(x −1 왼쪽 … 1 오른쪽, y 0 앞 … 1 뒤, 객석에서 본 모습),
-   * level: 같은 셈여림에서의 상대 음압(바이올린 한 대 = 1), section: 표준 2관 편성의 인원
+   * level: 같은 셈여림에서의 상대 세기(에너지, 바이올린 한 대 = 1. 진폭은 √level), section: 표준 2관 편성의 인원
    */
   EN.INSTR = {
     violin:     { name: "바이올린", en: "Violin", short: "Vn", family: "strings", model: "bowed", lo: 55, hi: 100, comfy: [55, 93], clef: "treble", transpose: 0, x: -0.55, y: 0.2, level: 1, section: 14,
@@ -131,7 +131,7 @@
           break;
         }
         case "reed1": { // 클라리넷: 한쪽이 막힌 원통관 — 낮은 음역(샬뤼모)에서는 짝수 배음이 약하다
-          const even = m < 70 ? 0.07 + 0.08 * vel : 0.35;
+          const even = m < 69 ? 0.07 + 0.08 * vel : 0.35;
           a = (n % 2 ? 1 : even) / n;
           a *= Math.pow(n, -(1 - vel) * 0.5);
           const fc = I.cutoff || 1700;
@@ -158,7 +158,7 @@
         }
         case "harp": a = Math.pow(n, -1.6) * Math.abs(Math.sin(n * Math.PI * 0.3)) * (n === 1 ? 1.3 : 1); break;
         case "piano": a = [1, 0.45, 0.32, 0.18, 0.14, 0.09, 0.06, 0.05, 0.03, 0.02, 0.015, 0.01][n - 1] || 0; break;
-        case "celesta": a = n === 1 ? 1 : n === 4 ? 0.1 : 0; break;
+        case "celesta": a = n === 1 ? 1 : 0; break; // 윗모드는 배음이 아니다(CELESTA_MODES)
         default: a = n === 1 ? 1 : 0;
       }
       A.push(Math.max(0, a));
@@ -169,6 +169,7 @@
     const I = EN.inst(k), f0 = MB.mtof(m);
     if (I.model === "timpani") return TIMP_MODES.map(([r, a]) => ({ k: r, f: f0 * r, a, db: MB.db(a) }));
     if (I.model === "glock") return GLOCK_MODES.map(([r, a]) => ({ k: r, f: f0 * r, a, db: MB.db(a) }));
+    if (I.model === "celesta") return CELESTA_MODES.map(([r, a]) => ({ k: r, f: f0 * r, a, db: MB.db(a) }));
     const A = EN.harmonicAmps(k, m, o), mx = Math.max(...A) || 1;
     return A.map((a, i) => ({ k: i + 1, f: f0 * (i + 1), a: a / mx, db: MB.db(a / mx) }));
   };
@@ -185,8 +186,9 @@
   EN.sumDb = (dbs) => 10 * Math.log10(dbs.reduce((s, d) => s + Math.pow(10, d / 10), 0) || 1e-12);
 
   /* ------------------------------------------------------------ voices */
-  const TIMP_MODES = [[1, 1, 2.8], [1.504, 0.55, 1.9], [1.742, 0.32, 1.2], [2.0, 0.3, 1.1], [2.245, 0.18, 0.8], [2.494, 0.15, 0.6], [2.8, 0.08, 0.5]];
+  const TIMP_MODES = [[1, 1, 2.8], [1.504, 0.55, 1.9], [1.742, 0.32, 1.2], [1.98, 0.3, 1.1], [2.245, 0.18, 0.8], [2.44, 0.15, 0.6], [2.94, 0.08, 0.5]];
   const GLOCK_MODES = [[1, 1, 2.4], [2.76, 0.28, 0.7], [5.4, 0.12, 0.3], [8.93, 0.05, 0.15]];
+  const CELESTA_MODES = [[1, 1, 1.5], [2.76, 0.06, 0.35], [5.4, 0.02, 0.15]]; // 균일한 금속판 + 나무 공명통(기본음만 키운다)
   const waveCache = new WeakMap();
   function waveFor(ctx, k, m, vel, art) {
     let c = waveCache.get(ctx); if (!c) waveCache.set(ctx, (c = new Map()));
@@ -244,8 +246,8 @@
       const osc = ctx.createOscillator();
       osc.setPeriodicWave(waveFor(ctx, k, m, vel, art));
       osc.frequency.value = f;
-      const det = sub > 1 ? (i - (sub - 1) / 2) / Math.max(1, (sub - 1) / 2) * spread + (rnd() - 0.5) * spread * 0.6 : 0;
-      osc.detune.value = det + (o.detune || 0);
+      const det = (sub > 1 ? (i - (sub - 1) / 2) / Math.max(1, (sub - 1) / 2) * spread + (rnd() - 0.5) * spread * 0.6 : 0) + (o.detune || 0);
+      osc.detune.value = det;
       const jitter = sub > 1 ? rnd() * 0.035 : 0;
       // 음 시작의 작은 '스쿱'(금관은 아래에서, 현·관은 거의 없음)
       const scoop = fam === "brass" ? -35 * (1.1 - vel) : 0;
@@ -315,10 +317,14 @@
       const src = ctx.createBufferSource(); src.buffer = MB.noiseBuffer(ctx);
       const bp = ctx.createBiquadFilter(); bp.type = click.type || "lowpass"; bp.frequency.value = click.f; bp.Q.value = 0.7;
       const g = ctx.createGain(); g.gain.setValueAtTime(click.a, t0); g.gain.setTargetAtTime(0, t0, click.d);
-      src.connect(bp); bp.connect(g); g.connect(out); src.start(t0, rnd()); src.stop(t0 + click.d * 8); nodes.push(src);
+      src.connect(bp); bp.connect(g); g.connect(out); src.start(t0, rnd()); src.stop(t0 + click.d * 8); nodes.push(src); gains.push(g);
     }
     const end0 = t0 + Math.max(...modes.map((x) => x[2])) * 1.6;
-    return { end: end0, release(t, rr = 0.3) { t = Math.max(t, t0 + 0.01); gains.forEach((g) => { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, rr / 4); }); this.end = Math.min(end0, t + rr); return this.end; } };
+    return { end: end0, release(t, rr = 0.3) {
+      // 아직 울리기 전에 멈추면(내다보기로 예약된 음) 아예 내지 않는다
+      if (t < t0) { nodes.forEach((n) => { try { n.stop(t); } catch (e) {} }); out.gain.cancelScheduledValues(t); out.gain.setValueAtTime(0, t); this.end = t; return t; }
+      t = Math.max(t, t0 + 0.01); gains.forEach((g) => { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, rr / 4); }); this.end = Math.min(end0, t + rr); return this.end;
+    } };
   }
   function timpaniVoice(ctx, f, t0, vel, dest, o) {
     const art = (o.en && o.en.art) || "";
@@ -327,20 +333,26 @@
     if (art === "roll") {
       const dur = o.dur != null ? o.dur : 1.5, vs = [];
       for (let t = 0; t < dur; t += 0.055) vs.push(hit(t0 + t + (rnd() - 0.5) * 0.008, vel * (0.55 + 0.2 * rnd())));
-      return { release(t, rr) { vs.forEach((v) => v.release(Math.max(t, t0 + dur), rr || 0.6)); return t + 0.6; } };
+      return { release(t, rr) { vs.forEach((v) => v.release(t, rr || 0.6)); return t + 0.6; } };
     }
     // (0,1) 모드의 '둥' 하는 짧은 저음을 더한다
-    const th = modalVoice(ctx, f * 0.62, t0, vel * 0.6, dest, [[1, 0.7, 0.25]], o);
+    const th = modalVoice(ctx, f * 0.85, t0, vel * 0.6, dest, [[1, 0.7, 0.25]], o);
     const v = hit(t0, vel);
     return { release(t, rr) { th.release(t, rr); return v.release(t, rr || 0.9); } };
   }
   function percVoice(ctx, k, t0, vel, dest, o) {
     const I = EN.inst(k), lv = (o.en && o.en.level) || 1;
-    if (I.model === "cymbal") { MB.drum("crash", t0, { ctx, vel: vel * 0.9 * lv, dest, decay: 1.4 }); return { end: t0 + 3, release(t) { return t; } }; }
+    // 드럼 음원은 스스로 사라진다. 정해진 길이보다 일찍 멈추면(정지 버튼) 게이트로 닫는다.
+    const gated = () => {
+      const gate = ctx.createGain(); gate.connect(dest);
+      return { gate, release(t, rr = 0.1) { if (o.dur == null || t < t0 + o.dur - 0.005) { gate.gain.cancelScheduledValues(t); gate.gain.setTargetAtTime(0, t, rr / 4); } return t + rr; } };
+    };
+    if (I.model === "cymbal") { const g = gated(); MB.drum("crash", t0, { ctx, vel: vel * 0.9 * lv, dest: g.gate, decay: 1.4 }); return { end: t0 + 3, release: g.release }; }
     if (I.model === "snare") {
-      if (o.en && o.en.art === "roll") { const dur = o.dur || 1; for (let t = 0; t < dur; t += 0.045) MB.drum("snare", t0 + t, { ctx, vel: vel * (0.4 + 0.15 * rnd()) * lv, dest }); }
-      else MB.drum("snare", t0, { ctx, vel: vel * lv, dest });
-      return { end: t0 + 0.4, release(t) { return t; } };
+      const g = gated();
+      if (o.en && o.en.art === "roll") { const dur = o.dur || 1; for (let t = 0; t < dur; t += 0.045) MB.drum("snare", t0 + t, { ctx, vel: vel * (0.4 + 0.15 * rnd()) * lv, dest: g.gate }); }
+      else MB.drum("snare", t0, { ctx, vel: vel * lv, dest: g.gate });
+      return { end: t0 + 0.4, release: g.release };
     }
     if (I.model === "bassdrum") {
       return modalVoice(ctx, 52, t0, vel, dest, [[1, 1, 1.4], [1.55, 0.35, 0.6], [2.2, 0.15, 0.35]], o, { f: 400, a: 0.6, d: 0.03 });
@@ -359,7 +371,7 @@
         case "harp": return pluckVoice(ctx, k, f, t0, vel, dest, o);
         case "timpani": return timpaniVoice(ctx, f, t0, vel, dest, o);
         case "glock": return modalVoice(ctx, f, t0, vel, dest, GLOCK_MODES, o, { type: "highpass", f: 3000, a: 0.25, d: 0.006 });
-        case "celesta": return modalVoice(ctx, f, t0, vel, dest, [[1, 1, 1.5], [4, 0.1, 0.4], [6.8, 0.03, 0.2]], o, { type: "bandpass", f: 2000, a: 0.12, d: 0.01 });
+        case "celesta": return modalVoice(ctx, f, t0, vel, dest, CELESTA_MODES, o, { type: "bandpass", f: 2000, a: 0.12, d: 0.01 });
         case "cymbal": case "snare": case "bassdrum": case "triangle": return percVoice(ctx, k, t0, vel, dest, o);
         default: return sustainedVoice(ctx, k, f, t0, vel, dest, o);
       }
@@ -723,7 +735,7 @@
     windQuintet:  { name: "목관 5중주", parts: [{ v: 0, inst: "flute" }, { v: 1, inst: "oboe" }, { v: 2, inst: "clarinet" }, { v: 2, inst: "horn", oct: -1, vel: 0.8 }, { v: 3, inst: "bassoon" }] },
     brassQuintet: { name: "금관 5중주", parts: [{ v: 0, inst: "trumpet", label: "제1 트럼펫" }, { v: 1, inst: "trumpet", label: "제2 트럼펫" }, { v: 2, inst: "horn" }, { v: 3, inst: "trombone", oct: 1 }, { v: 3, inst: "tuba" }] },
     pianoTrio:    { name: "피아노 3중주", parts: [{ v: 0, inst: "violin" }, { v: 3, inst: "cello" }, { v: 1, inst: "piano", label: "피아노(오른손)" }, { v: 2, inst: "piano", label: "피아노(왼손)" }] },
-    reedTrio:     { name: "목관 3중주", parts: [{ v: 0, inst: "oboe" }, { v: 1, inst: "clarinet" }, { v: 3, inst: "bassoon" }] },
+    reedTrio:     { name: "리드 3중주", parts: [{ v: 0, inst: "oboe" }, { v: 1, inst: "clarinet" }, { v: 3, inst: "bassoon" }] },
     stringOrch:   { name: "현악 합주", parts: [{ v: 0, inst: "violin", label: "제1 바이올린", players: 14 }, { v: 1, inst: "violin", label: "제2 바이올린", players: 12 }, { v: 2, inst: "viola", players: 10 }, { v: 3, inst: "cello", players: 8 }, { v: 3, inst: "contrabass", players: 6, label: "더블베이스(옥타브 아래)" }] },
     orchestra:    { name: "2관 오케스트라", parts: [
       { v: 0, inst: "flute", oct: 1, vel: 0.85 }, { v: 0, inst: "oboe" }, { v: 1, inst: "clarinet" }, { v: 3, inst: "bassoon" },
@@ -762,7 +774,7 @@
    *   mixer가 있으면 파트마다 채널(id)을 만들어 연결한다(처음 만들 때 악기의 기본 자리로).
    */
   EN.player = function (o = {}) {
-    let running = false, timer = 0, raf = 0, anchorT = 0, anchorB = 0, spb = 0.5, events = [], ptr = 0, loopN = 0, L = 0;
+    let running = false, timer = 0, raf = 0, anchorT = 0, anchorB = 0, spb = 0.5, events = [], ptr = 0, loopN = 0, L = 0, hz = 0;
     const ui = [];
     const live = new Set();
     function build() {
@@ -783,11 +795,11 @@
       const ctx = MB.ctx(); if (!ctx) return;
       const nb = fnv(o.bpm) || 90, nspb = 60 / nb;
       if (Math.abs(nspb - spb) > 1e-6) { const now = ctx.currentTime; anchorB = beatAt(now); anchorT = now; spb = nspb; }
-      const horizon = ctx.currentTime + 0.18;
+      const horizon = hz = ctx.currentTime + 0.18;
       let guard = 0;
       while (running && guard++ < 400) {
         if (ptr >= events.length) {
-          if (o.loop) { loopN++; ptr = 0; if (!events.length) break; continue; }
+          if (o.loop) { if (!events.length) break; loopN++; ptr = 0; continue; }
           const endT = timeAt(loopN * L + L);
           if (endT < ctx.currentTime) { api.stop(true); }
           break;
@@ -839,10 +851,11 @@
       /** 파트가 바뀌었을 때(재생 중에도). 지금 위치 이후의 음부터 새 파트로 */
       refresh() {
         if (!running) { build(); return; }
-        const ctx = MB.ctx(); const b = beatAt(ctx.currentTime + 0.18);
+        MB.ctx(); const b = beatAt(hz); // 마지막 tick이 예약해 둔 곳까지는 옛 파트로 이미 울린다
         build();
-        const local = L ? b - loopN * L : b;
-        ptr = events.findIndex((e) => e.n.t >= local - 1e-6); if (ptr < 0) ptr = events.length;
+        if (o.loop && L) loopN = Math.max(0, Math.floor(b / L)); // 끝 음까지 예약하면 loopN이 미리 넘어가 있으므로 다시 잰다
+        const local = b - loopN * L;
+        ptr = events.findIndex((e) => e.n.t > local + 1e-6); if (ptr < 0) ptr = events.length;
       },
       get running() { return running; },
       get beat() { const ctx = MB.ctx(); return running && ctx ? beatAt(ctx.currentTime) : 0; },
@@ -900,7 +913,7 @@
    * 파트별 피아노 롤(캔버스). 파트마다 한 줄(레인)이고, 레인 안의 높이는 그 파트의 음역에 맞춘다.
    *   const roll = EN.roll("#cv", {parts, beats, beatsPerBar:4, laneH:34, labels:true, onClick(part)})
    *   roll.set(parts, beats) · roll.at(beat)(재생 위치) · roll.flash(partId) · roll.clear() · roll.redraw()
-   *   파트에 hidden:true(흐리게), hl:true(강조) 표시를 줄 수 있다.
+   *   파트에 hidden:true(흐리게), hl:true(강조), range:[lo,hi](레인의 세로 눈금을 고정) 표시를 줄 수 있다.
    */
   EN.roll = function (sel, o = {}) {
     const cv = $(sel);
@@ -923,7 +936,7 @@
         const y0 = 4 + i * lh, col = EN.color(p.inst);
         const ns = p.notes || [];
         const ms = ns.map((x) => x.m);
-        const lo = ms.length ? Math.min(...ms) : 60, hi = ms.length ? Math.max(...ms) : 72;
+        const lo = p.range ? p.range[0] : ms.length ? Math.min(...ms) : 60, hi = p.range ? p.range[1] : ms.length ? Math.max(...ms) : 72;
         const span = Math.max(7, hi - lo), pad = 4;
         const Y = (m) => y0 + pad + (1 - (m - lo) / span) * (lh - 2 * pad - 4);
         ctx.globalAlpha = p.hidden ? 0.25 : 1;

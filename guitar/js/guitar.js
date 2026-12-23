@@ -428,7 +428,7 @@
     reggae:   { name: "오프비트(업만)", slots: "-U-U-U-U" },
     chuck:    { name: "칙 스트로크", slots: "D-X-D-X-" },
     funk16:   { name: "16비트 펑크", slots: "D-XUD-XU-UXUD-XU" },
-    ballad16: { name: "16비트 발라드", slots: "D--UD-UDU-UDD-UD" },
+    ballad16: { name: "16비트 발라드", slots: "D--UD-DUD-DUD-DU" },
   };
   /** 스트럼 슬롯 문자열 → 스케줄러 이벤트 [{t, dir, accent}] (beats 길이에 균등 배분) */
   GT.strumEvents = function (slots, beats = 4) {
@@ -722,7 +722,7 @@
   /**
    * TAB 악보 SVG. 반응형(컨테이너 폭에 맞춰 줄바꿈).
    *   notes: [{t(박), d(박), s(줄 인덱스 0=6번 줄), f(프렛), tech:"h"|"p"|"/"|"\\"|"b"|"r"|"~"|"x"|"harm"|"pm", bend:2(반음)}]
-   *   GT.tab(el, notes, {beatsPerBar:4, chords:[{t,name}], rhythm:true, title}) → {highlight(i), at(beat), clear(), notes, render()}
+   *   GT.tab(el, notes, {beatsPerBar:4, beam:1(들보로 묶는 박 단위, 6/8은 1.5), chords:[{t,name}], rhythm:true}) → {highlight(i), at(beat), clear(), notes, render()}
    */
   GT.tab = function (sel, notes, o = {}) {
     const host = $(sel);
@@ -737,9 +737,13 @@
       const minBarW = o.barWidth || (bpb * (o.beatWidth || 52));
       const perLine = o.barsPerLine || Math.max(1, Math.min(bars, Math.floor((width - 40) / minBarW)));
       const lines = Math.ceil(bars / perLine);
-      const gap = 13, left = 34, lineH = gap * 5 + (o.rhythm !== false ? 64 : 34) + (o.chords ? 18 : 0);
+      const hasChords = !!(o.chords && o.chords.length);
+      // 1번 줄 위에 붙는 기호(H·P·벤딩)나 P.M.이 코드 이름과 겹치거나 위쪽이 잘리지 않게 여백을 더 준다
+      const hiTech = list.some((n) => n.s === 5 && (n.bend || ["h", "p", "b"].includes(n.tech))), hasPM = list.some((n) => n.tech === "pm");
+      const extra = hiTech ? (hasChords ? 18 : 10) : hasPM && hasChords ? 12 : 0;
+      const gap = 13, left = 34, lineH = gap * 5 + (o.rhythm !== false ? 64 : 34) + (o.chords ? 18 : 0) + extra;
       const barW = (width - left - 8) / perLine;
-      const topPad = o.chords ? 22 : 18;
+      const topPad = (o.chords ? 22 : 18) + extra;
       const H = lines * lineH + 4;
       const P = [`<svg viewBox="0 0 ${width} ${H}" role="img" aria-label="TAB 악보">`];
       layout = { width, perLine, barW, left, lineH, gap, topPad };
@@ -756,7 +760,7 @@
         P.push(`<rect class="playhead" data-line="${L}" x="-10" y="${y0 - 6}" width="3" height="${gap * 5 + 12}" rx="1.5"/>`);
       }
       // 코드 이름
-      (o.chords || []).forEach((c) => { const { x, line } = xOf(c.t); P.push(`<text class="chname" x="${x - 4}" y="${line * lineH + topPad - 10}">${c.name}</text>`); });
+      (o.chords || []).forEach((c) => { const { x, line } = xOf(c.t); P.push(`<text class="chname" x="${x - 4}" y="${line * lineH + topPad - extra - 10}">${c.name}</text>`); });
       // 음표
       const yOf = (s, line) => line * lineH + topPad + (5 - s) * gap;
       list.forEach((n, i) => {
@@ -770,8 +774,24 @@
           P.push(`<path class="tech" d="M${x + w / 2} ${y} q10 0 12 -14" /><text class="techl" x="${x + w / 2 + 14}" y="${y - 16}">${lab}</text>`);
         }
         if (n.tech === "~") P.push(`<text class="techl" x="${x + w / 2 + 2}" y="${y - 6}">~~</text>`);
-        if (n.tech === "pm") P.push(`<text class="techl" x="${x - 6}" y="${line * lineH + topPad - 3}">P.M.</text>`);
       });
+      // 팜 뮤트: 이어지는 음은 첫 음에만 P.M.을 쓰고 점선으로 묶는다
+      const pmOn = new Map();
+      list.forEach((n) => { const k = Math.round(n.t * 1000); pmOn.set(k, { t: n.t, pm: n.tech === "pm" || !!(pmOn.get(k) && pmOn.get(k).pm) }); });
+      let run = null;
+      const flushPM = () => {
+        if (!run) return;
+        const y = run.line * lineH + topPad - 3;
+        P.push(`<text class="techl" x="${run.x0 - 6}" y="${y}">P.M.</text>`);
+        if (run.x1 - run.x0 > 24) P.push(`<path class="tech" stroke-dasharray="3 3" d="M${run.x0 + 20} ${y - 3} H${run.x1 + 4} v4"/>`);
+        run = null;
+      };
+      [...pmOn.values()].sort((a, b) => a.t - b.t).forEach((e) => {
+        if (!e.pm) return flushPM();
+        const { x, line } = xOf(e.t);
+        if (run && run.line === line) run.x1 = x; else { flushPM(); run = { x0: x, x1: x, line }; }
+      });
+      flushPM();
       // 레가토·슬라이드(다음 음과 연결)
       list.forEach((n, i) => {
         if (!n.tech || !["h", "p", "/", "\\"].includes(n.tech)) return;
@@ -797,7 +817,7 @@
           const hollow = g.d >= 2;
           if (g.d < 4) P.push(`<line class="stem" x1="${x}" y1="${yb}" x2="${x}" y2="${hollow ? ye - 4 : ye}"/>`);
           if (hollow) P.push(`<ellipse class="head" cx="${g.d >= 4 ? x : x - 3.6}" cy="${ye}" rx="4.4" ry="3.2" transform="rotate(-20 ${g.d >= 4 ? x : x - 3.6} ${ye})"/>`);
-          if (g.d < 1 - 1e-6) { const k = g.line + ":" + Math.floor(g.t + 1e-6); if (!beams.has(k)) beams.set(k, []); beams.get(k).push(g); }
+          if (g.d < 1 - 1e-6) { const k = g.line + ":" + Math.floor(g.t / (o.beam || 1) + 1e-6); if (!beams.has(k)) beams.set(k, []); beams.get(k).push(g); }
           if ([3, 1.5, 0.75].some((v) => Math.abs(g.d - v) < 1e-6)) P.push(`<circle class="dotted" cx="${x + 5}" cy="${ye - 3}" r="1.6"/>`);
         });
         beams.forEach((grp) => {
@@ -808,6 +828,7 @@
           }
           const a = grp[0], b = grp[grp.length - 1];
           P.push(`<line class="beam" x1="${a.x}" y1="${a.ye}" x2="${b.x}" y2="${b.ye}"/>`);
+          if (grp.length === 3 && grp.every((g) => Math.abs(g.d - 1 / 3) < 0.01)) P.push(`<text class="techl" x="${(a.x + b.x) / 2}" y="${a.ye + 11}" text-anchor="middle">3</text>`); // 셋잇단
           for (let k = 0; k < grp.length; k++) {
             const g = grp[k];
             if (g.d <= 0.25 + 1e-6) {

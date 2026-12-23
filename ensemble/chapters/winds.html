@@ -97,7 +97,7 @@
         </div>
       </div>
       <div class="sim-readout">
-        <div class="stat"><span class="k">−30 dB 위 배음 수</span><span class="v" id="wd-fl-n">—</span></div>
+        <div class="stat"><span class="k">−30 dB 위 배음 수</span><span class="v" id="wd-fl-cnt">—</span></div>
         <div class="stat"><span class="k">무게 중심</span><span class="v" id="wd-fl-c">—</span></div>
         <div class="stat"><span class="k">음역</span><span class="v" id="wd-fl-reg">—</span></div>
       </div>
@@ -115,7 +115,7 @@
       <li><b>클라리온</b><span class="en">(Clarion)</span> — 레지스터 키를 눌러 12도 위로 오버블로한 음역(실음 A₄–B♭₅). 톤홀의 영향으로 짝수 배음이 늘어 밝고 노래하는 소리가 됩니다.</li>
       <li><b>알티시모</b><span class="en">(Altissimo)</span> — 그 위의 날카롭고 강한 음역.</li>
     </ul>
-    <p>클라리넷에는 톤홀 줄이 만드는 <b>차단 주파수</b>(약 1.5–2 kHz)도 있습니다. 이보다 높은 배음은 관 속에 갇히지 않고 빠져나가 급히 약해집니다. 그래서 클라리넷은 아주 여리게(pp)부터 크게까지 셈여림 폭이 넓고, 여린 소리가 거의 '없는 곳에서 나타나는' 듯 들립니다.</p>
+    <p>클라리넷에는 톤홀 줄이 만드는 <b>차단 주파수</b>(약 1.5–2 kHz)도 있습니다. 이보다 높은 배음은 관 속에 갇히지 않고 빠져나가 급히 약해집니다. 한편 아주 여리게 불면 리드가 마우스피스에 닿지 않은 채 살짝만 떨어 높은 배음이 거의 사라집니다. 그래서 클라리넷은 셈여림 폭이 매우 넓고, 여린 소리가 거의 '없는 곳에서 나타나는' 듯 들립니다.</p>
 
     <div class="sim" id="sim-wd-clar">
       <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>클라리넷의 음역별 스펙트럼</h3></div>
@@ -190,7 +190,7 @@
       <div class="sim-note">수치는 스펙트럼 무게 중심(밝기)입니다. 같은 음에서 오보에가 가장 밝고 플루트가 가장 순합니다 · 모델: 악기별 음원 모델의 정적 스펙트럼. 조율 데모는 어긋남 ±6–14센트로 시작해 맥놀이가 들리게 했습니다.</div>
     </div>
     <div class="callout tip">
-      <p><b>들어 보기 · 목관의 독창.</b> 베토벤 교향곡 6번 〈전원〉 2악장 끝에는 플루트(나이팅게일)·오보에(메추라기)·클라리넷(뻐꾸기)이 차례로 새소리를 흉내 내는 대목이 있습니다. 같은 무렵의 현악 반주와 비교해 들으며, 목관 하나하나가 얼마나 다른 '목소리'인지 느껴 보세요. 연주회에 가면 시작 전 오보에의 A와 그 뒤 퍼지는 조율 소리도 귀 기울여 보세요.</p>
+      <p><b>들어 보기 · 목관의 독창.</b> 베토벤 교향곡 6번 〈전원〉 2악장 끝에는 플루트(나이팅게일)·오보에(메추라기)·클라리넷(뻐꾸기)이 차례로 새소리를 흉내 내는 대목이 있습니다. 그 앞뒤의 현악 반주와 비교해 들으며, 목관 하나하나가 얼마나 다른 '목소리'인지 느껴 보세요. 연주회에 가면 시작 전 오보에의 A와 그 뒤 퍼지는 조율 소리도 귀 기울여 보세요.</p>
     </div>
   </section>
 
@@ -238,7 +238,7 @@
       <li>관악기에서 떠는 것은 관 속 공기 기둥이다. 열린 끝은 압력 마디, 막힌 끝은 압력 배가 된다.</li>
       <li>열린 원통(플루트)과 원뿔(오보에·바순)은 \(f_n=nc/2L\)로 모든 배음을 갖고 옥타브로 오버블로한다. 닫힌 원통(클라리넷)은 홀수 배음 중심이고 12도로 오버블로하며, 같은 길이에서 한 옥타브 낮다.</li>
       <li>플루트는 에지톤으로 소리 나며 배음이 적고 숨소리가 섞인다. 세게 불면 밝아지고 옥타브로 뛴다. 낮은 음역은 작다.</li>
-      <li>클라리넷의 샬뤼모는 짝수 배음이 약해 어둡고 우묵하며, 클라리온은 밝다. 톤홀 차단 주파수 덕분에 여린 소리의 폭이 넓다.</li>
+      <li>클라리넷의 샬뤼모는 짝수 배음이 약해 어둡고 우묵하며, 클라리온은 밝다. 여리게 불면 리드가 닫히지 않고 떨어 높은 배음이 거의 사라지므로 셈여림 폭이 매우 넓다.</li>
       <li>오보에·바순은 겹리드와 원뿔관에, 음높이와 무관한 포먼트(오보에 ~1 kHz, 바순 ~500 Hz)가 있어 목소리 같은 음색을 낸다.</li>
       <li>목관 넷은 같은 음에서도 색이 뚜렷이 다르다. 오케스트라는 배음이 풍부하고 음높이가 안정된 오보에의 A로 조율한다.</li>
       <li>피콜로(옥타브 위)·잉글리시 호른(F, 5도 아래)·B♭ 클라리넷(장2도 아래)은 조옮김 악기다.</li>
@@ -340,7 +340,7 @@ const pShape = (type, n, x) => type === "open" ? Math.sin(n * Math.PI * x)
     document.getElementById("wd-tube-L-out").textContent = L + " cm";
     MB.stat("wd-tube-f", f[0].toFixed(0) + " Hz (" + nm(Math.round(MB.ftom(f[0]))) + ")");
     MB.stat("wd-tube-ob", type === "closed" ? "×3 = 12도 위" : "×2 = 옥타브 위");
-    const ex = type === "open" ? (L < 40 ? "피콜로(약 32 cm)" : "플루트(약 66 cm)") : type === "closed" ? (L > 100 ? "베이스 클라리넷" : "클라리넷(약 60 cm)") : L > 150 ? "바순(약 250 cm)" : L > 80 ? "잉글리시 호른(약 90 cm)" : "오보에(약 65 cm)";
+    const ex = type === "open" ? (L < 40 ? "피콜로(약 32 cm)" : L > 110 ? "베이스 플루트(약 140 cm)" : "플루트(약 66 cm)") : type === "closed" ? (L > 100 ? "베이스 클라리넷" : "클라리넷(약 60 cm)") : L > 150 ? "바순(약 250 cm)" : L > 80 ? "잉글리시 호른(약 90 cm)" : "오보에(약 65 cm)";
     MB.stat("wd-tube-ex", ex);
     view.redraw();
   }
@@ -374,7 +374,7 @@ const pShape = (type, n, x) => type === "open" ? Math.sin(n * Math.PI * x)
     document.getElementById("wd-fl-m-out").textContent = nm(m);
     document.getElementById("wd-fl-v-out").textContent = EN.dynOf(vel);
     document.getElementById("wd-fl-n-out").textContent = breath + "%";
-    MB.stat("wd-fl-n", EN.spectrum("flute", m, { vel }).filter((p) => p.db > -30).length + "개");
+    MB.stat("wd-fl-cnt", EN.spectrum("flute", m, { vel }).filter((p) => p.db > -30).length + "개");
     MB.stat("wd-fl-c", Math.round(EN.centroid("flute", m, { vel })) + " Hz");
     MB.stat("wd-fl-reg", m < 72 ? "낮은 옥타브(순하고 작다)" : m < 84 ? "가운데 옥타브(맑다)" : "높은 옥타브(빛나고 강하다)");
     view.redraw();
@@ -418,7 +418,7 @@ const pShape = (type, n, x) => type === "open" ? Math.sin(n * Math.PI * x)
     // 차단 주파수
     const kc = 1700 / MB.mtof(m);
     if (kc < S.length) { const x = b.x + (kc - 0.5) * bw; ctx.strokeStyle = P.warn; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(x, b.y); ctx.lineTo(x, b.y + b.h); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = P.warn; ctx.textAlign = "left"; ctx.fillText("차단 1.7 kHz", x + 4, b.y + 2); }
-    ctx.fillStyle = P.dim; ctx.textAlign = "right"; ctx.fillText(reg(m) + " · " + nm(m), b.x + b.w, b.y + 2);
+    ctx.fillStyle = P.dim; ctx.textAlign = "right"; ctx.fillText(reg(m) + " · " + nm(m, true), b.x + b.w, b.y + 2);
   }
   const view = MB.canvas("#wd-cl-cv", draw, { aspect: 0.5, minHeight: 220, maxHeight: 320 });
   function update() {
@@ -428,7 +428,7 @@ const pShape = (type, n, x) => type === "open" ? Math.sin(n * Math.PI * x)
     let e = 0, o = 0; S.forEach((p) => { (p.k % 2 ? (o += p.a * p.a) : (e += p.a * p.a)); });
     MB.stat("wd-cl-reg", reg(m));
     MB.stat("wd-cl-eo", MB.signed(10 * Math.log10((e || 1e-9) / o), 1) + " dB");
-    MB.stat("wd-cl-w", nm(EN.written("clarinet", m)));
+    MB.stat("wd-cl-w", nm(EN.written("clarinet", m), true));
     view.redraw();
   }
   MB.range("wd-cl-m", null, (v) => { m = v; update(); });
@@ -437,7 +437,7 @@ const pShape = (type, n, x) => type === "open" ? Math.sin(n * Math.PI * x)
   const mR = { el: document.getElementById("wd-cl-m") };
   const setM = (v) => { mR.el.value = v; mR.el.dispatchEvent(new Event("input")); };
   document.getElementById("wd-cl-12").addEventListener("click", () => {
-    MB.ctx(); MB.stopAll(); const lo = Math.min(m, 65), t = MB.now() + 0.02;
+    MB.ctx(); MB.stopAll(); const lo = Math.min(m, 63), t = MB.now() + 0.02;
     setM(lo); EN.note("clarinet", lo, { vel, dur: 1.2, when: t });
     EN.note("clarinet", lo + 19, { vel, dur: 1.4, when: t + 1.35 });
     setTimeout(() => setM(lo + 19), 1350);
@@ -475,12 +475,13 @@ const pShape = (type, n, x) => type === "open" ? Math.sin(n * Math.PI * x)
     MB.stat("wd-rd-pk", pk.k + "번째 (" + Math.round(pk.f) + " Hz)");
     view.redraw();
   }
-  MB.seg("wd-rd-inst", (v) => { k = v; setRange(); update(); });
+  const stopScale = () => { if (timer) { clearTimeout(timer); timer = null; } };
+  MB.seg("wd-rd-inst", (v) => { stopScale(); k = v; setRange(); update(); });
   MB.range("wd-rd-m", null, (v) => { m = v; update(); });
   MB.check("wd-rd-ghost", (v) => { ghost = v; update(); });
-  document.getElementById("wd-rd-play").addEventListener("click", () => { MB.ctx(); MB.stopAll(); EN.note(k, m, { vel: 0.6, dur: 1.6 }); });
+  document.getElementById("wd-rd-play").addEventListener("click", () => { stopScale(); MB.ctx(); MB.stopAll(); EN.note(k, m, { vel: 0.6, dur: 1.6 }); });
   document.getElementById("wd-rd-scale").addEventListener("click", () => {
-    MB.ctx(); MB.stopAll(); if (timer) clearTimeout(timer);
+    MB.ctx(); MB.stopAll(); stopScale();
     const I = EN.inst(k), st = [0, 2, 4, 5, 7, 9, 11, 12, 11, 9, 7, 5, 4, 2, 0], base = Math.max(I.comfy[0], I.lo + 2);
     let i = 0; const step = () => { if (i >= st.length) { timer = null; return; } mEl.value = base + st[i]; mEl.dispatchEvent(new Event("input")); EN.note(k, base + st[i], { vel: 0.55, dur: 0.36 }); i++; timer = setTimeout(step, 380); };
     step();

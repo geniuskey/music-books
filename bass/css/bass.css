@@ -126,3 +126,7 @@
 .bs-chips button { all: unset; box-sizing: border-box; cursor: pointer; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg-elev); font: 600 13px var(--font); color: var(--text-dim); }
 .bs-chips button:hover { border-color: var(--accent); color: var(--text); }
 .bs-chips button.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+
+/* ---------------------------------------------------------------- 본문 그림 */
+/* 좁은 viewBox로 그려 휴대폰에서도 글자가 읽히게 하고, 넓은 화면에서는 지나치게 커지지 않게 막는다 */
+figure.diagram svg.bs-fig { max-width: 600px; margin: 0 auto; }

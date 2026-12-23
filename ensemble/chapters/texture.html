@@ -159,7 +159,7 @@
       <div class="sim-note">패드는 화음을 가장 적게 움직이도록 이은 세 음(MB.voiceLead), 음형은 화음 구성음의 8분음 아르페지오, 대선율은 화음 구성음 중 선율과 반대로 움직이는 2분음을 고른 것, 베이스는 근음 피치카토, 팀파니는 D·A 화음의 첫 박입니다. '하나씩 쌓으며'는 4마디마다 층을 하나씩 켭니다 · 화성은 이 책이 붙인 것입니다.</div>
     </div>
     <div class="callout tip">
-      <p><b>들어 보기 · 층마다 귀를 옮기기.</b> 모든 층을 켜고 재생한 뒤, 한 바퀴마다 다른 층 하나에만 귀를 붙여 보세요. 대선율(호른)은 선율이 길게 끄는 곳에서 움직이고, 선율이 바쁠 때는 쉽니다. 이 '틈을 메우는' 성질 덕분에 두 선율이 부딪히지 않고 둘 다 들립니다.</p>
+      <p><b>들어 보기 · 층마다 귀를 옮기기.</b> 모든 층을 켜고 재생한 뒤, 한 바퀴마다 다른 층 하나에만 귀를 붙여 보세요. 대선율(호른)은 4분음표로 걷는 선율보다 느린 2분음표로, 되도록 반대 방향으로 움직입니다. 리듬과 방향이 다른 덕분에 두 선율이 부딪히지 않고 둘 다 들립니다.</p>
     </div>
   </section>
 
@@ -194,7 +194,7 @@
   <section id="antiphony">
     <h2>주고받기: 안티포니</h2>
     <p>16세기 베네치아의 산 마르코 대성당에는 서로 마주 보는 두 성가대석이 있었고, 작곡가들은 두 합창단이 양쪽에서 노래를 <b>주고받게</b> 썼습니다. 이렇게 떨어진 두 무리가 번갈아 연주하는 것을 <b>안티포니</b><span class="en">(Antiphony)</span>라 합니다. 오케스트라에서는 현과 목관, 현과 금관이 짧은 악구를 주고받는 <b>부름과 응답</b><span class="en">(Call and response)</span>으로 아주 흔하게 쓰입니다.</p>
-    <p>주고받기가 효과적인 이유는 세 가지입니다. <b>음색</b>이 바뀌어 같은 악구도 새로 들리고, <b>무대 위치</b>가 바뀌어 소리가 공간을 건너가며, 마지막에 두 무리가 <b>함께</b> 연주할 때 그 합이 특별하게 들립니다. 제1·제2 바이올린을 무대 양쪽에 앉히는 유럽식 배치(<a href="orchestra.html">9장</a>)는 두 바이올린 사이의 이런 주고받기를 살리기 위한 것입니다.</p>
+    <p>주고받기가 효과적인 이유는 세 가지입니다. <b>음색</b>이 바뀌어 같은 악구도 새로 들리고, <b>무대 위치</b>가 바뀌어 소리가 공간을 건너가며, 마지막에 두 무리가 <b>함께</b> 연주할 때 그 합이 특별하게 들립니다. 제1·제2 바이올린을 무대 양쪽에 앉히는 독일식(대향) 배치(<a href="orchestra.html">9장</a>)는 두 바이올린 사이의 이런 주고받기를 살리기 위한 것입니다.</p>
 
     <div class="sim" id="sim-tx-call">
       <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>부름과 응답</h3></div>
@@ -464,7 +464,7 @@ const TX = {
   const getMx = () => mx || (mx = EN.mixer({ hall: "concert", wet: 0.3 }));
   function parts() {
     const src = mode === "add" ? base.concat(extra) : base.filter((p) => p.bar === 0);
-    return src.map((p) => Object.assign({}, p, { notes: p.notes.filter((n) => mode !== "add" || n.t >= p.bar * 4 - 1e-6).map((n) => Object.assign({}, n, { vel: n.art === "roll" || p.inst === "cymbals" ? n.vel : velAt(Math.floor(n.t / 4)) * (mode === "dyn" ? 1.1 : 1) })) }));
+    return src.map((p) => Object.assign({}, p, { notes: p.notes.filter((n) => mode !== "add" || n.t >= p.bar * 4 - 1e-6).map((n) => Object.assign({}, n, { vel: n.art === "roll" || p.inst === "cymbals" ? n.vel : velAt(Math.floor(n.t / 4)) })) }));
   }
   const count = (bar) => (mode === "add" ? base.concat(extra).filter((p) => p.bar <= bar) : base.filter((p) => p.bar === 0));
   function draw(ctx, w, h) {
@@ -551,7 +551,7 @@ const TX = {
   const roll = EN.roll("#tx-cl-roll", { parts: parts(), beats: 40, laneH: 18 });
   const btn = document.getElementById("tx-cl-play");
   const pl = EN.player({ parts, bpm: 100, length: 40, loop: true, mixer: getMx,
-    onNote: (p, n) => { stage.light(p.id); MB.stat("tx-cl-now", PH[n.ph].own === "T" ? "모두 함께" : EN.FAMILIES[EN.inst(p.inst).family].name); MB.stat("tx-cl-ph", PH[n.ph].name); },
+    onNote: (p, n) => { stage.light(p.id); MB.stat("tx-cl-now", mode === "all" || PH[n.ph].own === "T" ? "모두 함께" : EN.FAMILIES[EN.inst(p.inst).family].name); MB.stat("tx-cl-ph", PH[n.ph].name); },
     onFrame: (b) => roll.at(b), onStart: () => TX.btn(btn, true), onStop: () => { TX.btn(btn, false); roll.clear(); } });
   function show() {
     const P = parts();

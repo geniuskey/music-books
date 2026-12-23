@@ -74,7 +74,7 @@
       \text{투–파이브: } & V^7\!/Y \;\to\; ii^7\!/Y\;\;V^7\!/Y \\
       \text{트라이톤 대리: } & V^7\!/Y \;\to\; \flat II^7\!/Y
       \end{aligned}$$
-      <div class="where">쪼개기는 한 화음의 길이를 반으로 나눕니다. 딸림 앞세우기는 같은 화음이 두 번 이어질 때 뒤쪽을 다음 화음 Y의 딸림화음으로 바꿉니다(이 책의 제한). 투–파이브는 딸림화음 앞에 그 버금화음 ii7을 끼워 넣고, 트라이톤 대리는 딸림화음을 증4도(트라이톤) 떨어진 속7화음으로 바꿉니다. 두 화음은 3음과 7음을 서로 바꿔 가진 같은 긴장을 품고 있고, 대리 화음은 Y로 반음 내려가며 해결됩니다.</div>
+      <div class="where">쪼개기는 한 화음의 길이를 반으로 나눕니다. 딸림 앞세우기는 같은 화음이 두 번 이어질 때 뒤쪽을 다음 화음 Y의 딸림화음으로 바꿉니다(이 책의 제한). 투–파이브는 딸림화음 앞에 같은 조의 ii7(Y의 2도 위 단7화음)을 끼워 넣고, 트라이톤 대리는 딸림화음을 증4도(트라이톤) 떨어진 속7화음으로 바꿉니다. 두 화음은 3음과 7음을 서로 바꿔 가진 같은 긴장을 품고 있고, 대리 화음은 Y로 반음 내려가며 해결됩니다.</div>
     </div>
     <figure class="diagram">
       <svg viewBox="0 0 800 230" role="img" aria-label="블루스 4마디째가 규칙으로 자라는 유도 나무">
@@ -359,7 +359,7 @@ B=A</textarea></label>
       </div><div class="quiz-exp">길이는 1, 2, 3, 5, 8, 13으로 자란다. 각 세대의 길이가 앞 두 세대 길이의 합이 되는 피보나치 수열이다.</div></div>
       <div class="quiz-q"><p>투–파이브 규칙 V7/Y → ii7/Y V7/Y를 C7(다음 화음 F)에 적용하면?</p><div class="opts">
         <button class="opt">Dm7 G7</button><button class="opt" data-correct>Gm7 C7</button><button class="opt">G♭7 C7</button><button class="opt">C7 F7</button>
-      </div><div class="quiz-exp">C7은 F로 가는 딸림화음이다. F의 버금화음(ii)은 G 위의 단7화음 Gm7이므로 C7 자리가 Gm7–C7로 나뉜다. G♭7은 트라이톤 대리의 결과다.</div></div>
+      </div><div class="quiz-exp">C7은 F로 가는 딸림화음이다. F의 ii7은 G 위의 단7화음 Gm7이므로 C7 자리가 Gm7–C7로 나뉜다. G♭7은 트라이톤 대리의 결과다.</div></div>
       <div class="quiz-q"><p>노르고르 수열에서 4번째 항마다(a(0), a(4), a(8), …) 뽑으면?</p><div class="opts">
         <button class="opt">모든 값이 0이 된다</button>
         <button class="opt">위아래가 뒤집힌 수열이 된다</button>
@@ -637,8 +637,10 @@ const grSlice = (notes, b, bpb = 4) => notes.filter((n) => n.t >= b * bpb - 1e-6
     if (y > 0.25 || i < 0 || i >= W) return;
     first[i] = first[i] ? 0 : 1; reset();
   });
+  const barAt = {}; // 마디마다 첫 줄 번호와 그때의 빠르기(재생 중에 빠르기를 바꿔도 지금 줄을 맞게 짚는다)
   function generate(bar) {
     const evs = [], len = 4 / spb;
+    barAt[bar] = { g: rows.length ? rows[rows.length - 1].g + 1 : 0, spb }; delete barAt[bar - 4];
     for (let s = 0; s < spb; s++) {
       const prev = cur, row = prev ? step(prev) : first.slice(), g = rows.length ? rows[rows.length - 1].g + 1 : 0;
       const births = [], others = [];
@@ -658,7 +660,7 @@ const grSlice = (notes, b, bpb = 4) => notes.filter((n) => n.t >= b * bpb - 1e-6
   const pl = GN.player({
     bpm: 84, beatsPerBar: 4, generate,
     bus: grBus({ box: { gain: 0.85, rev: 0.32 } }, { reverb: { time: 2.6, mix: 0.25 } }),
-    onFrame: (p) => { const g = p.bar * spb + Math.floor(p.beat / (4 / spb)); if (g !== gNow) { gNow = g; view.redraw(); const x = rows.find((r) => r.g === g); if (x) stats(x.row, x.n); } },
+    onFrame: (p) => { const b = barAt[p.bar]; if (!b) return; const g = b.g + Math.floor(p.beat / (4 / b.spb)); if (g !== gNow) { gNow = g; view.redraw(); const x = rows.find((r) => r.g === g); if (x) stats(x.row, x.n); } },
     onStart: () => { rows = []; cur = null; seen = new Map(); period = 0; gNow = 0; GN.btn("#gr-ca-play", true); },
     onStop: () => { GN.btn("#gr-ca-play", false); cur = null; preview(); },
   });

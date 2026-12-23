@@ -95,7 +95,7 @@
       </div>
       <div class="sim-controls" style="padding: 12px 16px">
         <div class="ctrl"><span>곡</span><div class="seg" id="ch-cmp-piece"><button data-value="chorale" class="on">작은 코랄</button><button data-value="pastorale">들판의 노래</button><button data-value="ode">환희의 송가</button><button data-value="fanfare">축제 팡파르</button></div></div>
-        <div class="ctrl"><span>편성 A · 편성 B</span><div class="ch-row2"><select id="ch-cmp-a"></select><select id="ch-cmp-b"></select></div></div>
+        <div class="ctrl"><span>편성 A · 편성 B</span><div class="ch-row2"><select id="ch-cmp-a" aria-label="편성 A"></select><select id="ch-cmp-b" aria-label="편성 B"></select></div></div>
         <div class="btn-row"><button class="btn primary" id="ch-cmp-play">▶ 편성 A 재생</button><button class="btn" id="ch-cmp-ab">▶ A ↔ B 번갈아</button><button class="btn" id="ch-cmp-stop">■ 정지</button></div>
       </div>
       <div class="sim-readout">
@@ -284,7 +284,8 @@
 <script>
 /* ------------------------------------------------------------ 공통: 믹서 지연 생성 */
 const CH = { mx: null, getMx() { return CH.mx || (CH.mx = EN.mixer({ hall: "chamber", wet: 0.28 })); } };
-const famOf = (parts) => { const f = {}; parts.forEach((p) => { const n = EN.FAMILIES[EN.inst(p.inst).family].name; f[n] = (f[n] || 0) + 1; }); return f; };
+// 피아노는 두 손이 두 파트여도 악기는 한 대다
+const famOf = (parts) => { const f = {}; parts.filter((p, i) => p.inst !== "piano" || parts.findIndex((q) => q.inst === "piano") === i).forEach((p) => { const n = EN.FAMILIES[EN.inst(p.inst).family].name; f[n] = (f[n] || 0) + 1; }); return f; };
 
 /* ------------------------------------------------------------ 1. 같은 곡, 다른 편성 */
 (function () {
@@ -386,7 +387,7 @@ const famOf = (parts) => { const f = {}; parts.forEach((p) => { const n = EN.FAM
   };
   let piece = "chorale", rows = PRE.quartet.map((r) => r.slice()), parts = [];
   const box = document.getElementById("ch-bld-voices");
-  box.innerHTML = VN.map((v, i) => `<div class="v"><b>${v}</b><select data-i="${i}" class="inst">${EN.options(POOL)}</select><select data-i="${i}" class="oct"><option value="-2">−2옥타브</option><option value="-1">−1옥타브</option><option value="0">그대로</option><option value="1">+1옥타브</option><option value="2">+2옥타브</option></select></div>`).join("");
+  box.innerHTML = VN.map((v, i) => `<div class="v"><b>${v}</b><select data-i="${i}" class="inst" aria-label="${v} 악기">${EN.options(POOL)}</select><select data-i="${i}" class="oct" aria-label="${v} 옥타브"><option value="-2">−2옥타브</option><option value="-1">−1옥타브</option><option value="0">그대로</option><option value="1">+1옥타브</option><option value="2">+2옥타브</option></select></div>`).join("");
   const roll = EN.roll("#ch-bld-roll", { parts: [], laneH: 26 });
   function syncSel() { box.querySelectorAll(".inst").forEach((s) => { s.value = rows[s.dataset.i][0]; }); box.querySelectorAll(".oct").forEach((s) => { s.value = String(rows[s.dataset.i][1]); }); }
   function update() {
@@ -402,7 +403,7 @@ const famOf = (parts) => { const f = {}; parts.forEach((p) => { const n = EN.FAM
       const I = EN.inst(inst);
       if (out) warn.push(`<span class="w">⚠ ${VN[i]}(${I.name}): ${out}음이 음역(${MB.noteName(I.lo)}–${MB.noteName(I.hi)}) 밖 → 옥타브를 접어 연주합니다.</span>`);
       else if (hard) warn.push(`<span class="w">△ ${VN[i]}(${I.name}): ${hard}음이 편한 음역 밖(가능하지만 힘들거나 약함).</span>`);
-      if (I.transpose) warn.push(`<span>ⓘ ${I.name}는 조옮김 악기: 파트보에는 실음보다 ${I.transpose < 0 ? "높게" : "낮게"} ${MB.intervalName(Math.abs(I.transpose))} 적습니다.</span>`);
+      if (I.transpose) warn.push(`<span>ⓘ ${I.name}: 조옮김 악기라 파트보에는 실음보다 ${MB.intervalName(Math.abs(I.transpose))} ${I.transpose < 0 ? "높게" : "낮게"} 적습니다.</span>`);
     });
     for (let i = 0; i < 3; i++) {
       const a = P.lines[P.order[i]].map((n) => n.m + rows[i][1] * 12), b = P.lines[P.order[i + 1]].map((n) => n.m + rows[i + 1][1] * 12);

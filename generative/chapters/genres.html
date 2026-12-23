@@ -68,7 +68,7 @@
         <rect x="354" y="169" width="87" height="17" rx="6" fill="var(--gn-arp)" opacity=".5"/><text x="398" y="162" text-anchor="middle" class="t">신스웨이브</text>
         <rect x="503" y="192" width="31" height="17" rx="6" fill="var(--gn-bass)" opacity=".55"/><text x="518" y="185" text-anchor="middle" class="t">하우스</text>
         <rect x="602" y="235" width="98" height="17" rx="6" fill="var(--gn-drum)" opacity=".55"/><text x="651" y="228" text-anchor="middle" class="t">칩튠</text>
-        <path d="M150 80 C 260 140 420 200 650 232" fill="none" class="s-line" stroke-dasharray="4 4"/>
+        <path d="M150 80 C 260 140 420 196 596 222" fill="none" class="s-line" stroke-dasharray="4 4"/>
         <text x="520" y="118" class="t-dim">느릴수록 공간이 넓어지는 경향</text>
       </svg>
       <figcaption><b>그림 9-1.</b> 이 책의 여섯 레시피를 템포와 잔향 시간의 평면에 놓은 모습. 막대의 가로 폭이 템포 범위입니다. 장르마다 차지하는 자리가 뚜렷하게 갈리고, 대체로 느린 장르일수록 잔향이 깁니다.</figcaption>
@@ -141,7 +141,7 @@
         <div class="stat"><span class="k">진행</span><span class="v" id="gs-lf-prog">—</span></div>
         <div class="stat"><span class="k">곡</span><span class="v" id="gs-lf-what">—</span></div>
       </div>
-      <div class="sim-note">조·템포·리듬·선율은 그대로 두고 재료만 뺍니다(바꾼 것은 다음 마디부터). 해 볼 것: '모두 끄기'를 누르면 같은 곡이 '깨끗한 피아노 연습곡'처럼 들립니다. 그 상태에서 재료를 하나씩 켜며 어느 재료에서 '로파이다!'라는 느낌이 오는지 찾아보세요. 많은 사람이 스윙과 고역 깎기에서 가장 크게 반응합니다.</div>
+      <div class="sim-note">조·템포·리듬·선율은 그대로 두고 재료만 뺍니다(바꾼 것은 다음 마디부터). 해 볼 것: '모두 끄기'를 누르면 같은 곡이 '깨끗한 피아노 연습곡'처럼 들립니다. 그 상태에서 재료를 하나씩 켜며 어느 재료에서 '로파이다!'라는 느낌이 오는지 찾아보세요. 스윙과 고역 깎기를 특히 눈여겨 들어 보세요.</div>
     </div>
   </section>
 
@@ -252,7 +252,7 @@
   <!-- =============================================================== 5 -->
   <section id="house">
     <h2>하우스와 사이드체인 펌핑</h2>
-    <p>하우스<span class="en">(House)</span>는 1980년대 시카고의 클럽에서 시작된 춤 음악입니다. 120–125 BPM, 네 박마다 쿵 하는 킥(<b>포 온 더 플로어</b><span class="en">, Four-on-the-floor</span>), 박과 박 사이(엇박)의 오픈 하이햇, 짧게 끊는 코드 스탭이 기본 재료입니다. 그리고 또 하나, 킥이 칠 때마다 패드와 베이스가 잠깐 작아졌다가 되살아나는 '숨 쉬는' 소리가 있습니다. 원래는 압축기(컴프레서)의 입력 감지를 킥 신호에 걸어 다른 트랙을 누르는 <b>사이드체인 압축</b>에서 생긴 효과인데, 이제는 장르의 상징이 되어 일부러 만듭니다. 이 책의 엔진은 킥 사건마다 해당 트랙의 이득을 직접 눌렀다 놓는 방식으로 흉내 냅니다.</p>
+    <p>하우스<span class="en">(House)</span>는 1980년대 시카고의 클럽에서 시작된 춤 음악입니다. 120–125 BPM, 박마다 쿵 하는 킥(<b>포 온 더 플로어</b><span class="en">, Four-on-the-floor</span>), 박과 박 사이(엇박)의 오픈 하이햇, 짧게 끊는 코드 스탭이 기본 재료입니다. 그리고 또 하나, 킥이 칠 때마다 패드와 베이스가 잠깐 작아졌다가 되살아나는 '숨 쉬는' 소리가 있습니다. 원래는 압축기(컴프레서)의 입력 감지를 킥 신호에 걸어 다른 트랙을 누르는 <b>사이드체인 압축</b>에서 생긴 효과인데, 이제는 장르의 상징이 되어 일부러 만듭니다. 이 책의 엔진은 킥 사건마다 해당 트랙의 이득을 직접 눌렀다 놓는 방식으로 흉내 냅니다.</p>
     <div class="formula">
       $$g(t) = \begin{cases} 1 - d\,\big(1 - e^{-t/\tau_a}\big) & (0 \le t \lt t_h) \\[4pt] 1 - \big(1 - g(t_h)\big)\, e^{-(t - t_h)/\tau_r} & (t \ge t_h) \end{cases}$$
       <div class="where">킥이 친 순간을 \(t = 0\)으로, \(d\)는 누르는 깊이(0–1), \(\tau_a\) = 6 ms는 누르는 빠르기, \(t_h\) = 40 ms는 누른 채 머무는 시간, \(\tau_r\)은 되살아나는 시간 상수입니다. 깊이 0.55는 이득을 약 −6.9 dB(\(20\log_{10}0.45\)) 낮춥니다. 되살아나는 시간이 박 간격(124 BPM에서 0.48초)과 비슷하면 다음 킥 직전에야 원래 크기로 돌아와, 곡 전체가 박마다 출렁입니다.</div>

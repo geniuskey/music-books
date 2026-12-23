@@ -283,6 +283,10 @@
       }
     }
     if (!cands.length) { let b = lo; while (mod(b, 12) !== pcs[0]) b++; const st = [b]; for (let i = 1; i < n; i++) { let x = st[i - 1] + 1; while (mod(x, 12) !== pcs[i]) x++; st.push(x); } cands.push(st); }
+    // 드롭2: 위에서 둘째 음을 한 옥타브 내린다. 이전 보이싱이 있으면 내린 모양끼리 움직인 거리를 비교해야 하므로 고르기 전에 내린다
+    const drop = (c) => { const d = c.slice(); d[d.length - 2] -= 12; return d.sort((a, b) => a - b); };
+    const dropFirst = style === "open" && n >= 4 && o.prev && o.prev.length;
+    if (dropFirst) cands.forEach((c, i) => { cands[i] = drop(c); });
     const near = (a, B) => a.reduce((s, x) => s + Math.min(...B.map((y) => Math.abs(x - y))), 0);
     const mid = (lo + hi) / 2, cen = (a) => a.reduce((s, x) => s + x, 0) / a.length;
     // 낮은 음역(C4 아래)의 반음 겹침은 탁하게 들리므로 벌점
@@ -290,9 +294,7 @@
     const cost = (c) => (o.prev && o.prev.length ? near(c, o.prev) + near(o.prev, c) + 0.3 * Math.abs(cen(c) - cen(o.prev)) : Math.abs(cen(c) - mid)) + (mod(c[0], 12) === ch.root ? -0.4 : 0) + mud(c);
     let best = cands[0], bc = Infinity;
     cands.forEach((c) => { const v = cost(c); if (v < bc) { bc = v; best = c; } });
-    const out = best.slice();
-    if (style === "open" && out.length >= 4) { out[out.length - 2] -= 12; out.sort((a, b) => a - b); }
-    return out;
+    return style === "open" && n >= 4 && !dropFirst ? drop(best) : best.slice();
   };
 
   /* -------------------------------------------------------------- progressions */
@@ -1078,8 +1080,9 @@
         startBar = nextBar = fromBar; nextBarTime = ctx.currentTime + 0.12; firstPending = true; endAt = 0;
         queue.length = uiBars.length = uiEvents.length = recs.length = 0;
         running = true;
-        tick(); timer = setInterval(tick, 25); raf = requestAnimationFrame(frame);
+        // onStart가 상태를 되돌리는 시뮬레이터가 있으므로 첫 마디를 짓기(tick) 전에 부른다
         if (o.onStart) o.onStart();
+        tick(); timer = setInterval(tick, 25); raf = requestAnimationFrame(frame);
       },
       stop(ended) {
         if (!running) return;
@@ -1563,7 +1566,7 @@
       ],
     },
     house: {
-      name: "하우스", en: "House", desc: "네 박마다 쿵 하는 킥, 엇박의 하이햇, 킥에 맞춰 숨 쉬는 패드와 베이스(사이드체인 펌핑).",
+      name: "하우스", en: "House", desc: "박마다 쿵 하는 킥, 엇박의 하이햇, 킥에 맞춰 숨 쉬는 패드와 베이스(사이드체인 펌핑).",
       bpm: [120, 125], gain: 1.04, swing: 0.53, swingUnit: 0.25, modes: ["minor", "dorian"], roots: [9, 2, 7, 5, 0], progs: { minor: ["house", "nightdrive"], dorian: ["dorianVamp"] }, chordBars: 1, kit: "std", pump: 0.55,
       fx: { reverb: { time: 1.8, mix: 0.16 }, delay: { beats: 0.75, fb: 0.3, mix: 0.12 }, lofi: {} },
       tracks: [

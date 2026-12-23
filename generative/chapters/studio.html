@@ -166,14 +166,14 @@
   <!-- =============================================================== 4 -->
   <section id="export">
     <h2>내보내기와 이어서 작업하기</h2>
-    <p>내보내기는 두 가지입니다. <b>WAV</b>는 들리는 소리 그대로의 파일(44.1 kHz, 16비트, 스테레오, 1분에 약 10 MB)입니다. 같은 시드·설정을 오프라인으로 다시 렌더링하므로 재생한 곡과 같은 음이 나오고, 끝에 잔향 꼬리와 페이드가 붙습니다. 영상 편집기나 게임 엔진에 바로 넣을 수 있습니다. 최댓값은 −1 dBFS보다 낮게 나오니, 플랫폼마다 다른 음량 기준(예: 여러 스트리밍·영상 서비스가 쓰는 −14 LUFS 안팎의 음량 정규화)에 맞춰 마스터링해도 됩니다.</p>
+    <p>내보내기는 두 가지입니다. <b>WAV</b>는 들리는 소리 그대로의 파일(44.1 kHz, 16비트, 스테레오, 1분에 약 10 MB)입니다. 같은 시드·설정을 오프라인으로 다시 렌더링하므로 재생한 곡과 같은 음이 나오고, 끝에 잔향 꼬리와 페이드가 붙습니다. 영상 편집기나 게임 엔진에 바로 넣을 수 있습니다. 최댓값은 대개 −3 dBFS보다 낮게 나오니, 플랫폼마다 다른 음량 기준(예: 여러 스트리밍·영상 서비스가 쓰는 −14 LUFS 안팎의 음량 정규화)에 맞춰 마스터링해도 됩니다.</p>
     <p><b>MIDI</b>는 소리가 아니라 음표의 목록입니다(형식 1, 트랙마다 MIDI 트랙 하나, 드럼은 10번 채널의 GM 드럼 번호, 음색은 가까운 GM 악기 번호). 작업 프로그램에서 열면 이 책의 엔진이 지은 화성·리듬·선율을 그대로 둔 채 악기를 바꾸고, 음을 고치고, 사람의 연주를 더할 수 있습니다. 15장에서 본 것처럼 <b>사람이 고르고 고치고 더한 부분</b>은 당신의 창작 기여가 되므로, 진지하게 쓸 곡이라면 MIDI로 이어 다듬는 길을 권합니다.</p>
     <div class="table-wrap">
       <table>
         <thead><tr><th></th><th>WAV</th><th>MIDI</th></tr></thead>
         <tbody>
           <tr><td>담는 것</td><td>소리(파형)</td><td>음표(시작·길이·높이·세기·악기 번호)</td></tr>
-          <tr><td>크기(1분)</td><td>약 10 MB</td><td>수십 KB</td></tr>
+          <tr><td>크기(1분)</td><td>약 10 MB</td><td>대개 1–16 KB</td></tr>
           <tr><td>그대로 쓰기</td><td>영상·게임에 바로</td><td>소리를 입혀야 함</td></tr>
           <tr><td>고치기</td><td>자르기·음량 정도</td><td>음 하나하나까지</td></tr>
           <tr><td>이 엔진의 음색</td><td>그대로</td><td>GM 악기로 대체(다르게 들림)</td></tr>
@@ -320,7 +320,7 @@ const STDLV = { lv: null };
   let curSec = -1, selSec = 1;
   const lpFromV = (v) => Math.round(Math.pow(10, Math.log10(1500) + v * (Math.log10(20000) - Math.log10(1500))));
   const vFromLp = (f) => (Math.log10(f) - Math.log10(1500)) / (Math.log10(20000) - Math.log10(1500));
-  const fmtTime = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
+  const fmtTime = (s) => { const t = Math.round(s); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`; };
   const genre = GN.pick("#std-genre", GN.GENRE_KEYS, { sel: STD.S.g, onChange: (g) => { STD.reset(g); rebuildAll(); } });
   const seed = GN.seedUI("#std-seed", "#std-dice", (v) => { STD.S.s = v; STD.build(); refresh(); });
   const sel = { root: $("std-root"), mode: $("std-mode"), prog: $("std-prog") };

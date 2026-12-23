@@ -62,7 +62,7 @@
     <p>줄 위의 <b>숫자는 프렛 번호</b>입니다. 0은 누르지 않고 치는 개방현, 3은 3번 프렛을 누르라는 뜻입니다. 숫자는 왼쪽에서 오른쪽으로 시간 순서대로 읽고, <b>같은 세로선에 쌓인 숫자는 동시에</b> 칩니다. 아래에서 위로 x·3·2·0·1·0이 세로로 쌓여 있으면 6번 줄은 치지 않고(x) 5번 줄 3프렛, 4번 줄 2프렛, 3번 줄 개방, 2번 줄 1프렛, 1번 줄 개방 — 곧 C 코드입니다. 코드 다이어그램의 "x32010"과 같은 정보를 90도 돌려 적은 셈입니다.</p>
     <figure class="diagram">
       <svg viewBox="0 0 800 300" role="img" aria-label="지판과 TAB의 대응"><g id="tab-fig-map"></g></svg>
-      <figcaption><b>그림 4-1.</b> 위: C 코드를 짚은 지판(1번 줄이 위). 아래: 같은 손 모양을 TAB으로 적은 것. 첫 칸은 여섯 줄을 동시에(세로로 쌓인 숫자) 긁는 코드, 이어지는 칸들은 같은 코드를 한 줄씩 차례로 뜯는 아르페지오다. 6번 줄 자리의 x는 '치지 않거나 뮤트'.</figcaption>
+      <figcaption><b>그림 4-1.</b> 위: C 코드를 짚은 지판(1번 줄이 위). 아래: 같은 손 모양을 TAB으로 적은 것. 첫 칸은 다섯 줄을 동시에(세로로 쌓인 숫자) 긁는 코드, 이어지는 칸들은 같은 코드를 한 줄씩 차례로 뜯는 아르페지오다. 6번 줄 자리의 x는 '치지 않거나 뮤트'.</figcaption>
     </figure>
     <p>TAB이 알려 주지 않는 것도 분명합니다. 어느 손가락으로 누를지(운지), 음을 얼마나 길게 끌지(리듬), 얼마나 세게 칠지(셈여림)는 보통 적혀 있지 않습니다. 그래서 인터넷의 텍스트 TAB은 원곡을 들어 리듬을 알고 있다는 전제로 쓰이는 경우가 많고, 출판된 TAB 악보는 숫자 아래에 음표 기둥과 꼬리를 붙여 리듬을 함께 적습니다. 이 장의 TAB 위젯도 숫자 아래에 리듬 기둥을 그립니다(§3).</p>
 
@@ -161,7 +161,7 @@
         <div class="stat"><span class="k">나눈 칸 길이</span><span class="v" id="tab-ct-o-sub">—</span></div>
         <div class="stat"><span class="k">지금 세는 음절</span><span class="v" id="tab-ct-o-now">—</span></div>
       </div>
-      <div class="sim-note">위: 리듬 꼴을 TAB(5번 줄)과 리듬 기둥으로 적은 것. 아래: 세는 음절 칸. 진한 칸이 박의 시작, 테두리 칸이 리듬 꼴의 음이 나는 자리, 색이 찬 칸이 지금 위치입니다. 리듬 꼴의 음이 고른 나누기 칸 사이에 떨어지면(예: 16분 리듬을 '&'로 세기) 테두리가 생기지 않으니 더 잘게 나눠 세세요. 쉼표는 TAB에 빈자리로 나타납니다. 메트로놈: 마디 첫 박은 강하게, 6/8은 1과 4에 강세. 모델: 림샷·하이햇 합성음, 기타는 카플러스–스트롱.</div>
+      <div class="sim-note">위: 리듬 꼴을 TAB(5번 줄)과 리듬 기둥으로 적은 것. 아래: 세는 음절 칸. 진한 칸이 박의 시작, 테두리 칸이 리듬 꼴의 음이 나는 자리, 색이 찬 칸이 지금 위치입니다. 리듬 꼴의 음이 고른 나누기 칸 사이에 떨어지면(예: 16분 리듬을 '&'로 세기) 테두리가 생기지 않으니 더 잘게 나눠 세세요. 쉼표는 TAB에 빈자리로 나타납니다. 메트로놈: 마디 첫 박은 강하게, 6/8은 1과 4에 강세(템포 숫자는 4분음표 기준이라, 점4분음표 박은 그 2/3 빠르기). 모델: 림샷·하이햇 합성음, 기타는 카플러스–스트롱.</div>
     </div>
     <div class="callout tip"><strong>연습법 · 세면서 손뼉, 세면서 기타</strong>
       <p>① 메트로놈 60에서 "1 & 2 & 3 & 4 &"를 소리 내어 세면서 리듬 꼴의 음이 있는 음절에만 손뼉을 칩니다. ② 같은 리듬을 기타 5번 줄 개방현으로 칩니다. 오른손은 숫자에서 다운, &에서 업으로 계속 움직이고, 음이 없는 음절에서는 줄을 스치지 않고 헛스윙합니다. ③ 실수 없이 4마디가 되면 템포를 8씩 올립니다. 점4분음표("1 & 2")처럼 박을 넘어 끄는 음이 가장 많이 틀리는 곳이니, 끄는 동안에도 입으로는 계속 세세요.</p>
@@ -326,7 +326,7 @@ E|----------------|----------------|</pre>
         <div class="stat"><span class="k">등급</span><span class="v" id="tab-tp-o-grade">—</span></div>
       </div>
       <div class="sim-msg" id="tab-tp-msg">'예시 듣기'로 리듬을 먼저 들은 뒤 '시작'을 누르세요.</div>
-      <div class="sim-note">'시작'을 누르면 클릭 네 번(카운트인) 뒤 같은 리듬 두 마디를 두드립니다. 메트로놈은 계속 박을 칩니다. 그래프: 세로선이 정답 시각, 점이 내 탭(초록 ±30 ms, 주황 ±60 ms, 빨강 그 밖), 점의 높이는 오차(위 = 늦음). 각 정답에 가장 가까운 탭을 짝지으며, 짝이 없으면 '놓침', 남는 탭은 '추가'입니다. 등급: 평균 절대 오차 20 ms 이하 S, 35 A, 55 B, 80 C. 시각은 Web Audio의 출력 타임스탬프로 계산해 출력 지연을 빼지만, 블루투스 이어폰처럼 지연이 큰 장치는 '지연 보정'을 조절하세요(+는 내 탭을 그만큼 빠른 것으로 간주).</div>
+      <div class="sim-note">'시작'을 누르면 클릭 네 번(카운트인) 뒤 같은 리듬 두 마디를 두드립니다. 메트로놈은 계속 박을 칩니다. 그래프: 세로선이 정답 시각, 점이 내 탭(초록 ±30 ms, 주황 ±60 ms, 빨강 그 밖), 점의 높이는 오차(위 = 늦음). 각 정답에 가장 가까운 탭을 짝지으며, 짝이 없으면 '놓침', 남는 탭은 '추가'입니다. 등급: 평균 절대 오차 20 ms 이하 S, 35 A, 55 B, 80 C, 그 밖은 D(놓친 음과 추가 탭이 합쳐 3개 이상이어도 D). 시각은 Web Audio의 출력 타임스탬프로 계산해 출력 지연을 빼지만, 블루투스 이어폰처럼 지연이 큰 장치는 '지연 보정'을 조절하세요(+는 내 탭을 그만큼 빠른 것으로 간주).</div>
     </div>
     <div class="callout tip"><strong>연습법 · 박을 몸에 넣기</strong>
       <p>탭 게임의 평균 오차가 들쭉날쭉하면 리듬을 '세지' 않고 '느끼려고' 하는 경우가 많습니다. 다시 소리 내어 "1 & 2 &"를 세면서 두드려 보세요. 발로 4분음표 박을 밟으며 손으로 리듬을 치는 것도 효과적입니다. 실제 기타에서는 메트로놈을 2·4박에만 울리게(재즈·팝의 백비트 감각) 바꿔 연습해 보세요. 박 사이가 길어질수록 스스로 박을 유지해야 하므로 내적 박자 감각이 빠르게 늡니다.</p>
@@ -364,7 +364,7 @@ E|----------------|----------------|</pre>
       <div class="quiz-q"><p>텍스트 TAB의 <code>5h7</code>은 어떻게 연주하는가?</p><div class="opts">
         <button class="opt">5프렛과 7프렛을 동시에 친다</button><button class="opt">5프렛에서 7프렛으로 미끄러진다</button><button class="opt" data-correct>5프렛을 친 뒤 다시 치지 않고 7프렛을 손가락으로 내리쳐 소리 낸다</button><button class="opt">5프렛을 치고 줄을 밀어 7프렛 높이까지 올린다</button>
       </div><div class="quiz-exp">h는 해머온. 오른손은 첫 음만 치고 두 번째 음은 왼손 손가락의 타격으로 낸다. 미끄러지는 것은 슬라이드(5/7), 밀어 올리는 것은 벤딩(5b7)이다.</div></div>
-      <div class="quiz-q"><p>기타 악보에서 높은음자리표 줄의 셋째 칸(C5)에 적힌 음을 기타로 치면 실제로 나는 소리는?</p><div class="opts">
+      <div class="quiz-q"><p>기타 악보에서 높은음자리표 오선의 셋째 칸(C5)에 적힌 음을 기타로 치면 실제로 나는 소리는?</p><div class="opts">
         <button class="opt">C5</button><button class="opt" data-correct>C4</button><button class="opt">C3</button><button class="opt">C6</button>
       </div><div class="quiz-exp">기타는 적힌 음보다 한 옥타브 낮게 소리 나는 이조 악기다. 적힌 C5 → 실제 C4(가운데 도, 2번 줄 1프렛).</div></div>
       <div class="quiz-q"><p>"1 e & a 2 e & a"로 셀 때 '&'는 박의 어느 지점인가?</p><div class="opts">
@@ -594,11 +594,11 @@ const TB = (function () {
   let tabObj = null;
   function rebuildTab(bpb) {
     const host = $("tab-ct-tab"); const fresh = document.createElement("div"); fresh.id = "tab-ct-tab"; host.replaceWith(fresh);
-    tabObj = GT.tab("#tab-ct-tab", pat.on.map(([t, d]) => ({ t, d, s: 1, f: 0 })), { beatsPerBar: bpb, barsPerLine: 1 });
+    tabObj = GT.tab("#tab-ct-tab", pat.on.map(([t, d]) => ({ t, d, s: 1, f: 0 })), { beatsPerBar: bpb, barsPerLine: 1, beam: meter === "68" ? 1.5 : 1 });
   }
   function stat() {
     const spb = 60 / bpm();
-    MB.stat("tab-ct-o-spb", `${(spb * 1000).toFixed(0)}<small>ms</small>`);
+    MB.stat("tab-ct-o-spb", meter === "68" ? `${(spb * 1500).toFixed(0)}<small>ms (점4분)</small>` : `${(spb * 1000).toFixed(0)}<small>ms</small>`);
     const cell = meter === "68" ? 0.5 : 1 / sub;
     MB.stat("tab-ct-o-sub", `${(spb * cell * 1000).toFixed(0)}<small>ms</small>`);
   }
@@ -634,7 +634,7 @@ const TB = (function () {
     { k: "b", lab: "b 벤딩(full)", ascii: "B|--8b(10)-----|", exp: "<b>벤딩 full</b>: 2번 줄 8프렛(G4)을 치고 줄을 밀어 온음 위(A4, 10프렛 높이)까지 올린다. 목표 음을 먼저 10프렛으로 쳐서 귀에 넣어 두면 정확해진다.", notes: [N(0, 1, 4, 10), N(1, 3, 4, 8, "b", 2)] },
     { k: "b1", lab: "b ½ 벤딩", ascii: "B|--8b(9)------|", exp: "<b>반음 벤딩</b>: 반음(½)만 올린다. 블루스에서 장3도와 단3도 사이를 오가는 맛을 낸다.", notes: [N(0, 1, 4, 9), N(1, 3, 4, 8, "b", 1)] },
     { k: "r", lab: "r 릴리스", ascii: "B|--8pb(10)r8--|", exp: "<b>프리벤드 & 릴리스</b>: 소리 내기 전에 미리 온음 올려 두고 친 다음, 천천히 풀어 원래 음(8프렛)으로 내려온다.", notes: [N(0, 4, 4, 8, "r", 2)] },
-    { k: "~", lab: "~ 비브라토", ascii: "B|--8~~~~~~----|", exp: "<b>비브라토</b>: 줄을 작게 반복해서 밀었다 놓아 음높이를 떨리게 한다(여기서는 약 ±35 cent, 초당 5–6회).", notes: [N(0, 4, 4, 8, "~")] },
+    { k: "~", lab: "~ 비브라토", ascii: "B|--8~~~~~~----|", exp: "<b>비브라토</b>: 줄을 작게 반복해서 밀었다 놓아 음높이를 떨리게 한다(여기서는 원래 음에서 위로 약 35 cent까지, 초당 5–6회).", notes: [N(0, 4, 4, 8, "~")] },
     { k: "x", lab: "x 데드 노트", ascii: "E|--0-x-0-x-0-x-0-x-|", exp: "<b>데드 노트(x)</b>: 왼손으로 줄을 살짝 덮어 음높이 없는 타격음만 낸다. 리듬을 채우는 '칙' 소리.", notes: [0, 1, 2, 3].flatMap((b) => [N(b, 0.5, 0, 0), N(b + 0.5, 0.5, 0, null, "x")]) },
     { k: "pm", lab: "P.M. 팜 뮤트", ascii: "  P.M.-------- \nE|--0-0-0-0--0-0-0-0-|", exp: "<b>팜 뮤트</b>: 오른손 날을 브리지 바로 앞 줄에 얹고 쳐서 짧고 두꺼운 소리. 앞 두 박은 팜 뮤트, 뒤 두 박은 그냥 쳐서 비교한다.", notes: [0, 0.5, 1, 1.5].map((t) => N(t, 0.5, 0, 0, "pm")).concat([2, 2.5, 3, 3.5].map((t) => N(t, 0.5, 0, 0))) },
     { k: "harm", lab: "<12> 하모닉스", ascii: "G|--<12>--<7>--<5>--|", exp: "<b>자연 하모닉스</b>: 3번 줄 12·7·5프렛 바로 위를 누르지 않고 살짝 대고 친다. 각각 2·3·4번 배음(G4, D5, G5)의 맑은 소리가 난다(2장).", notes: [N(0, 1.33, 3, 12, "harm"), N(1.33, 1.33, 3, 7, "harm"), N(2.67, 1.33, 3, 5, "harm")] },
@@ -709,7 +709,7 @@ const TB = (function () {
     desc: "12마디 블루스(I–I–I–I | IV–IV–I–I | V–IV–I–V)의 관용적인 부기 반주. 근음 개방현(또는 2프렛)과 위 줄의 2↔4프렛(5도↔6도)을 번갈아 팜 뮤트로 친다. '셔플'을 켜면 블루스다운 '쿵–따, 쿵–따'가 된다." });
   // 5) 레가토 에튀드(창작)
   SONGS.push({ id: "leg", name: "레가토 에튀드: A 마이너 펜타토닉 (창작)", bpm: 76, bpb: 4,
-    desc: "이 책을 위해 만든 에튀드. 5프렛 근처 A 마이너 펜타토닉 박스에서 해머온·풀오프·슬라이드·벤딩·비브라토를 차례로 쓴다. 기호가 붙은 음은 오른손으로 다시 치지 않는다.",
+    desc: "이 책을 위해 만든 에튀드. 5프렛 근처 A 마이너 펜타토닉 박스에서 해머온·풀오프·슬라이드·벤딩·비브라토를 차례로 쓴다. h·p·슬라이드가 붙은 음은 오른손으로 다시 치지 않는다.",
     notes: [
       N(0, 0.5, 3, 5), N(0.5, 0.5, 3, 7, "h"), N(1, 0.5, 4, 5), N(1.5, 0.5, 4, 8, "h"), N(2, 0.5, 5, 5), N(2.5, 0.5, 5, 8, "h"), N(3, 0.5, 5, 5, "p"), N(3.5, 0.5, 4, 8),
       N(4, 0.5, 4, 5, "p"), N(4.5, 0.5, 3, 7), N(5, 0.5, 3, 5, "p"), N(5.5, 0.5, 2, 7), N(6, 2, 3, 7, "b", 2),
@@ -767,8 +767,9 @@ const TABTEXT = (function () {
   function exportTab(notes, bpb = 4) {
     if (!notes.length) return { text: "e|--|\nB|--|\nG|--|\nD|--|\nA|--|\nE|--|", charStep: 0.5 };
     const fine = notes.some((n) => Math.abs(n.t * 2 - Math.round(n.t * 2)) > 1e-6);
-    const slot = fine ? 0.25 : 0.5;
-    const tokOf = (n) => (n.f == null || n.tech === "x" ? "x" : String(n.f)) + (n.tech === "b" ? "b" : n.tech === "~" ? "~" : "");
+    const finer = notes.some((n) => Math.abs(n.t * 4 - Math.round(n.t * 4)) > 1e-6); // 점16분음표 뒤의 음
+    const slot = finer ? 0.125 : fine ? 0.25 : 0.5;
+    const tokOf = (n) => n.tech === "harm" ? `<${n.f}>` : (n.f == null || n.tech === "x" ? "x" : String(n.f)) + (n.tech === "b" ? "b" : n.tech === "~" ? "~" : "");
     const maxLen = Math.max(1, ...notes.map((n) => tokOf(n).length));
     const cps = maxLen + 1;
     const end = Math.max(...notes.map((n) => n.t + (n.d || slot)));
@@ -805,8 +806,11 @@ const TABTEXT = (function () {
             const f = +row.slice(i, j + 1), prev = row[i - 1] || "", next = row[j + 1] || "";
             const n = { t: offset + i * charStep, s, f };
             if ("hp/\\".includes(prev) && prev) n.tech = prev;
-            if (prev === "<" && next === ">") n.tech = "harm";
-            if (next === "b") { n.tech = "b"; n.bend = 2; }
+            if (prev === "<" && next === ">") { n.tech = "harm"; n.t -= charStep; }
+            if (next === "b") { // 7b · 7b9 · 7b(9) · 7b9r7: 목표 프렛과 릴리스 숫자는 새 음이 아니다
+              const m = /^b(?:\((\d{1,2})\)|(\d{1,2}))?(?:r\d{0,2})?/.exec(row.slice(j + 1)), to = +(m[1] || m[2] || f + 2);
+              n.tech = "b"; n.bend = MB.clamp(to - f, 1, 4); j += m[0].length;
+            }
             if (next === "~") n.tech = "~";
             out.push(n); i = j;
           } else if (c === "x" || c === "X") out.push({ t: offset + i * charStep, s, f: null, tech: "x" });

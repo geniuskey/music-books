@@ -82,7 +82,7 @@
       </svg>
       <figcaption><b>그림 14-1.</b> 피아노에서 쓰는 세 가지 MIDI 메시지. 첫 바이트(상태, 최상위 비트 1)의 위 4비트가 종류(9 = 노트 온, 8 = 노트 오프, B = 컨트롤 체인지), 아래 4비트가 채널(0–15)이다. 뒤따르는 데이터 바이트는 최상위 비트가 0이라 0–127만 쓴다. 벨로시티 0인 노트 온은 노트 오프로 취급한다. 댐퍼 페달은 CC 64번이고 값 64 이상이면 '밟음'이다.</figcaption>
     </figure>
-    <p><b>벨로시티</b>는 건반이 눌리는 속도를 0–127로 잰 값입니다. 건반 안의 두 접점(또는 광센서)이 차례로 닿는 시간 간격으로 측정하므로, 엄밀히는 '힘'이 아니라 '속도'입니다(<a href="touch.html">3장</a>의 해머 속도와 같은 개념). 사람마다, 건반마다 손의 무게가 달라서 같은 \(f\)로 쳐도 나오는 숫자가 다릅니다. 그래서 대부분의 디지털 피아노와 소프트웨어에는 <span class="term">벨로시티 곡선</span><span class="en">(Velocity curve)</span>이 있습니다. 입력 \(v_\text{in}\in[0,1]\)을 \(v_\text{out} = v_\text{in}^{\gamma}\)로 바꾸면 \(\gamma<1\)은 가볍게(약하게 쳐도 크게), \(\gamma>1\)은 무겁게(세게 쳐야 크게) 만듭니다.</p>
+    <p><b>벨로시티</b>는 건반이 눌리는 속도를 0–127로 잰 값입니다. 건반 안의 두 접점(또는 광센서)이 차례로 닿는 시간 간격으로 측정하므로, 엄밀히는 '힘'이 아니라 '속도'입니다(<a href="touch.html">3장</a>의 해머 속도와 같은 개념). 사람마다, 건반마다 손의 무게가 달라서 같은 \(f\)로 쳐도 나오는 숫자가 다릅니다. 그래서 대부분의 디지털 피아노와 소프트웨어에는 <span class="term">벨로시티 곡선</span><span class="en">(Velocity curve)</span>이 있습니다. 입력 \(v_\text{in}\in[0,1]\)을 \(v_\text{out} = v_\text{in}^{\gamma}\)로 바꾸면 \(\gamma\lt 1\)은 가볍게(약하게 쳐도 크게), \(\gamma>1\)은 무겁게(세게 쳐야 크게) 만듭니다.</p>
     <div class="formula">$$t_\text{전송} = \frac{3 \times 10\ \text{비트}}{31\,250\ \text{비트/초}} \approx 0.96\ \text{ms}, \qquad v_\text{out} = v_\text{in}^{\gamma}, \qquad \text{CC64} \ge 64 \Rightarrow \text{페달 밟음}$$
       <div class="where">전통적인 5핀 DIN MIDI는 초당 31,250비트로, 1바이트를 시작·정지 비트 포함 10비트로 보낸다. 열 손가락으로 화음을 동시에 치면 메시지 열 개가 차례로 나가므로 마지막 음은 약 10 ms 늦는다. USB MIDI는 이보다 훨씬 빠르다. 하프 페달을 지원하는 건반은 CC64를 0–127 사이의 연속값으로 보낸다.</div>
     </div>
@@ -123,7 +123,7 @@
       <svg viewBox="0 0 800 210" role="img" aria-label="건반에서 귀까지의 지연 사슬">
         <g id="std-fig-chain"></g>
       </svg>
-      <figcaption><b>그림 14-2.</b> 건반에서 귀까지의 지연 사슬(대략의 값). 막대 길이는 ms에 비례. 유선 헤드폰과 작은 버퍼를 쓰면 전체가 10 ms 안팎에 들어오지만, 블루투스 출력 하나가 나머지를 모두 합친 것보다 길 수 있다. 연주용으로는 유선 출력이 거의 필수다.</figcaption>
+      <figcaption><b>그림 14-2.</b> 건반에서 귀까지의 지연 사슬(대략의 값). 막대 길이는 ms에 비례. 유선 헤드폰과 작은 버퍼를 쓰면 전체가 15 ms 안팎에 들어오지만, 블루투스 출력 하나가 나머지를 모두 합친 것보다 길 수 있다. 연주용으로는 유선 출력이 거의 필수다.</figcaption>
     </figure>
     <div class="formula">$$t_\text{버퍼} = \frac{N}{f_s}, \qquad 128/48\,000 \approx 2.7\ \text{ms}, \qquad 1024/44\,100 \approx 23\ \text{ms}, \qquad d_\text{환산} = 343\ \text{m/s} \times t$$
       <div class="where">\(N\): 버퍼 크기(샘플), \(f_s\): 샘플링 주파수. 오디오 장치는 버퍼 하나를 채우는 동안 다음 버퍼를 재생하므로 실제 지연은 보통 버퍼 2–3개 분량이다. 마지막 식은 지연을 '스피커에서 그만큼 떨어져 앉은 것'으로 바꿔 본 거리.</div>
@@ -155,12 +155,12 @@
   <!-- =============================================================== 3 -->
   <section id="record">
     <h2>녹음: 카운트인에서 악보까지</h2>
-    <p>자기 연주를 녹음해 듣는 것은 가장 강력한 피드백입니다. 연주하는 동안 뇌는 손을 움직이는 데 바빠서 귀가 들은 것을 절반쯤 흘려 버립니다. MIDI 녹음은 여기에 '보는' 피드백을 더합니다. 음 하나하나의 시작 시각, 길이, 세기가 숫자로 남기 때문입니다. 녹음의 흐름은 다음과 같습니다. ① <b>카운트인</b>: 녹음 전에 한두 마디 클릭을 들려주어 템포를 몸에 넣습니다. ② <b>녹음</b>: 메트로놈에 맞춰 칩니다. ③ <span class="term">피아노 롤</span><span class="en">(Piano roll)</span>: 가로 = 시간, 세로 = 음높이인 그림으로 결과를 봅니다. 자동 피아노의 구멍 뚫린 종이 두루마리에서 온 이름입니다. ④ <span class="term">양자화</span><span class="en">(Quantization)</span>: 음의 시작을 가장 가까운 격자(8분음표, 16분음표 …)로 옮깁니다. ⑤ <b>악보 변환</b>: 양자화된 음을 음표로 적습니다.</p>
+    <p>자기 연주를 녹음해 듣는 것은 가장 강력한 피드백입니다. 연주하는 동안 뇌는 손을 움직이는 데 바빠서 귀에 들어온 것을 적잖이 흘려 버립니다. MIDI 녹음은 여기에 '보는' 피드백을 더합니다. 음 하나하나의 시작 시각, 길이, 세기가 숫자로 남기 때문입니다. 녹음의 흐름은 다음과 같습니다. ① <b>카운트인</b>: 녹음 전에 한두 마디 클릭을 들려주어 템포를 몸에 넣습니다. ② <b>녹음</b>: 메트로놈에 맞춰 칩니다. ③ <span class="term">피아노 롤</span><span class="en">(Piano roll)</span>: 가로 = 시간, 세로 = 음높이인 그림으로 결과를 봅니다. 자동 피아노의 구멍 뚫린 종이 두루마리에서 온 이름입니다. ④ <span class="term">양자화</span><span class="en">(Quantization)</span>: 음의 시작을 가장 가까운 격자(8분음표, 16분음표 …)로 옮깁니다. ⑤ <b>악보 변환</b>: 양자화된 음을 음표로 적습니다.</p>
     <figure class="diagram">
       <svg viewBox="0 0 800 220" role="img" aria-label="양자화 강도에 따른 음 시작 위치">
         <g id="std-fig-quant"></g>
       </svg>
-      <figcaption><b>그림 14-3.</b> 8분음표 격자에 대한 양자화. 위 = 녹음된 그대로(사람의 흔들림), 가운데 = 강도 50%(격자 쪽으로 반만), 아래 = 강도 100%(격자에 딱). 점선은 격자, 화살표는 각 음이 움직인 거리. 강도를 100% 미만으로 두면 '틀린' 흔들림은 줄이면서 사람다운 결은 남길 수 있다.</figcaption>
+      <figcaption><b>그림 14-3.</b> 8분음표 격자에 대한 양자화. 위 = 녹음된 그대로(사람의 흔들림), 가운데 = 강도 50%(격자 쪽으로 반만), 아래 = 강도 100%(격자에 딱). 점선은 격자, 가로선은 각 음이 원래 자리(점)에서 움직인 거리. 강도를 100% 미만으로 두면 '틀린' 흔들림은 줄이면서 사람다운 결은 남길 수 있다.</figcaption>
     </figure>
     <div class="formula">$$t' = t + s\,\big(g\cdot\operatorname{round}(t/g) - t\big), \qquad e_\text{rms} = \sqrt{\frac{1}{n}\sum_i \big(t_i - g\cdot\operatorname{round}(t_i/g)\big)^2}$$
       <div class="where">\(t\): 음의 시작(박), \(g\): 격자(1/2박 = 8분음표, 1/4박 = 16분음표), \(s\in[0,1]\): 강도. \(e_\text{rms}\): 격자에서 벗어난 정도(타이밍 오차의 제곱평균제곱근). 격자를 너무 굵게 잡으면 16분음표가 8분음표로 뭉개지고, 너무 잘게 잡으면 흔들림이 그대로 남는다. 격자 선택이 곧 "이 곡에서 가장 짧은 음표가 무엇인가"에 대한 가정이다.</div>
@@ -190,7 +190,7 @@
         <div class="stat"><span class="k">타이밍 오차 rms (원본 → 양자화)</span><span class="v" id="std-rc-r2">—</span></div>
         <div class="stat"><span class="k">벨로시티 범위</span><span class="v" id="std-rc-r3">—</span></div>
       </div>
-      <div class="sim-note">녹음: 화면 건반(C4–C6), 컴퓨터 키보드 <kbd>A</kbd>–<kbd>K</kbd>(<kbd>Z</kbd>/<kbd>X</kbd> 옥타브, <kbd>Space</kbd> 페달) 또는 MIDI 건반. 녹음은 정한 길이가 지나면 저절로 끝나고, 도중에 ■ 버튼으로 멈출 수도 있습니다. 피아노 롤의 흐린 막대 = 녹음 원본, 진한 막대 = 양자화 결과. 격자·강도를 바꾸면 롤·악보·재생이 곧바로 바뀝니다. 녹음이 없으면 「환희의 송가」(베토벤) 첫 네 마디를 일부러 흔들리게 친 예시를 불러와 보세요. 악보 변환은 단순화한 것입니다: 가온 다 이상은 높은음자리표, 아래는 낮은음자리표, 같은 시각의 음은 화음으로 묶고, 마디를 넘는 음은 마디 끝에서 자르며, 셋잇단 격자는 16분음표로 근사해 적습니다. 이 녹음은 아래 '파일로 남기기'에서 저장할 수 있습니다.</div>
+      <div class="sim-note">녹음: 화면 건반(C4–C6), 컴퓨터 키보드 <kbd>A</kbd>–<kbd>K</kbd>(<kbd>Z</kbd>/<kbd>X</kbd> 옥타브, <kbd>Space</kbd> 페달) 또는 MIDI 건반. 녹음은 정한 길이가 지나면 저절로 끝나고, 도중에 ■ 버튼으로 멈출 수도 있습니다. 피아노 롤의 흐린 막대 = 녹음 원본, 진한 막대 = 양자화 결과. 격자·강도를 바꾸면 롤과 악보가 곧바로 바뀌고 재생은 멈추니, 다시 ▶로 들어 비교하세요. 녹음이 없으면 「환희의 송가」(베토벤) 첫 네 마디를 일부러 흔들리게 친 예시를 불러와 보세요. 악보 변환은 단순화한 것입니다: 가온 다 이상은 높은음자리표, 아래는 낮은음자리표, 같은 시각의 음은 화음으로 묶고, 마디를 넘는 음은 마디 끝에서 자르며, 셋잇단 격자는 16분음표로 근사해 적습니다. 이 녹음은 아래 '파일로 남기기'에서 저장할 수 있습니다.</div>
     </div>
     <div class="callout tip"><strong>연습법 · 녹음은 '들을 거리'를 정하고</strong> 무작정 녹음하고 들으면 "별로네"로 끝납니다. 듣기 전에 하나만 정하세요: ① 박 — 피아노 롤에서 음 시작이 격자 앞에 몰리는지(서두름) 뒤에 몰리는지(끌림) ② 셈여림 — 벨로시티 범위가 20 이하라면 표정이 없다는 뜻 ③ 레가토 — 롤에서 막대 사이에 틈이 보이는지. 같은 4마디를 하루 세 번, 일주일 녹음해 rms 오차가 줄어드는지 기록해 보세요(아래 연습 기록).</div>
   </section>
@@ -263,14 +263,14 @@
         <div class="stat"><span class="k">WAV 크기(16비트 모노 44.1 kHz)</span><span class="v" id="std-ex-r2">—</span></div>
         <div class="stat"><span class="k">렌더링 시간 · 길이</span><span class="v" id="std-ex-r3">—</span></div>
       </div>
-      <div class="sim-note">16진수 덤프 색: 주색 = 청크 이름(MThd·MTrk), 주황 = 길이·머리 정보, 초록 = 델타 시간, 진한 글자 = 이벤트(9n 노트 온, 8n 노트 오프, FF 메타). 처음 120바이트만 보여 줍니다. 저장한 .mid는 MuseScore 같은 악보 프로그램에서 열어 악보로 볼 수 있습니다. 렌더링은 음마다 피아노 소리를 합성하므로 몇 초 걸릴 수 있습니다. 모델: 형식 0, 채널 1, 4분음표당 480틱, WAV는 최대 진폭을 0.9로 맞춘 16비트 PCM.</div>
+      <div class="sim-note">16진수 덤프 색: 주색 = 청크 이름(MThd·MTrk), 주황 = 길이·머리 정보, 초록 = 델타 시간, 진한 글자 = 이벤트(9n 노트 온, 8n 노트 오프, FF 메타). 처음 120바이트만 보여 줍니다. 저장한 .mid는 MuseScore 같은 악보 프로그램에서 열어 악보로 볼 수 있습니다. 렌더링은 음마다 피아노 소리를 합성하므로 몇 초 걸릴 수 있습니다. 모델: 형식 0, 채널 1, 4분음표당 480틱, WAV는 최대 진폭을 0.9로 맞춘 16비트 PCM. 서스테인 페달은 두 파일 모두에 담기지 않습니다.</div>
     </div>
   </section>
 
   <!-- =============================================================== 6 -->
   <section id="jam">
     <h2>잼 스테이션: 반주 루프 위에서 연주하기</h2>
-    <p>이제 모든 것을 한곳에 모읍니다. 잼 스테이션은 여러분이 고른 <b>키·진행·스타일·템포</b>로 드럼·베이스·왼손 반주를 돌리고, 여러분은 오른손으로 선율을 즉흥 연주합니다. 건반에는 지금 코드의 구성음(빨강 = 근음, 청록 = 3·5·7도, 숫자는 코드 근음에서의 도수)과 고른 스케일의 음(테두리 원)이 표시되어, 어떤 음이 '착지하기 좋은 음'인지 보입니다. <a href="styles.html">13장</a>에서 배운 질문–대답, 코드톤 착지, <a href="progressions.html">9장</a>의 진행, <a href="scales.html">6장</a>의 음계를 모두 여기서 씁니다.</p>
+    <p>이제 모든 것을 한곳에 모읍니다. 잼 스테이션은 여러분이 고른 <b>키·진행·스타일·템포</b>로 드럼·베이스·왼손 반주를 돌리고, 여러분은 오른손으로 선율을 즉흥 연주합니다. 건반에는 지금 코드의 구성음(빨강 = 근음, 주황 = 3·5·7도, 숫자는 코드 근음에서의 도수)과 고른 스케일의 음(테두리 원)이 표시되어, 어떤 음이 '착지하기 좋은 음'인지 보입니다. <a href="styles.html">13장</a>에서 배운 질문–대답, 코드톤 착지, <a href="progressions.html">9장</a>의 진행, <a href="scales.html">6장</a>의 음계를 모두 여기서 씁니다.</p>
     <p>즉흥 연습에도 <a href="styles.html#blues-scale">제약</a>이 필요합니다. 한 번에 하나만 정하세요. (1) 코드톤만 써서 각 마디 첫 박에 근음 또는 3도 놓기 (2) 2마디 연주 + 2마디 쉼 (3) 4분음표 리듬만 (4) 한 음에서 시작해 반음 위·아래로만 움직이기. 그리고 <b>● 테이크 녹음</b>으로 남기세요. 테이크의 '코드톤 적중률'은 친 음 가운데 그 순간 코드의 구성음 비율입니다. 높다고 좋은 연주는 아니지만, 코드를 듣고 있는지에 대한 좋은 지표입니다.</p>
 
     <div class="sim" id="sim-std-jam">
@@ -298,7 +298,7 @@
         <div class="stat"><span class="k">테이크</span><span class="v" id="std-jm-r2">없음</span></div>
         <div class="stat"><span class="k">코드톤 적중률</span><span class="v" id="std-jm-r3">—</span></div>
       </div>
-      <div class="sim-note">▶ 반주로 진행이 반복되고 ■로 멈춥니다. 재생 중에도 키·진행·스타일·템포·믹스를 바꾸면 곧 반영됩니다(진행 길이가 바뀌면 처음부터). ● 테이크 녹음은 반주를 처음부터 다시 시작하며 녹음하고, 다시 누르면(또는 16바퀴 뒤) 끝납니다. 테이크는 피아노 롤에 그려지고 위의 '파일로 남기기'에서 MIDI·WAV로 저장할 수 있습니다. 오른손 연주: 화면 건반(C4–C6), 컴퓨터 키보드 <kbd>A</kbd>–<kbd>K</kbd>(<kbd>Z</kbd>/<kbd>X</kbd> 옥타브, <kbd>Space</kbd> 페달), MIDI 건반. 모델: 반주 피아노·사용자 피아노는 따로 울리는 두 대의 가상 피아노, 베이스는 <code>MB.play</code> 신스 베이스, 드럼은 <code>MB.drum</code>. 녹음 중에 템포를 바꾸면 테이크의 박 위치가 어긋납니다.</div>
+      <div class="sim-note">▶ 반주로 진행이 반복되고 ■로 멈춥니다. 재생 중에도 키·진행·스타일·템포·믹스를 바꾸면 곧 반영됩니다(진행 길이가 바뀌면 처음부터). ● 테이크 녹음은 반주를 처음부터 다시 시작하며 녹음하고, 다시 누르면(또는 16바퀴 뒤) 끝납니다. 테이크는 피아노 롤에 그려지고 위의 '파일로 남기기'에서 MIDI·WAV로 저장할 수 있습니다. 오른손 연주: 화면 건반(C4–C6), 컴퓨터 키보드 <kbd>A</kbd>–<kbd>K</kbd>(<kbd>Z</kbd>/<kbd>X</kbd> 옥타브, <kbd>Space</kbd> 페달), MIDI 건반. 모델: 반주 피아노·사용자 피아노는 따로 울리는 두 대의 가상 피아노, 베이스는 <code>MB.play</code> 신스 베이스, 드럼은 <code>MB.drum</code>. 녹음 중에 키·진행·스타일·템포를 바꾸면 테이크는 거기까지로 끝납니다. 테이크 듣기는 녹음할 때의 키·진행·스타일·템포로 반주합니다.</div>
     </div>
     <div class="callout tip"><strong>연습법 · 잼 15분 루틴</strong> ① 3분: 반주 없이 오늘의 키 스케일과 코드톤(1–3–5–7) 오르내리기. ② 4분: 반주를 켜고 코드톤만, 마디 첫 박에 착지. ③ 4분: 스케일 전체로 질문–대답(2마디씩). ④ 4분: 테이크 녹음 한 번, 그리고 듣기. 들을 때는 "좋았던 2마디"를 하나 찾아 다음 날 그 2마디로 시작하세요. 자기 연주에서 출발하는 것이 가장 빠르게 '자기 소리'를 만드는 길입니다.</div>
   </section>
@@ -306,7 +306,7 @@
   <!-- =============================================================== 7 -->
   <section id="log">
     <h2>연습 기록과 목표</h2>
-    <p>연습은 측정할 때 늘어납니다. <a href="../../guitar/chapters/jam.html">GuitarBook 14장</a>에서 다룬 의도적 연습의 네 요소(구체적 목표, 집중, 즉각적 피드백, 능력보다 조금 위)는 피아노에서도 똑같습니다. 연습 일지는 그중 '피드백'을 몇 주 단위로 늘려 줍니다. 무엇을 몇 분, 몇 BPM으로 했는지 한 줄씩 남기면, 정체된 곳과 늘어난 곳이 숫자로 드러납니다. 또 학습 연구는 한 번에 몰아서 하는 연습보다 <b>나눠서 자주</b> 하는 연습(간격 효과)이 오래 남는다는 것을 반복해서 보여 주었습니다. 주 2회 2시간보다 매일 20분이 낫다는 뜻입니다. 아래 일지의 '연속 연습일'은 이 규칙성을 재는 숫자입니다.</p>
+    <p>연습은 측정할 때 늘어납니다. <a href="../../guitar/chapters/jam.html">GuitarBook 14장</a>에서 다룬 의도적 연습의 네 요소(구체적 목표, 집중, 즉각적 피드백, 능력보다 조금 위)는 피아노에서도 똑같습니다. 연습 일지는 그중 '피드백'을 몇 주 단위로 늘려 줍니다. 무엇을 몇 분, 몇 BPM으로 했는지 한 줄씩 남기면, 정체된 곳과 늘어난 곳이 숫자로 드러납니다. 또 학습 연구는 한 번에 몰아서 하는 연습보다 <b>나눠서 자주</b> 하는 연습(간격 효과)이 오래 남는다는 것을 반복해서 보여 주었습니다. 일주일에 하루 두 시간을 몰아 치기보다 매일 20분씩 치는 편이 낫다는 뜻입니다. 아래 일지의 '연속 연습일'은 이 규칙성을 재는 숫자입니다.</p>
 
     <div class="sim" id="sim-std-log">
       <div class="sim-head"><span class="sim-tag">SIMULATOR</span><h3>연습 일지: 기록 · 타이머 · 주간 목표</h3></div>
@@ -371,7 +371,7 @@
     <h2>핵심 정리</h2>
     <ol>
       <li>MIDI는 소리가 아니라 동작을 보낸다. 노트 온 <code>9n 음 세기</code>, 노트 오프 <code>8n</code>(또는 세기 0인 노트 온), 서스테인 <code>Bn 40 값</code>(64 이상 = 밟음). 데이터 바이트는 0–127.</li>
-      <li>벨로시티는 건반이 눌리는 속도이고, 곡선 \(v^\gamma\)로 손에 맞춘다(\(\gamma<1\) 가볍게, \(\gamma>1\) 무겁게). Web MIDI는 Chromium 계열·Firefox에서, https와 사용자 허락 아래 동작한다.</li>
+      <li>벨로시티는 건반이 눌리는 속도이고, 곡선 \(v^\gamma\)로 손에 맞춘다(\(\gamma\lt 1\) 가볍게, \(\gamma>1\) 무겁게). Web MIDI는 Chromium 계열·Firefox에서, https와 사용자 허락 아래 동작한다.</li>
       <li>지연 = MIDI 전송(DIN 3바이트 ≈ 1 ms) + 입력 처리 + 오디오 버퍼(\(N/f_s\), 보통 2–3개) + 출력 장치. 10 ms 안쪽이면 대개 느끼지 못하고, 블루투스 출력은 연주에 부적합하다.</li>
       <li>녹음 흐름: 카운트인 → 녹음 → 피아노 롤 → 양자화 \(t' = t + s(g\,\mathrm{round}(t/g) - t)\) → 악보. 격자는 '가장 짧은 음표'에 대한 가정이고, 강도를 100% 미만으로 두면 사람다운 결이 남는다.</li>
       <li>사람의 어긋남은 무작위 잡음 + 구조적 표현(박 강세, 프레이즈 셈여림, 끝 늘이기)이다. 무작위 휴머나이즈는 기계 같음을 줄일 뿐 음악다움을 만들지 못한다.</li>
@@ -482,7 +482,7 @@ const STD = (function () {
   items.forEach(([nm, ms, cls], i) => {
     const w = ms * k;
     P.push(`<rect x="${x}" y="30" width="${w - 2}" height="34" rx="5" class="${cls}" stroke-width="1.3"/>`);
-    P.push(`<text class="std-s" x="${x + w / 2}" y="${i % 2 ? 92 : 22}" text-anchor="middle">${nm}</text><text class="std-s" x="${x + w / 2}" y="52" text-anchor="middle" style="font-weight:700">${ms}</text>`);
+    P.push(`<text class="std-s" x="${i ? x + w / 2 : x + w - 4}" y="${i % 2 ? 92 : 22}" text-anchor="${i ? "middle" : "end"}">${nm}</text><text class="std-s" x="${x + w / 2}" y="52" text-anchor="middle" style="font-weight:700">${ms}</text>`);
     x += w;
   });
   const tot = items.reduce((a, b) => a + b[1], 0);
@@ -614,7 +614,7 @@ const STD = (function () {
     if (!offs.length) { ctx.fillStyle = P.faint; ctx.fillText("탭 테스트를 하면 여기에 결과가 그려집니다", box.x + 10, Y(0) - 10); }
   }, { aspect: 0.5, minHeight: 160, maxHeight: 240 });
   function stats() {
-    const n = BUFS[+$("std-la-n").value], fs = +MB.seg("std-la-fs")(), bm = (n / fs) * 1000;
+    const n = BUFS[+$("std-la-n").value], fs = +segFs(), bm = (n / fs) * 1000;
     const ctx = window._stdCtxReady ? MB.ctx() : null;
     const dev = ctx && (ctx.outputLatency || ctx.baseLatency) ? ((ctx.outputLatency || 0) + (ctx.baseLatency || 0)) * 1000 : null;
     MB.stat("std-la-r1", bm.toFixed(1) + " ms · " + (dev != null ? dev.toFixed(1) + " ms" : "—"));
@@ -678,6 +678,7 @@ const STD = (function () {
     MB.stat("std-rc-r2", raw.length ? STD.ms(rms(raw, G) * spb * 1000) + " → " + STD.ms(rms(proc, G) * spb * 1000) : "—");
     if (raw.length) { const v = raw.map((n) => Math.round(n.vel * 127)); MB.stat("std-rc-r3", Math.min(...v) + "–" + Math.max(...v)); } else MB.stat("std-rc-r3", "—");
     drawRoll(); transcribe();
+    if (player && player.running) player.stop(); // 고친 결과는 다시 재생해 듣는다
     if (raw.length) STD.setTake({ bpm: bpmRec, notes: proc.map((n) => Object.assign({}, n)), length: Lbeats, source: source + (g ? ` · 양자화 ${$("std-rc-grid").querySelector(".on").textContent} ${strR()}%` : "") });
   }
   function drawRoll(now) {
@@ -782,13 +783,13 @@ const STD = (function () {
     const n = notes[i], sig = +$("std-hu-sig").value / 1000, vv = +$("std-hu-vv").value / 100;
     let dt = sig * Z[i][0], vel = n.hand === "L" ? 0.42 : 0.56;
     if ($("std-hu-acc").checked && Math.abs(n.t % 3) < 1e-6) vel += 0.1;
-    if ($("std-hu-dyn").checked) { const x = n.t / 12; vel *= 0.82 + 0.38 * Math.sin(Math.PI * Math.min(1, x * 1.15)) - (n.t >= 9 ? 0.12 : 0); }
+    if ($("std-hu-dyn").checked) { const s = n.t <= 8.5 ? Math.sin((Math.PI / 2) * (n.t / 8.5)) : Math.cos((Math.PI / 2) * ((n.t - 8.5) / 3.5)); vel *= 0.82 + 0.38 * s - (n.t >= 9 ? 0.12 : 0); } // 셋째 마디 끝이 정점
     if ($("std-hu-rit").checked && n.t > 9) { const u = (n.t - 9) / 3; dt += spb() * 1.1 * u * u; }
     vel *= 1 + vv * Z[i][1];
     return [dt, Math.max(0.12, Math.min(1, vel))];
   }
   const cv = MB.canvas("#std-hu-cv", (ctx, w, h) => {
-    const P = MB.palette(), box = { x: 40, y: 10, w: w - 50, h: h - 30 }, R = 120;
+    const P = MB.palette(), box = { x: 40, y: 10, w: w - 50, h: h - 30 }, R = Math.max(120, Math.ceil(Math.max(...notes.map((_, i) => Math.abs(perf(i)[0]))) * 20) * 50);
     const X = (t) => box.x + (t / 12) * box.w, Y = (ms) => box.y + box.h * 0.5 - (ms / R) * box.h * 0.45;
     ctx.font = "11px " + getComputedStyle(document.body).getPropertyValue("--mono");
     ctx.strokeStyle = P.axis; ctx.beginPath(); ctx.moveTo(box.x, Y(0)); ctx.lineTo(box.x + box.w, Y(0)); ctx.stroke();
@@ -812,7 +813,7 @@ const STD = (function () {
   const evs = notes.map((n, i) => Object.assign({ i }, n));
   const sch = PN.scheduler(evs, {
     bpm: () => +$("std-hu-bpm").value, length: 12.6, loop: false,
-    onEvent(ev, when, sp) { const [dt, vel] = perf(ev.i), w = when + Math.max(-0.04, dt); const end = w + ev.d * sp * (ev.hand === "L" ? 0.98 : 0.9) + (ev.t + ev.d > 9 && $("std-hu-rit").checked ? 0.15 : 0); p.noteOn(ev.m, vel, w); p.noteOff(ev.m, end); },
+    onEvent(ev, when, sp) { const [dt, vel] = perf(ev.i), w = when + Math.max(-0.07, dt); const end = w + ev.d * sp * (ev.hand === "L" ? 0.98 : 0.9) + (ev.t + ev.d > 9 && $("std-hu-rit").checked ? 0.15 : 0); p.noteOn(ev.m, vel, w); p.noteOff(ev.m, end); },
     onUI(ev) { staff.highlight(ev.i); },
     onStop() { p.stop(); staff.highlight(-1); btn.textContent = "▶ 재생"; STD.unstick(kb); },
   });
@@ -936,13 +937,17 @@ const STD = (function () {
   const STY = { ballad: { swing: 0.5, sev: false, sc: "pent", bpm: 72 }, pop: { swing: 0.5, sev: false, sc: "pent", bpm: 100 }, shuffle: { swing: 2 / 3, sev: false, sc: "blues", bpm: 92 }, bossa: { swing: 0.5, sev: true, sc: "full", bpm: 128 }, swing: { swing: 0.64, sev: true, sc: "full", bpm: 140 } };
   const st = { preset: 0, key: 0, style: "ballad", sc: "auto", prog: [], chords: [], bar: 0 };
   const back = PN.piano(), user = PN.piano();
-  const kb = PN.keyboard("#std-jm-kb", { from: 60, to: 84, piano: user, spacePedal: true, onDown(m) { if (rec.recording) tally(m); } });
+  const kb = PN.keyboard("#std-jm-kb", { from: 60, to: 84, piano: user, spacePedal: true });
   const rec = PN.recorder(user);
+  user.on((ev) => { if (ev.type === "on" && rec.recording) tally(ev.m); }); // 화면·컴퓨터 키보드·MIDI 건반 모두 센다
   const roll = PN.roll("#std-jm-roll", { from: 58, to: 86, beats: 16, aspect: 0.25, maxHeight: 180 });
   $("std-jm-preset").innerHTML = PRESETS.map((p, i) => `<option value="${i}">${p.n}</option>`).join("");
   $("std-jm-key").innerHTML = [...Array(12)].map((_, pc) => `<option value="${pc}">${MB.SHARP_NAMES[pc]}${MB.SHARP_NAMES[pc] !== MB.FLAT_NAMES[pc] ? " / " + MB.FLAT_NAMES[pc] : ""}</option>`).join("");
   const minor = () => PRESETS[st.preset].m === "minor";
-  const flat = () => MB.prefersFlats(st.key, minor());
+  const tonicName = () => { const k = PN.keyFifths(st.key, minor()); return (minor() ? PN.MINOR_BY_FIFTHS : PN.MAJOR_BY_FIFTHS)[k]; };
+  const NUM = ["i", "ii", "iii", "iv", "v", "vi", "vii"];
+  /** 근음은 로마 숫자의 글자 자리로 적는다(E♭단조의 ♭VI = C♭). 겹임시표가 되면 읽기 쉬운 이름으로 바꾼다 */
+  function rootName(c, root) { const n = PN.spellStep(tonicName(), NUM.indexOf(c.roman.replace(/[♭7]/g, "").toLowerCase()), root); return n.length > 2 || /[𝄪𝄫]/u.test(n) ? MB.pcName(root, MB.prefersFlats(st.key, minor())) : n; }
   function parse() {
     return PRESETS[st.preset].p.split(" ").map((tk) => {
       const m = tk.match(/^(b?)(vii|vi|iv|v|iii|ii|i|VII|VI|IV|V|III|II|I)(7?)$/);
@@ -954,29 +959,32 @@ const STD = (function () {
     });
   }
   function realize() {
-    st.chords = parse().map((c) => { const root = MB.mod(st.key + c.semi, 12), name = MB.chordSymbol(root, c.q, flat()); return Object.assign(c, { root, name, c: PN.parseChord(name), tones: MB.CHORDS[c.q].iv.map((x) => MB.mod(root + x, 12)) }); });
+    st.chords = parse().map((c) => { const root = MB.mod(st.key + c.semi, 12), rn = rootName(c, root), name = rn + MB.CHORDS[c.q].sym; return Object.assign(c, { root, name, spell: MB.CHORDS[c.q].iv.map((x) => PN.spellTone(name, x)), c: PN.parseChord(name), tones: MB.CHORDS[c.q].iv.map((x) => MB.mod(root + x, 12)) }); });
   }
+  // 테이크를 들을 때는 지금 설정이 아니라 녹음할 때의 조·진행·스타일(take.ctx)을 쓴다
+  let takeCtx = null;
+  const now = () => takeCtx || st;
   function scalePcs() {
-    const mode = st.sc === "auto" ? STY[st.style].sc : st.sc, mn = minor();
+    const N = now(), mode = st.sc === "auto" ? STY[N.style].sc : st.sc, mn = PRESETS[N.preset].m === "minor";
     const steps = mode === "pent" ? MB.SCALES[mn ? "minorPent" : "majorPent"].steps : mode === "blues" ? (mn ? MB.SCALES.blues.steps : [0, 2, 3, 4, 7, 9]) : mode === "full" ? MB.SCALES[mn ? "minor" : "major"].steps : [];
-    return { pcs: steps.map((s) => MB.mod(st.key + s, 12)), name: { pent: mn ? "단조 펜타토닉" : "장조 펜타토닉", blues: mn ? "블루스" : "장조 블루스", full: mn ? "자연단음계" : "장음계", tones: "코드톤만" }[mode] };
+    return { pcs: steps.map((s) => MB.mod(N.key + s, 12)), name: { pent: mn ? "단조 펜타토닉" : "장조 펜타토닉", blues: mn ? "블루스" : "장조 블루스", full: mn ? "자연단음계" : "장음계", tones: "코드톤만" }[mode] };
   }
   function show(i) {
-    const c = st.chords[i]; if (!c) return; st.bar = i;
+    const c = now().chords[i]; if (!c) return; st.bar = i;
     const sc = scalePcs(), list = [];
     for (let m = 60; m <= 84; m++) { const pc = MB.mod(m, 12), k = c.tones.indexOf(pc); if (k >= 0) list.push({ m, cls: k === 0 ? "root" : "alt", label: PN.intervalLabel(pc - c.root) }); else if (sc.pcs.includes(pc)) list.push({ m, cls: "ghost" }); }
     kb.set(list);
     $("std-jm-chord").textContent = c.name; $("std-jm-sub").textContent = c.roman + " · " + sc.name;
-    MB.stat("std-jm-r1", c.tones.map((p) => MB.pcName(p, flat())).join(" ") + " <small>" + sc.name + "</small>");
+    MB.stat("std-jm-r1", c.spell.join(" ") + " <small>" + sc.name + "</small>");
     $("std-jm-chart").querySelectorAll(".std-cell").forEach((b, k) => b.classList.toggle("now", k === i));
   }
-  function renderChart() { $("std-jm-chart").innerHTML = st.chords.map((c, i) => `<button class="std-cell" data-i="${i}"><small>${i + 1} · ${c.roman}</small><b>${c.name}</b></button>`).join(""); }
+  function renderChart() { $("std-jm-chart").innerHTML = now().chords.map((c, i) => `<button class="std-cell" data-i="${i}"><small>${i + 1} · ${c.roman}</small><b>${c.name}</b></button>`).join(""); }
   /** 한 바퀴(또는 여러 바퀴)의 반주 이벤트 */
   function backing(passes = 1) {
-    const E = [], n = st.chords.length, S = st.style;
+    const { chords, style: S } = now(), E = [], n = chords.length;
     let prev = null;
-    for (let ps = 0; ps < passes; ps++) st.chords.forEach((ch, b) => {
-      const t0 = (ps * n + b) * 4, c = ch.c, nx = st.chords[(b + 1) % n].c, R = PN.above(c.root, 36);
+    for (let ps = 0; ps < passes; ps++) chords.forEach((ch, b) => {
+      const t0 = (ps * n + b) * 4, c = ch.c, nx = chords[(b + 1) % n].c, R = PN.above(c.root, 36);
       E.push({ t: t0, k: "bar", b });
       for (let q = 1; q < 4; q++) E.push({ t: t0 + q, k: "beat", b, q });
       let lh = [];
@@ -1006,12 +1014,14 @@ const STD = (function () {
   }
   function mix() { if (!bus) return; bus.l.gain.value = $("std-jm-ml").checked ? 0.85 : 0; bus.b.gain.value = $("std-jm-mb").checked ? 0.7 : 0; bus.d.gain.value = $("std-jm-md").checked ? 0.7 : 0; }
   ["std-jm-md", "std-jm-mb", "std-jm-ml"].forEach((id) => $(id).addEventListener("change", mix));
-  const bpmR = MB.range("std-jm-bpm", (v) => v + " BPM");
+  const bpmR = MB.range("std-jm-bpm", (v) => v + " BPM", () => halt());
+  /** 설정을 바꾸기 전에 녹음은 거기까지로 끝내고 테이크 듣기는 멈춘다(박과 화음이 어긋나지 않게) */
+  function halt() { if (rec.recording) sch.stop(); if (takeSch && takeSch.running) takeSch.stop(); }
   function makeSched(loop, extra) {
     return PN.scheduler([], {
-      bpm: () => bpmR(), loop, length: () => (loop ? st.chords.length * 4 : extra.length),
+      bpm: () => (loop ? bpmR() : take.bpm), loop, length: () => (loop ? st.chords.length * 4 : extra.length),
       onEvent(e, when, spb) {
-        const s = STY[st.style].swing, w = when + (warp(e.t, s) - e.t) * spb, end = when + (warp(e.t + (e.d || 1), s) - e.t) * spb;
+        const s = STY[now().style].swing, w = when + (warp(e.t, s) - e.t) * spb, end = when + (warp(e.t + (e.d || 1), s) - e.t) * spb;
         if (e.k === "drum") MB.drum(e.nm, w, { vel: e.vel, dest: bus.d });
         else if (e.k === "bass") { if (bassV) { try { bassV.release(w, 0.02); } catch (er) {} } bassV = MB.play(e.m, { inst: "bass", when: w, dur: Math.max(0.05, (end - w) * 0.9), vel: e.vel, dest: bus.b }); }
         else if (e.k === "lh") e.ms.forEach((m) => { const v = back.noteOn(m, e.vel, w); back.noteOff(m, w + Math.max(0.05, (end - w) * 0.9), v); });
@@ -1047,7 +1057,7 @@ const STD = (function () {
     if (takeSch && takeSch.running) takeSch.stop();
     if (sch.running) sch.stop();
     if (!buses()) return;
-    take = { bpm: bpmR(), chords: st.chords.map((c) => c.name), notes: [] }; hits = { n: 0, ct: 0 };
+    take = { bpm: bpmR(), ctx: { key: st.key, preset: st.preset, style: st.style, chords: st.chords }, notes: [] }; hits = { n: 0, ct: 0 };
     rec.start(); start(); recBtn.textContent = "■ 녹음 끝";
     const ctx = MB.ctx(), t0 = ctx.currentTime + 0.08, spb = 60 / take.bpm, L = st.chords.length * 4;
     const loop = () => {
@@ -1065,28 +1075,30 @@ const STD = (function () {
     if (!take || !take.notes.length) { $("std-jm-sub").textContent = "들을 테이크가 없습니다. ● 테이크 녹음으로 먼저 녹음하세요."; return; }
     if (rec.recording || sch.running) sch.stop();
     if (!buses()) return;
-    const L = st.chords.length * 4, passes = Math.ceil(take.length / L);
+    takeCtx = take.ctx; renderChart(); show(0);
+    const L = takeCtx.chords.length * 4, passes = Math.ceil(take.length / L);
     const evs = backing(passes).concat(take.notes.map((n) => ({ t: n.t, k: "take", m: n.m, d: n.d, vel: n.vel })));
-    takeSch = makeSched(false, { length: passes * L, onStop() { takeBtn.textContent = "▶ 테이크 듣기"; $("std-jm-pos").textContent = "1 · 1"; cancelAnimationFrame(raf); roll.now(null); user.stop(); STD.unstick(kb); } });
+    takeSch = makeSched(false, { length: passes * L, onStop() { takeCtx = null; renderChart(); show(0); takeBtn.textContent = "▶ 테이크 듣기"; $("std-jm-pos").textContent = "1 · 1"; cancelAnimationFrame(raf); roll.now(null); user.stop(); STD.unstick(kb); } });
     takeSch.setEvents(evs); takeSch.start(); takeBtn.textContent = "■ 정지";
-    const ctx = MB.ctx(), t0 = ctx.currentTime + 0.08, spb = 60 / bpmR();
+    const ctx = MB.ctx(), t0 = ctx.currentTime + 0.08, spb = 60 / take.bpm;
     const loop = () => { if (!takeSch.running) return; roll.now((ctx.currentTime - t0) / spb); raf = requestAnimationFrame(loop); };
     raf = requestAnimationFrame(loop);
   });
   $("std-jm-midi").addEventListener("click", () => { MB.ctx(); STD.connect(user, $("std-jm-sub")); });
-  $("std-jm-chart").addEventListener("click", (e) => { const b = e.target.closest(".std-cell"); if (!b) return; const i = +b.dataset.i; show(i); if (!sch.running && buses()) { const c = st.chords[i]; const v = PN.voicing(c.c, "close", { center: 58 }); back.chord(v.all, { dur: 1.2, vel: 0.5 }); } });
+  $("std-jm-chart").addEventListener("click", (e) => { const b = e.target.closest(".std-cell"); if (!b) return; const i = +b.dataset.i; show(i); if (!sch.running && !takeCtx && buses()) { const c = st.chords[i]; const v = PN.voicing(c.c, "close", { center: 58 }); back.chord(v.all, { dur: 1.2, vel: 0.5 }); } });
   function refresh(rebuild = true) {
     const oldLen = sch.running ? st.chords.length : 0;
     realize(); renderChart(); if (st.bar >= st.chords.length) st.bar = 0; show(st.bar);
     if (rebuild && sch.running) { if (oldLen !== st.chords.length && !rec.recording) { sch.stop(); start(); } else sch.setEvents(backing(1)); }
   }
   $("std-jm-preset").addEventListener("change", (e) => {
+    halt();
     st.preset = +e.target.value; const p = PRESETS[st.preset];
     if (p.style) { st.style = p.style; styleSeg.set(p.style, false); bpmR.set(STY[p.style].bpm, false); }
     refresh();
   });
-  $("std-jm-key").addEventListener("change", (e) => { st.key = +e.target.value; refresh(); });
-  const styleSeg = MB.seg("std-jm-style", (v) => { st.style = v; bpmR.set(STY[v].bpm, false); refresh(); });
+  $("std-jm-key").addEventListener("change", (e) => { halt(); st.key = +e.target.value; refresh(); });
+  const styleSeg = MB.seg("std-jm-style", (v) => { halt(); st.style = v; bpmR.set(STY[v].bpm, false); refresh(); });
   MB.seg("std-jm-sc", (v) => { st.sc = v; show(st.bar); });
   bpmR.set(STY.ballad.bpm, false);
   roll.set([], { beats: 16 });
