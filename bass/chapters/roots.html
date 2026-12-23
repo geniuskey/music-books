@@ -512,14 +512,15 @@ const RT_KEYS = [0, 7, 2, 9, 4, 11, 5, 10, 3, 8, 1, 6]; // 5도권 순
   });
   MB.range("rt-oc-hand", null, (v) => { hand = Math.round(v); refresh(); });
   MB.seg("rt-oc-prog", (v) => { prog = v; refresh(); });
-  document.getElementById("rt-oc-play").addEventListener("click", () => {
+  const ocPlay = document.getElementById("rt-oc-play");
+  ocPlay.addEventListener("click", () => {
     MB.ctx(); if (sched) { sched.stop(); sched = null; return; }
     const rs = roots();
     const notes = [];
     rs.forEach((r, i) => { for (let k = 0; k < 8; k++) notes.push({ t: i * 4 + k / 2, d: 0.5, m: r.m, s: r.p.s, f: r.p.f }); });
     sched = BS.playTab(notes, { bpm: 96, bass, loop: true, groove: "rock8",
-      onNote: (_, n) => { if (n.f <= 12) fb.flash(n.s, n.f); }, onStop: () => { sched = null; } });
-    sched.start();
+      onNote: (_, n) => { if (n.f <= 12) fb.flash(n.s, n.f); }, onStop: () => { sched = null; ocPlay.textContent = "▶ 재생"; } });
+    sched.start(); ocPlay.textContent = "■ 정지";
   });
   refresh();
 })();
