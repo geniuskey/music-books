@@ -68,6 +68,8 @@ async function pages(directory) {
     if (item.isDirectory()) { await pages(file); continue; }
     if (!item.name.endsWith('.html')) continue;
     const rel = relative(output, file).split(sep).join('/');
+    // Search-engine ownership files must ship byte for byte and stay out of the sitemap.
+    if (/^(naver|google)[0-9a-f]+\.html$/.test(rel)) continue;
     const url = `${origin}/${rel.replace(/(^|\/)index\.html$/, '$1')}`;
     let html = stripAnalytics(await readFile(file, 'utf8'));
     if (!/<\/head>/i.test(html)) throw new Error(`Missing </head>: ${rel}`);
