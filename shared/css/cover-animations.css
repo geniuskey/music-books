@@ -46,7 +46,7 @@
 @keyframes cv-draw { 6% { stroke-dashoffset: 0; opacity: 0; } 7% { stroke-dashoffset: 1; opacity: 1; } 80%, to { stroke-dashoffset: 0; } }
 .cv-depth { transform-box: fill-box; transform-origin: right center; animation: cv-depth 1.8s ease-in-out infinite; }
 @keyframes cv-depth { 50% { transform: scaleX(.5); } }
-/* fab · process · etch · cmp · film · plasma · power: made for SemiBooks and shared with the books portal, MIT.
+/* fab · process · etch · cmp · film · plasma · power · gpu · led: made for SemiBooks and shared with the books portal, MIT.
    Their un-animated markup equals the first frame, so dropping the animation still leaves a finished picture. */
 /* fab: OHT travels the ceiling rail, stops over the load port and lowers its FOUP. */
 .fb-oht { animation: fb-oht 6s ease-in-out infinite; }
@@ -157,6 +157,18 @@
 @keyframes pw-sw { 0% { fill-opacity: .7; } 30% { fill-opacity: .34; } }
 .pw-i { stroke-dasharray: 6 4; animation: pw-i 1.2s linear infinite; }
 @keyframes pw-i { to { stroke-dashoffset: -20; } }
+/* gpu: SM tiles light up in turn on the logic die while data streams in from the HBM stacks on both sides. */
+.gp-sm { animation: gp-sm 1.43s ease-in-out infinite; }
+@keyframes gp-sm { 0%, 100% { fill-opacity: .3; } 40% { fill-opacity: .75; } }
+.gp-bw { animation: gp-bw .9s linear infinite; }
+@keyframes gp-bw { to { stroke-dashoffset: -12; } }
+/* led: photons stream out of the chip through the phosphor and dome while an electron drops from the conduction to the valence band. */
+.ld-ray { animation: ld-ray .9s linear infinite; }
+@keyframes ld-ray { to { stroke-dashoffset: -18; } }
+.ld-e { animation: ld-e 1.8s ease-in infinite; }
+@keyframes ld-e { 0%, 20% { transform: none; } 55%, 100% { transform: translateY(32px); opacity: .2; } }
+.ld-ph { animation: ld-ph 1.8s ease-out infinite; }
+@keyframes ld-ph { 0%, 45% { opacity: 0; transform: none; } 60% { opacity: 1; } 100% { opacity: 0; transform: translateX(14px); } }
 /* SciBook covers (science-books), MIT: the same cv- motions renamed sc- so they do not collide with the cv- set above. */
 .sc-spin { transform-box: view-box; transform-origin: 100px 65px; animation: sc-spin 6s linear infinite; }
 @keyframes sc-spin { to { transform: rotate(360deg); } }
@@ -236,7 +248,6 @@
 @keyframes en-row { 0% { opacity: 1; } 25%, 100% { opacity: .45; } }
 .en-baton { animation: en-baton 2.4s ease-in-out infinite; }
 @keyframes en-baton { 0%, 100% { transform: rotate(0deg); } 25% { transform: rotate(48deg); } 50% { transform: rotate(-38deg); } 75% { transform: rotate(18deg); } }
-
 /* generative: the playhead sweeps one bar (2.4 s, cv-sweep); each note lifts and brightens as it passes, the die wobbles. */
 .gnc-note { animation: gnc-note 2.4s ease-out infinite; }
 @keyframes gnc-note { 0% { opacity: 1; transform: translateY(-1.2px); } 14%, 100% { opacity: .62; transform: none; } }

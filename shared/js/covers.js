@@ -277,17 +277,32 @@
       });
       return svg(s);
     },
-    // FinFET 단면: 기판·핀·게이트가 한 층씩 쌓인다
-    layers() {
-      let s = `<rect x="10" y="100" width="190" height="30" fill="${W}" fill-opacity=".22"/>`;
-      s += `<rect x="10" y="86" width="190" height="14" fill="${W}" fill-opacity=".12"/>`;
-      [44, 92, 140].forEach((x) => { s += `<rect x="${x}" y="46" width="16" height="54" rx="2" fill="${W}" fill-opacity=".7"/>`; });
-      s += `<path class="cv-grow" d="M30 86 V38 Q30 30 38 30 H164 Q172 30 172 38 V86 H162 V42 H150 V86 H134 V42 H118 V86 H102 V42 H86 V86 H70 V42 H58 V86 Z" fill="${W}" fill-opacity=".32" stroke="${W}" stroke-opacity=".7"/>`;
-      s += `<rect x="20" y="14" width="162" height="8" rx="2" fill="${W}" fill-opacity=".45"/>`;
-      range(6).forEach((i) => { s += `<rect x="${30 + i * 26}" y="22" width="6" height="8" fill="${W}" fill-opacity=".5"/>`; });
+    // 운영체제: CPU 하나를 세 프로세스가 퀀텀마다 번갈아 쓰는 라운드 로빈 간트 차트. 재생 막대가 시간을 훑고,
+    // 아래 물리 메모리 프레임은 프로세스마다 나뉘어 있으며 빈 프레임 하나에 페이지 폴트로 불려 온 페이지가 내려앉는다.
+    scheduler() {
+      const A = "#ffd08a", op = [0.92, 0.58, 0.3], x0 = 60, q = 16, lane = (k) => 20 + k * 20;
+      let s = `<rect x="12" y="33" width="34" height="34" rx="4" fill="${W}" fill-opacity=".9"/><rect x="20" y="41" width="18" height="18" rx="2" fill="#000" fill-opacity=".22"/>`;
+      range(4).forEach((i) => {
+        const v = 17 + i * 8;
+        s += `<path d="M${v} 29v4M${v} 67v4M8 ${v + 21}h4" stroke="${W}" stroke-opacity=".7" stroke-width="1.6"/>`;
+      });
+      range(3).forEach((k) => {
+        const y = lane(k) + 5;
+        s += `<path d="M46 50C53 50 52 ${y} ${x0 - 3} ${y}" fill="none" stroke="${W}" stroke-opacity=".4" stroke-width="1.2"/>`;
+        s += `<rect x="${x0}" y="${lane(k)}" width="${8 * q}" height="10" rx="2" fill="${W}" fill-opacity=".08"/>`;
+      });
+      [0, 1, 2, 0, 1, 2, 0, 1].forEach((p, t) => { s += `<rect x="${x0 + t * q + 0.6}" y="${lane(p)}" width="${q - 1.6}" height="10" rx="1.6" fill="${W}" fill-opacity="${op[p]}"/>`; });
+      s += `<path d="M${x0} 80H${x0 + 8 * q}${range(9).map((t) => `M${x0 + t * q} 78v4`).join("")}" stroke="${W}" stroke-opacity=".5"/>`;
+      s += `<g class="cv-sweep" style="--dx:${8 * q}px"><path d="M${x0} 15V84" stroke="${A}" stroke-width="1.6"/><path d="M${x0 - 4} 11h8l-4 5z" fill="${A}"/></g>`;
+      [0, 0, 1, 2, 0, 1, -1, 2, 1, 0, 2, 1].forEach((p, i) => {
+        const x = (12 + i * 14.8).toFixed(1);
+        s += p < 0
+          ? `<rect x="${x}" y="94" width="12" height="22" rx="1.6" fill="none" stroke="${W}" stroke-opacity=".6" stroke-dasharray="2 2"/><rect class="cv-drop" x="${x}" y="94" width="12" height="22" rx="1.6" fill="${A}"/>`
+          : `<rect x="${x}" y="94" width="12" height="22" rx="1.6" fill="${W}" fill-opacity="${op[p]}"/>`;
+      });
       return svg(s);
     },
-    // 이하 fab·process·etch·cmp·film·plasma·power는 SemiBooks에서 만들어 books 포털과 함께 쓰는 표지다. 움직임은 .fb-·.pr-·.et- 클래스가 맡고,
+    // 이하 fab·process·etch·cmp·film·plasma·power·gpu·led는 SemiBooks에서 만들어 books 포털과 함께 쓰는 표지다. 움직임은 .fb-·.pr-·.et- 클래스가 맡고,
     // 애니메이션이 없을 때(동작 줄이기)도 그 자체로 완성된 그림이 되도록 기본 도형을 첫 프레임과 같게 그린다.
     // 팹 인프라 단면: FFU가 내려보낸 공기는 바닥 구멍을 지나 양쪽 샤프트를 타고 천장으로 돌아가고,
     // 천장 레일의 OHT는 FOUP을 장비 앞 로드 포트에 내려놓는다. 바닥 아래 배관은 초순수와 가스를 장비로 올려 보낸다.
@@ -456,15 +471,38 @@
       s += `<path d="M150 82 l-8 12 h6 l-3 10 10 -14 h-6 z" fill="${W}" fill-opacity=".8"/>`;
       return svg(s);
     },
-    // 인과적 어텐션 히트맵
-    attention() {
-      const r = rnd(11); let s = ""; const n = 7, p = 15, x0 = 74, y0 = 14;
-      range(n).forEach((i) => range(n).forEach((j) => {
-        const x = x0 + j * p, y = y0 + i * p;
-        if (j > i) { s += `<rect x="${x}" y="${y}" width="13" height="13" rx="2" fill="none" stroke="${W}" stroke-opacity=".18"/>`; return; }
-        const a = j === i ? 0.9 : 0.15 + r() * 0.6;
-        s += `<rect class="cv-pulse" style="animation-delay:${((i + j) * 0.12).toFixed(2)}s" x="${x}" y="${y}" width="13" height="13" rx="2" fill="${W}" fill-opacity="${a.toFixed(2)}"/>`;
-      }));
+    // GPU 패키지 위에서 본 모습: 가운데 로직 다이의 SM 격자가 번갈아 켜지고, 양옆 HBM 스택 3개씩에서 데이터가 인터포저를 건너 다이로 들어간다.
+    gpu() {
+      let s = `<rect x="22" y="14" width="160" height="104" rx="4" fill="${W}" fill-opacity=".08" stroke="${W}" stroke-opacity=".45" stroke-width="1.2"/>`;
+      s += `<rect x="70" y="24" width="64" height="84" rx="2" fill="${W}" fill-opacity=".14" stroke="${W}" stroke-opacity=".8" stroke-width="1.3"/>`;
+      for (let i = 0; i < 6; i++) for (let j = 0; j < 8; j++) {
+        const k = (i * 5 + j * 3) % 11;
+        s += `<rect class="gp-sm" style="animation-delay:${(k * 0.13).toFixed(2)}s" x="${75 + i * 9.4}" y="${29 + j * 9.6}" width="7.4" height="7.6" rx="1" fill="${W}" fill-opacity=".3"/>`;
+      }
+      [32, 58, 84].forEach((y, k) => {
+        [30, 146].forEach((x, side) => {
+          s += `<rect x="${x}" y="${y}" width="28" height="20" rx="2" fill="${W}" fill-opacity=".22" stroke="${W}" stroke-opacity=".6"/>`;
+          s += `<path d="M${x + 4} ${y + 7} H${x + 24} M${x + 4} ${y + 13} H${x + 24}" stroke="${W}" stroke-opacity=".35"/>`;
+          const x0 = side ? x : x + 28, x1 = side ? 134 : 70;
+          s += `<path class="gp-bw" style="animation-delay:${((k + side * 3) * 0.17).toFixed(2)}s" d="M${x0} ${y + 10} H${x1}" stroke="#ffd8a8" stroke-width="2" stroke-dasharray="3 3"/>`;
+        });
+      });
+      return svg(s);
+    },
+    // LED 패키지 단면: 기판 위 칩의 양자 우물에서 나온 청색 광자가 형광체층과 돔 렌즈를 지나 사방으로 퍼진다.
+    // 왼쪽 위 밴드 그림에서는 전도대의 전자가 가전자대의 정공으로 떨어지며 광자 하나를 낸다.
+    led() {
+      let s = `<rect x="58" y="108" width="112" height="9" rx="2" fill="${W}" fill-opacity=".4"/>`;
+      s += `<path d="M66 108 A48 48 0 0 1 162 108 Z" fill="${W}" fill-opacity=".07" stroke="${W}" stroke-opacity=".55" stroke-width="1.2"/>`;
+      s += `<path d="M94 108 V92 Q114 84 134 92 V108 Z" fill="#fff3a3" fill-opacity=".32" stroke="#fff3a3" stroke-opacity=".6"/>`;
+      s += `<rect x="102" y="98" width="24" height="10" rx="1" fill="${W}" fill-opacity=".5"/><path d="M103 101.5 H125" stroke="#c5b8ff" stroke-width="1.6"/>`;
+      [-62, -38, -14, 10, 34, 58].forEach((a, k) => {
+        const r = (a * Math.PI) / 180, x0 = 114 + 14 * Math.sin(r), y0 = 96 - 10 * Math.cos(r), x1 = 114 + 58 * Math.sin(r), y1 = 100 - 62 * Math.cos(r);
+        s += `<path class="ld-ray" style="animation-delay:${(k * 0.18).toFixed(2)}s" d="M${x0.toFixed(1)} ${y0.toFixed(1)} L${x1.toFixed(1)} ${y1.toFixed(1)}" stroke="${k % 2 ? "#fff3a3" : "#c5b8ff"}" stroke-width="2" stroke-linecap="round" stroke-dasharray="4 5"/>`;
+      });
+      s += `<path d="M16 22 H54 M16 54 H54" stroke="${W}" stroke-opacity=".7" stroke-width="1.4"/>`;
+      s += `<circle class="ld-e" cx="30" cy="22" r="3" fill="${W}"/><circle cx="30" cy="54" r="3" fill="none" stroke="${W}" stroke-width="1.2"/>`;
+      s += `<path class="ld-ph" d="M36 38 q3 -5 6 0 t6 0 t6 0" fill="none" stroke="#c5b8ff" stroke-width="1.6"/>`;
       return svg(s);
     },
     // 조리개 날개: 육각형 개구가 열리고 닫힌다
@@ -479,16 +517,6 @@
         blades += `<line x1="${(cx + 22 * Math.cos(a)).toFixed(1)}" y1="${(cy + 22 * Math.sin(a)).toFixed(1)}" x2="${(cx + 46 * Math.cos(b)).toFixed(1)}" y2="${(cy + 46 * Math.sin(b)).toFixed(1)}" stroke="${W}" stroke-opacity=".75" stroke-width="1.4"/>`;
       });
       s += `<g class="cv-iris" style="transform-origin:${cx}px ${cy}px"><polygon points="${hex}" fill="#000" fill-opacity=".35" stroke="${W}" stroke-width="1.4"/>${blades}</g>`;
-      return svg(s);
-    },
-    // 논리 게이트 회로: 신호가 선을 따라 흐른다
-    logic() {
-      const and = (x, y) => `<path d="M${x} ${y} h14 a14 14 0 0 1 0 28 h-14 z" fill="${W}" fill-opacity=".22" stroke="${W}" stroke-width="1.5"/>`;
-      const or = (x, y) => `<path d="M${x} ${y} q10 14 0 28 q24 2 34 -14 q-10 -16 -34 -14 z" fill="${W}" fill-opacity=".22" stroke="${W}" stroke-width="1.5"/>`;
-      let s = and(70, 18) + and(70, 84) + or(126, 51);
-      const wires = ["M20 24 H70", "M20 40 H70", "M20 90 H70", "M20 106 H70", "M98 32 H112 V58 H128", "M98 98 H112 V72 H128", "M160 65 H196"];
-      wires.forEach((d) => { s += `<path d="${d}" fill="none" stroke="${W}" stroke-opacity=".35" stroke-width="1.5"/><path class="cv-flow" d="${d}" fill="none" stroke="${W}" stroke-width="2" stroke-dasharray="6 14"/>`; });
-      [24, 40, 90, 106].forEach((y) => { s += `<circle cx="20" cy="${y}" r="3" fill="${W}"/>`; });
       return svg(s);
     },
     // 표준 셀 배치와 배선
@@ -844,22 +872,6 @@
       s += `<circle class="cv-pulse" cx="150" cy="22" r="13" fill="${W}" fill-opacity=".85"/><text x="150" y="26.5" text-anchor="middle" font-size="12" font-weight="700" fill="#000" fill-opacity=".55" font-family="sans-serif">AI</text>`;
       return svg(s);
     },
-    network() {
-      const N = [[28, 34], [30, 98], [74, 64], [116, 26], [118, 104], [160, 62], [186, 24], [184, 106]];
-      const L = [[0, 2], [1, 2], [2, 3], [2, 4], [3, 5], [4, 5], [3, 4], [5, 6], [5, 7], [0, 3], [1, 4]];
-      let s = "";
-      L.forEach(([a, b], k) => {
-        const d = `M${N[a][0]} ${N[a][1]}L${N[b][0]} ${N[b][1]}`;
-        s += `<path d="${d}" stroke="${W}" stroke-opacity=".3" stroke-width="1.4"/>`;
-        if (k % 2 === 0) s += `<path class="cv-flow" style="animation-delay:-${(k * 0.15).toFixed(2)}s" d="${d}" fill="none" stroke="${W}" stroke-width="2.2" stroke-dasharray="4 12" stroke-linecap="round"/>`;
-      });
-      N.forEach(([x, y], k) => {
-        s += k === 2 || k === 5
-          ? `<rect x="${x - 9}" y="${y - 7}" width="18" height="14" rx="3" fill="${W}" fill-opacity=".85"/><path d="M${x - 5} ${y}H${x + 5}M${x} ${y - 4}V${y + 4}" stroke="#000" stroke-opacity=".35" stroke-width="1.4"/>`
-          : `<circle cx="${x}" cy="${y}" r="5.5" fill="${W}" fill-opacity=".3" stroke="${W}" stroke-width="1.4"/>`;
-      });
-      return svg(s);
-    },
     // 행렬 = 변환: 기저 벡터 î·ĵ가 기울면 격자 전체가 따라 휜다
     matrix() {
       const cx = 128, cy = 74, u = 22; let s = "", g = "";
@@ -1060,6 +1072,160 @@
       s += `<circle class="cv-pulse" cx="100" cy="84" r="4.5" fill="#ffc46b"/><line x1="100" x2="100" y1="88" y2="112" stroke="#ffc46b" stroke-dasharray="2 2"/>`;
       return svg(s);
     },
+    // 데이터베이스: B-트리 인덱스가 수백만 줄 가운데 한 줄을 찾는다. 루트에서 잎까지 세 번 내려가는 길이 빛나고,
+    // 잎의 포인터가 가리킨 표의 한 줄이 맥동한다. 잎끼리는 범위 검색에 쓰는 형제 포인터로 이어져 있다.
+    btree() {
+      const A = "#ffd08a";
+      const node = (cx, y, w, n, hot) => {
+        let g = `<rect x="${cx - w / 2}" y="${y}" width="${w}" height="11" rx="2.5" fill="${W}" fill-opacity="${hot ? 0.9 : 0.16}" stroke="${hot ? A : W}" stroke-opacity="${hot ? 1 : 0.55}" stroke-width="${hot ? 1.6 : 1}"/>`;
+        range(n - 1).forEach((i) => { const x = cx - w / 2 + ((i + 1) * w) / n; g += `<path d="M${x} ${y + 2}v7" stroke="${hot ? "#000" : W}" stroke-opacity="${hot ? 0.3 : 0.4}"/>`; });
+        return g;
+      };
+      const edge = (x1, y1, x2, y2, hot) => hot
+        ? `<path d="M${x1} ${y1}L${x2} ${y2}" stroke="${A}" stroke-width="1.8"/><path class="cv-flow" d="M${x1} ${y1}L${x2} ${y2}" stroke="#fff" stroke-width="1.8" stroke-dasharray="4 6"/>`
+        : `<path d="M${x1} ${y1}L${x2} ${y2}" stroke="${W}" stroke-opacity=".35" stroke-width="1.2"/>`;
+      const mids = [40, 100, 160], leaves = [25, 55, 85, 115, 145, 175];
+      let s = "";
+      mids.forEach((x, k) => { s += edge(86 + k * 14, 21, x, 36, k === 1); });
+      leaves.forEach((x, k) => { const p = mids[k >> 1]; s += edge(p + (k % 2 ? 8 : -8), 47, x, 60, k === 3); });
+      s += node(100, 10, 42, 3, true);
+      mids.forEach((x, k) => { s += node(x, 36, 34, 2, k === 1); });
+      leaves.forEach((x, k) => { s += node(x, 60, 24, 3, k === 3); });
+      range(5).forEach((k) => { s += `<path d="M${leaves[k] + 13} 65.5h4" stroke="${W}" stroke-opacity=".6"/><path d="M${leaves[k] + 16} 63.5l2 2-2 2" fill="none" stroke="${W}" stroke-opacity=".6"/>`; });
+      s += `<rect x="12" y="82" width="176" height="6" rx="1.5" fill="${W}" fill-opacity=".5"/>`;
+      range(5).forEach((i) => {
+        const y = 92 + i * 6.5, hot = i === 2;
+        [[12, 38], [53, 66], [122, 66]].forEach(([x, w]) => {
+          s += `<rect${hot ? ' class="cv-pulse"' : ""} x="${x}" y="${y}" width="${w}" height="4.5" rx="1" fill="${hot ? A : W}" fill-opacity="${hot ? 0.95 : (0.3 - i * 0.05).toFixed(2)}"/>`;
+        });
+      });
+      s += edge(115, 71, 115, 101, true) + `<path d="M111.5 98l3.5 4 3.5-4" fill="none" stroke="${A}" stroke-width="1.6"/>`;
+      return svg(s);
+    },
+    // 알고리즘: 왼쪽은 정렬 중인 막대 열(정렬이 끝난 오른쪽 끝, 지금 비교하며 맞바꾸는 두 막대와 그 위의 교환 화살표),
+    // 오른쪽은 작은 도로망에서 출발점부터 도착점까지 최단 경로가 밝게 이어진다. 간선의 숫자는 가중치이고 경로의 합 7이 가장 짧다.
+    algo() {
+      const A = "#ffd08a", h = [34, 18, 46, 26, 12, 40, 52, 60, 68], base = 112;
+      let s = `<path d="M8 ${base + 2}H102" stroke="${W}" stroke-opacity=".5"/>`;
+      h.forEach((v, i) => {
+        const x = 10 + i * 10, hot = i === 2 || i === 3, done = i >= 6;
+        s += `<rect${hot ? ' class="cv-pulse"' : ""} x="${x}" y="${base - v}" width="7.5" height="${v}" rx="1.5" fill="${hot ? A : W}" fill-opacity="${hot ? 0.95 : done ? 0.85 : 0.35}"/>`;
+      });
+      s += `<path d="M33.75 ${base - 52}C33.75 ${base - 62} 43.75 ${base - 62} 43.75 ${base - 52}" fill="none" stroke="${A}" stroke-width="1.5"/><path d="M41.2 ${base - 55}l2.55 3 2.55-3" fill="none" stroke="${A}" stroke-width="1.5"/>`;
+      const P = [[118, 30], [150, 18], [184, 34], [128, 70], [160, 60], [186, 92], [140, 104]];
+      const E = [[0, 1, 4, 0], [1, 2, 3, 0], [0, 3, 2, 1], [3, 4, 2, 1], [1, 4, 5, 0], [4, 2, 6, 0], [4, 5, 3, 1], [3, 6, 4, 0], [6, 5, 5, 0]];
+      E.forEach(([a, b, w, hot]) => {
+        const [x1, y1] = P[a], [x2, y2] = P[b];
+        s += hot ? `<path d="M${x1} ${y1}L${x2} ${y2}" stroke="${A}" stroke-width="2.4"/><path class="cv-flow" d="M${x1} ${y1}L${x2} ${y2}" stroke="#fff" stroke-width="2" stroke-dasharray="4 6"/>`
+          : `<path d="M${x1} ${y1}L${x2} ${y2}" stroke="${W}" stroke-opacity=".4" stroke-width="1.2"/>`;
+        s += `<text x="${(x1 + x2) / 2 + 3}" y="${(y1 + y2) / 2 - 2}" font-size="7" font-family="ui-monospace,monospace" fill="${hot ? A : W}" fill-opacity="${hot ? 1 : 0.6}">${w}</text>`;
+      });
+      P.forEach(([x, y], i) => { const end = i === 0 || i === 5, on = [0, 3, 4, 5].includes(i); s += `<circle cx="${x}" cy="${y}" r="${end ? 5 : 3.6}" fill="${on ? A : W}" fill-opacity="${on ? 1 : 0.55}" stroke="${end ? "#fff" : "none"}" stroke-width="1.4"/>`; });
+      return svg(s);
+    },
+    // 통계: 표본 하나하나가 점으로 쌓여 종 모양 분포가 되고(새 표본 하나가 막 떨어져 쌓인다), 그 위로 정규 곡선과 평균선이 겹친다.
+    // 오른쪽은 A/B 테스트: 두 집단의 평균과 95% 신뢰구간을 나란히 세우면 B의 구간이 A의 구간 위로 비켜 선다.
+    abtest() {
+      const A = "#ffd08a", n = [1, 2, 4, 7, 9, 11, 9, 7, 4, 2, 1], X = (i) => 16 + i * 10, base = 112, dy = 7.2, f = (v) => +v.toFixed(1);
+      let s = "";
+      n.forEach((c, i) => range(c).forEach((j) => {
+        const last = i === 6 && j === c - 1;
+        s += `<circle${last ? ' class="cv-drop"' : ""} cx="${X(i)}" cy="${f(base - j * dy)}" r="3" fill="${last ? A : W}" fill-opacity="${last ? 1 : 0.7}"/>`;
+      }));
+      const curve = range(57).map((k) => { const x = 10 + k * 2, z = (x - X(5)) / 21; return `${x} ${f(base + 1 - 11 * dy * Math.exp(-z * z / 2))}`; });
+      s += `<path d="M${curve.join("L")}" fill="none" stroke="${W}" stroke-width="1.6"/>`;
+      s += `<path d="M10 117H122" stroke="${W}" stroke-opacity=".6"/><path d="M${X(5)} 24V117" stroke="${A}" stroke-width="1.4" stroke-dasharray="3 3"/><path d="M${X(5) - 4} 124l4-5 4 5z" fill="${A}"/>`;
+      // A/B: 평균(점)과 신뢰구간(수염)
+      s += `<path d="M140 18V117H196" fill="none" stroke="${W}" stroke-opacity=".45"/>`;
+      [[156, 80, 14, W, "A"], [180, 44, 12, A, "B"]].forEach(([x, y, e, c, t], k) => {
+        s += `<path d="M${x} ${y - e}V${y + e}M${x - 5} ${y - e}h10M${x - 5} ${y + e}h10" stroke="${c}" stroke-width="1.8"/>`;
+        s += `<circle${k ? ' class="cv-pulse"' : ""} cx="${x}" cy="${y}" r="4.2" fill="${c}"/>`;
+        s += `<text x="${x}" y="127" text-anchor="middle" font-size="10" font-weight="700" fill="${c}" font-family="sans-serif">${t}</text>`;
+      });
+      s += `<path d="M150 66H190" stroke="${W}" stroke-opacity=".5" stroke-dasharray="2 3"/>`;
+      return svg(s);
+    },
+    // AI: 토큰마다 벡터(임베딩) 하나가 서고, 마지막 토큰이 앞 토큰들에 어텐션을 보낸다(곡선 굵기 = 가중치).
+    // 오른쪽 위 다음 토큰 확률 막대에서 가장 높은 후보가 골라져 새 토큰으로 줄 끝에 붙는다.
+    llm() {
+      const A = "#ffd08a", r = rnd(7), X = (i) => 24 + i * 28, wt = [0.3, 0.95, 0.2, 0.55], top = 56;
+      let s = "";
+      wt.forEach((w, i) => {
+        const h = 12 + (3 - i) * 9, d = `M${X(4)} ${top}C${X(4)} ${top - h} ${X(i)} ${top - h} ${X(i)} ${top}`;
+        s += `<path d="${d}" fill="none" stroke="${i === 1 ? A : W}" stroke-opacity="${(0.35 + 0.6 * w).toFixed(2)}" stroke-width="${(0.6 + 2.6 * w).toFixed(1)}" stroke-linecap="round"/>`;
+        if (i === 1) s += `<path class="cv-flow" d="${d}" fill="none" stroke="#fff" stroke-width="1.4" stroke-dasharray="4 8"/>`;
+      });
+      range(5).forEach((i) => {
+        const x = X(i);
+        range(6).forEach((k) => {
+          s += `<rect class="cv-pulse" style="animation-delay:${(i * 0.18 + k * 0.1).toFixed(2)}s" x="${x - 5}" y="${top + 3 + k * 6.4}" width="10" height="5" rx="1" fill="${W}" fill-opacity="${(0.25 + r() * 0.7).toFixed(2)}"/>`;
+        });
+        s += `<rect x="${x - 11}" y="100" width="22" height="13" rx="3" fill="${W}" fill-opacity=".22" stroke="${W}" stroke-opacity=".75"/><rect x="${x - 6}" y="105.5" width="${8 + (i % 3) * 2}" height="2" rx="1" fill="${W}" fill-opacity=".8"/>`;
+      });
+      // 다음 토큰 확률
+      [34, 20, 13, 7].forEach((w, k) => { s += `<rect x="152" y="${14 + k * 8.5}" width="${w}" height="6" rx="1.5" fill="${k ? W : A}" fill-opacity="${k ? 0.5 - k * 0.08 : 1}"/>`; });
+      s += `<path class="cv-flow" d="M164 52V94" stroke="${A}" stroke-width="1.6" stroke-dasharray="3 3"/><path d="M160.5 92l3.5 4 3.5-4" fill="none" stroke="${A}" stroke-width="1.6"/>`;
+      s += `<rect x="153" y="100" width="22" height="13" rx="3" fill="none" stroke="${A}" stroke-dasharray="2 2"/><g class="cv-drop"><rect x="153" y="100" width="22" height="13" rx="3" fill="${A}"/><rect x="158" y="105.5" width="10" height="2" rx="1" fill="#000" fill-opacity=".35"/></g>`;
+      return svg(s);
+    },
+    // 컴퓨터: 0과 1의 비트가 전선을 타고 칩으로 들어가 ALU에서 계산되고, 그 결과가 오른쪽 신경망으로 흘러 출력 하나를 밝힌다.
+    bits() {
+      const A = "#ffd08a", rows = ["101", "011", "110", "001", "111"], Y = (k) => 42 + k * 12;
+      let s = "";
+      rows.forEach((row, k) => {
+        [...row].forEach((b, c) => {
+          const x = 8 + c * 11, y = Y(k) - 4;
+          s += b === "1"
+            ? `<rect${(k + c) % 3 === 0 ? ` class="cv-blink" style="animation-delay:${((k + c) * 0.27).toFixed(2)}s"` : ""} x="${x}" y="${y}" width="8" height="8" rx="1.5" fill="${W}" fill-opacity=".9"/>`
+            : `<rect x="${x + 0.5}" y="${y + 0.5}" width="7" height="7" rx="1.5" fill="none" stroke="${W}" stroke-opacity=".5"/>`;
+        });
+        const d = `M42 ${Y(k)}H59`;
+        s += `<path d="${d}" stroke="${W}" stroke-opacity=".35" stroke-width="1.4"/><path class="cv-flow" style="animation-delay:-${(k * 0.2).toFixed(1)}s" d="${d}" stroke="${W}" stroke-width="1.8" stroke-dasharray="3 6"/>`;
+      });
+      // 칩: 핀, 다이, ALU
+      range(5).forEach((k) => {
+        const v = 71 + k * 11;
+        s += `<path d="M59 ${Y(k)}h5M122 ${Y(k)}h5M${v} 32v5M${v} 95v5" stroke="${W}" stroke-opacity=".75" stroke-width="1.6"/>`;
+      });
+      s += `<rect x="64" y="37" width="58" height="58" rx="4" fill="${W}" fill-opacity=".2" stroke="${W}" stroke-width="1.4"/><rect x="72" y="45" width="42" height="42" rx="2" fill="#000" fill-opacity=".2"/>`;
+      s += `<path d="M77 53H89L93 59L97 53H109L102 79H84Z" fill="${W}" fill-opacity=".9"/><path d="M83 47V53M103 47V53M93 79V85" stroke="${W}" stroke-opacity=".6" stroke-width="1.4"/>`;
+      // 신경망
+      const L = [[144, [46, 66, 86]], [166, [37, 55, 73, 91]], [188, [55, 77]]];
+      [54, 66, 78].forEach((y, k) => {
+        const d = `M127 ${y}C134 ${y} 133 ${L[0][1][k]} 139.5 ${L[0][1][k]}`;
+        s += `<path d="${d}" fill="none" stroke="${W}" stroke-opacity=".35" stroke-width="1.4"/><path class="cv-flow" d="${d}" fill="none" stroke="${W}" stroke-width="1.8" stroke-dasharray="3 6"/>`;
+      });
+      [0, 1].forEach((l) => L[l][1].forEach((a) => L[l + 1][1].forEach((b) => { s += `<path d="M${L[l][0]} ${a}L${L[l + 1][0]} ${b}" stroke="${W}" stroke-opacity=".28"/>`; })));
+      L.forEach(([x, ys], l) => ys.forEach((y, k) => {
+        const hot = l === 2 && k === 0;
+        s += `<circle${l === 1 || hot ? ` class="cv-pulse" style="animation-delay:${(k * 0.25 + l * 0.4).toFixed(2)}s"` : ""} cx="${x}" cy="${y}" r="${l === 1 ? 4 : 4.5}" fill="${hot ? A : W}" fill-opacity="${hot ? 1 : 0.4}" stroke="${hot ? A : W}" stroke-width="1.3"/>`;
+      }));
+      return svg(s);
+    },
+    // 네트워크: 노트북에서 떠난 패킷(헤더 두 겹 + 데이터)이 라우터를 한 홉씩 건너 지구 반대편 서버에 닿는다.
+    // 경로는 지구 위로 그은 항로이고, 서버는 도착을 알리듯 핑을 낸다.
+    packet() {
+      const A = "#ffd08a", cx = 100, cy = 76, R = 42, route = "M30 92C50 14 150 6 174 84", f = (v) => +v.toFixed(1);
+      const at = (t) => { const u = 1 - t; return [[30, 92], [50, 14], [150, 6], [174, 84]].reduce((p, [x, y], i) => { const c = [u ** 3, 3 * u * u * t, 3 * u * t * t, t ** 3][i]; return [p[0] + c * x, p[1] + c * y]; }, [0, 0]); };
+      let s = `<circle cx="${cx}" cy="${cy}" r="${R}" fill="${W}" fill-opacity=".1" stroke="${W}" stroke-opacity=".55" stroke-width="1.2"/>`;
+      [0.38, 0.78].forEach((k) => { s += `<ellipse cx="${cx}" cy="${cy}" rx="${f(R * k)}" ry="${R}" fill="none" stroke="${W}" stroke-opacity=".25"/>`; });
+      s += `<path d="M${cx} ${cy - R}V${cy + R}" stroke="${W}" stroke-opacity=".25"/>`;
+      [-30, -15, 0, 15, 30].forEach((d) => { const h = f(Math.sqrt(R * R - d * d)); s += `<path d="M${cx - h} ${cy + d}H${f(cx + h)}" stroke="${W}" stroke-opacity=".25"/>`; });
+      s += `<path d="${route}" fill="none" stroke="${W}" stroke-opacity=".7" stroke-width="1.4" stroke-dasharray="3 3"/>`;
+      // 출발지 노트북과 도착지 서버
+      s += `<rect x="16" y="94" width="26" height="16" rx="1.5" fill="${W}" fill-opacity=".25" stroke="${W}" stroke-width="1.3"/><path d="M11 112H47L44 117H14Z" fill="${W}" fill-opacity=".85"/>`;
+      s += `<circle class="cv-ping" style="transform-box:fill-box;transform-origin:center" cx="179" cy="104" r="15" fill="none" stroke="${A}" stroke-width="1.4"/>`;
+      s += `<rect x="166" y="88" width="26" height="32" rx="2" fill="${W}" fill-opacity=".22" stroke="${W}" stroke-width="1.3"/>`;
+      range(3).forEach((k) => { const y = 93 + k * 9.5; s += `<path d="M170 ${y + 3}H182" stroke="${W}" stroke-opacity=".6" stroke-width="1.4"/><circle class="cv-blink" style="animation-delay:${(k * 0.4).toFixed(1)}s" cx="187" cy="${y + 3}" r="1.6" fill="#9be7ff"/>`; });
+      // 라우터 홉
+      [0.22, 0.5, 0.78].forEach((t) => {
+        const [x, y] = at(t).map(f);
+        s += `<rect x="${f(x - 7)}" y="${f(y - 5)}" width="14" height="10" rx="2.5" fill="${W}" fill-opacity=".9"/><path d="M${f(x - 4)} ${y}H${f(x + 4)}M${x} ${f(y - 3)}V${f(y + 3)}" stroke="#000" stroke-opacity=".35" stroke-width="1.3"/>`;
+      });
+      // 패킷: 이더넷·IP 헤더 두 겹 + 데이터
+      s += `<g class="sc-fly" style="offset-path:path('${route}');animation-duration:3.2s"><rect x="-9" y="-5.5" width="18" height="11" rx="1.5" fill="${W}"/><rect x="-9" y="-5.5" width="4" height="11" rx="1" fill="${A}"/><rect x="-5" y="-5.5" width="4" height="11" fill="#ffb347"/></g>`;
+      return svg(s);
+    },
     grid() {
       let s = "";
       range(4).forEach((j) => range(8).forEach((i) => { s += `<rect x="${36 + i * 20}" y="${14 + j * 26}" width="16" height="22" rx="2" fill="${W}" fill-opacity=".2" stroke="${W}" stroke-opacity=".4"/>`; }));
@@ -1163,10 +1329,16 @@
       `<path d="M104 104h88" stroke="${W}" stroke-width="2" stroke-opacity=".7"/><rect x="146" y="48" width="7" height="56" fill="${W}" fill-opacity=".55"/>` +
       `<polyline points="${pts((x) => 82 - 26 * Math.exp(-((x - 124) ** 2) / 70) * Math.cos((x - 124) / 2.6), 104, 144, 1.5)}" fill="none" stroke="${W}" stroke-width="2.4"/>` +
       `<polyline class="sc-pulse" points="${pts((x) => 82 - 13 * Math.exp(-((x - 174) ** 2) / 60) * Math.cos((x - 174) / 2.6), 156, 194, 1.5)}" fill="none" stroke="${W}" stroke-width="2"/>`),
+    // 전원·저항·인덕터·커패시터를 잇는 고리를 따라 도는 전류(점들)
+    "circuit-theory": () => svg(
+      `<path d="M30 46V30h40l4-8 8 16 8-16 8 16 8-16 4 8h52v28M158 58h24M158 67h24M170 67v33h-36a6 6 0 0 0-12 0a6 6 0 0 0-12 0a6 6 0 0 0-12 0a6 6 0 0 0-12 0H30V82" fill="none" stroke="${W}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>` +
+      `<circle cx="30" cy="64" r="17" fill="none" stroke="${W}" stroke-width="2.4"/><path d="M19 64q5.5-11 11 0t11 0" fill="none" stroke="${W}" stroke-width="2"/>` +
+      Array.from({ length: 8 }, (_, i) => `<circle class="sc-fly" style="offset-path:path('M30 30H170V100H30Z');animation-duration:4.8s;animation-timing-function:linear;animation-delay:-${(i * 0.6).toFixed(1)}s" r="3.4" fill="${W}" fill-opacity=".9"/>`).join("") +
+      `<text x="96" y="62" fill="${W}" fill-opacity=".8" font-size="15" font-style="italic" font-family="serif" text-anchor="middle">I</text><path d="M84 66h24M102 62l6 4-6 4" fill="none" stroke="${W}" stroke-width="1.6" stroke-opacity=".7"/>`),
   };
   Object.assign(M, SCI);
 
-  // MathBooks covers (math-books), MIT: linear, calculus, ode, numerical.
+  // MathBooks covers (math-books), MIT: linear, calculus, ode, numerical, random.
   const poly = (f, x0, x1, step = 2) => { const out = []; for (let x = x0; x <= x1 + 1e-9; x += step) out.push(`${+x.toFixed(1)},${+f(x).toFixed(1)}`); return out; };
   const MATH = {
     linear() {
@@ -1234,6 +1406,22 @@
       s += `<text x="${X(Math.SQRT2) - 10}" y="${Y(0) + 15}" fill="${W}" font-size="10" font-family="monospace">√2</text>`;
       s += `<text x="${X(xs[0]) - 8}" y="${Y(0) + 15}" fill="${W}" fill-opacity=".8" font-size="9" font-family="monospace">x₀</text>`;
       s += `<text x="${X(0.8) + 6}" y="20" fill="${W}" fill-opacity=".85" font-size="10" font-family="monospace">x−f/f′</text>`;
+      return svg(s);
+    },
+    random() {
+      // 브라운 운동의 부채꼴: 한 점에서 출발한 표본 경로들이 ±2√t 포물선 안에 퍼진다. 노란 경로 하나를 점이 따라간다.
+      const x0 = 22, y0 = 65, n = 84, dx = 2, k = 25;
+      const walk = (seed) => { let s = seed, b = 0; const u = () => (s = (s * 16807) % 2147483647) / 2147483647, out = [[x0, y0]]; for (let i = 1; i <= n; i++) { b += Math.sqrt(1 / n) * Math.sqrt(-2 * Math.log(u())) * Math.cos(2 * Math.PI * u()); out.push([x0 + i * dx, y0 - k * b]); } return out; };
+      const d = (p) => "M" + p.map(([a, b]) => `${a.toFixed(1)} ${b.toFixed(1)}`).join("L");
+      const env = (sg) => d(range(43).map((i) => [x0 + i * 4, y0 - sg * 2 * k * Math.sqrt(i / 42)]));
+      let s = `<path d="M${x0} 12V118M${x0} ${y0}H194" stroke="${W}" stroke-opacity=".4"/>`;
+      s += `<path d="${env(1)}M${x0} ${y0}${env(-1).slice(1).replace(/^[^L]*/, "")}" fill="none" stroke="${W}" stroke-opacity=".6" stroke-dasharray="4 3"/>`;
+      [5, 23, 71, 104, 222, 317].forEach((q) => { s += `<path d="${d(walk(q * 7919))}" fill="none" stroke="${W}" stroke-opacity=".38" stroke-width="1.2" stroke-linejoin="round"/>`; });
+      const main = d(walk(221732));
+      s += `<path d="${main}" fill="none" stroke="#ffd43b" stroke-opacity=".3" stroke-width="1.6"/>`;
+      s += `<path class="mt-trace" style="animation-delay:-4.6s" pathLength="1" stroke-dasharray="1" d="${main}" fill="none" stroke="#ffd43b" stroke-width="2.2" stroke-linejoin="round"/>`;
+      s += `<circle cx="${x0}" cy="${y0}" r="2.6" fill="${W}"/><circle class="mt-ride" style="offset-path:path('${main}');animation-delay:-4.6s" r="3.4" fill="#ffd43b"/>`;
+      s += `<text x="30" y="24" fill="${W}" font-size="10" font-family="monospace">±2√t</text>`;
       return svg(s);
     },
   };
@@ -1347,5 +1535,101 @@
   // Data: BodyParts3D, © The Database Center for Life Science, CC BY 4.0.
   const ANATOMY = {"q":0.5,"fig":[17.1,62.9],"panel":[78,34,118,62],"skin":"M34 138l3-8 4-5 1-6 0-18 5-28 0-11 1-4 4-4 15-7 4-3 1-6-3-15 1-5 2-3 4-3 7 0 5 4 3 4-1 7-2 11 0 5 2 2 5 3 13 6 4 6 1 13 5 29 0 16 1 7 4 5 3 8-2 1-2-3 2 10-1 1-2-1-2-6 0 8-2-1-1-6-1 4 0 2-2-1-1-6-1 5-1-1 1-18-6-20-1-13-3-7-2 17 4 19 0 19-2 23-3 15 1 20-5 35 1 4 4 5 4 2 1 2-2 1-13 0-4-2 1-24-3-24 1-9-2-9 0-14-1-23-1 0-2 23 0 13-2 10 1 10-3 23 1 24-1 1-3 1-13 0-2-1 1-2 4-2 3-5 2-7-5-33 1-19-3-15-2-23 0-19 4-19-2-17-2 7-2 12-6 21 1 18-1 1-1-5-1 6-2 1 0-2-1-4-1 6-2 1 0-8-2 6-2 1-1-1 2-10-3 3z","bones":"M70 26l0-7 2-3 4-3 7 0 5 3 2 3 0 7-1 6-2 2-1 5-1 2-3 1-4 0-3-1-2-7-2-2zM76 36l2 2 4 0 3-4-2 2zM72 117l0-5 1-2 3 2 0-2-3-3 3 1 1-2-3-2 2 0 1-2-2-1 0-1 2 0 0-3-3 0 3-1 0-2-2-1 2-1 0-6-1-1 2-1-1-2-1 0 1-4-2-1 3-1-1-2-1 0 0-1 2-1-1-2-2 0 2-1 1-2-3-1 0-2 3 0 0-1-3-2 3-1-3-3 3 0-2-2 0-1 2 0-1-1-2-1 2-2-2-1 1-3 0-6 1-3 1-1-4-1 4-1 5 0 3 2-4 0 2 4-1 5 2 4-2 2 2 0 0 1-3 2 2 0 0 1-2 2 2 0 1 1-2 1-1 1 3 1 0 1-3 1 0 1 3 0 0 2-2 0-1 2 3 1 0 1-2 0-1 2 2 1 0 1-1 0-1 2 3 1-2 1 1 4-1 1 1 2-1 0 0 7 2 0 0 1-2 1 0 2 2 1-2 1 0 2 2 0 0 1-2 1 1 2 2 0-3 2 1 2 3-1-3 3 0 2 2-2 1 1 1 5-4 7-3 2 1 2-2 3-2-3 1-2zM61 80l2-11 2-9 4-6 6-5 3 1 0 1-2 0 2 1 0 1-5 0 0 1 4 0 3 2 2-1 0-1 4 0 0-1-4 0 0-1 2-1-2 0 0-1 3-1 8 6 4 13 2 12-1 3 0 4-2 10 0-4-13-13-2-3-1 0-1-1-2 4-13 13 0 4-1-2-1-12zM97 81l0-2-1 1zM97 84l-1 1 1 1zM97 75l0-2-1 1zM94 86l-2 0 4 5 1-1-2 0 1-3zM96 68l-1-1-1 1 2 2zM92 76l2 1 2 0-2-2zM91 70l3 2 1-1-2-2zM92 81l2 2 1-1-1-2zM90 66l2 1 2-1-2-1zM93 60l0-2-1 1zM91 60l-2 2 2 0 2-1zM88 76l-4-3 3 4 4 1zM83 70l4 4 4 0zM88 57l2 1 1-1-2-1zM83 67l3 2 4-1-3-1zM84 63l-1 0 2 1 4 0-3-1zM84 59l-1 1 2 1 4-2-3 0zM82 56l1 1 3-1zM74 56l2 1 2-1zM71 64l7 0 0-1-4 0zM70 68l4 1 3-2-4 0zM73 71l-4 3 6-2 2-2zM71 59l3 1 3 0-3-2zM69 78l3 0 5-5zM69 83l3-1 1-2zM69 57l1 1 2-1-1-1zM66 66l2 1 2-1-2-1zM69 62l1 0-1-2-2 1zM65 71l1 1 3-2-2-1zM65 90l-2-1 1 2 4-5-3 0-1 1zM64 77l2 1 2-2-2-1zM67 60l1-1-1-1zM65 82l1 1 2-2-2-1zM63 86l1-1-1-1zM63 79l0 2 1-1zM82 85l1-2 1 1 5 4 5 7 1 3-1 1-2-5zM82 88l6 4 4 6-5-5-4-3zM65 98l1-3 4-7 7-5 1 2-6 4-6 8 0 2zM68 98l4-6 6-4-1 2-4 3zM36 138l2-7 5-4-1-1 2-7 3-21 0-2 3 0-2-1-1-3 4-12 4-26 2 0 1-2 2 1 0-1 1-1 5 1 5 2 7 0 1 2-1 2-7-2 1 3 0 6-2 5-3 5-2-2-3-10-2-3-1 0-2 2-2 11-2 15 3 5-1 2-2 0-1 4-4 26-1 2 1 1 0 1 1 8 1 7-2-3-1-10-1 15-1-1 0-14-3 17-1-2 2-15-2 8-3 7-1 0 1-1 4-15-3 2-2 5-1 2zM61 53l4 1 1 2 2-1-1-1zM46 125l2-6 1-17-3 15zM81 56l1-2 7 0 8-3 3 0-1 2 1-1 2 0 1 2 2 0 4 27 4 12-1 2-2 1 3 0 0 3 5 27-1 0 6 5 2 7-2-1-3-6-2-1 0 2 5 14-4-7-2-8 1 17-2-9-1-8 0 15-1-1-1-2 0-12-2 12-1 1 1-7 2-8-1-1 1-1-1-2-3-26-2-4-2-2 2-5-2-17-3-10-1-1-2 2-4 11-2 2-2-3-2-6-1-7 1-3-4 0-3 2zM114 125l0-9-2-14 0 16zM94 54l-2 0 2 2 2-2 3-1zM80 128l1-1 3-1 4-4 0-3-2 0 0-3-1-2 3-6 3-2 3 0 4 1 2 3 0 1-5 11-4 6-1 5-5 1-3-3zM84 129l0 1 2 1 1-4zM60 111l2-3 2-2 5 0 3 2 3 6-1 2 0 3-2 0 0 3 3 4 5 1-1 3-2 3-4 1-3-2-1-4-4-6zM73 128l1 3 2-1-1-2-2-1zM57 247l5-2 4-5-1-47-1-3 2-4-1-3 1-5 0-9-4-31-3-8 2-4 3 0 2-3 2 0 3 1 0 2-3 5-1 4-1 2 2 17 4 20 1 4 3 4-1 3-1 2 1 1-3 7-1 7 0 25 1 5 2 4-2 5 2 4-1 1-1 1-2-1-1-1-1 1-1 1zM84 182l4-6 2-10 4-29-1-1 0-5-4-5 1-2 3-1 1 1 2 2 3 0 2 4-3 9-4 30 0 9 2 5-2 3 3 4-2 4-1 42 0 4 5 5 4 2-9 0-2-1 0-1-2 2-4-1 1-3 1-2-2-5 2-4 1-6 0-24-1-7-3-6 2-2-2-1zM78 27l-1-1-2 0-1 1-1 2 1 1 1 1 2 0 1-1 1-1zM86 27l-1-1-2 0-1 1-1 2 1 1 1 1 2 0 1-1 1-1z","slices":[{"z":1560,"y":11.6,"layers":[[0.24,"M260 96l-6 6-3 5-7 26-1 11 3 11 7 12 7 5 10 3 18-2 6-4 5-8 4-6 2-11-2-16-6-21-6-9-9-4-15-1z"],[0.96,"M264 97l-4 1-3 3-6 10 0 4-5 12-2 15 3 12 4 7 5 6 3 3 2-1-1 2 14 1 13-1 1 0 0-1 1 1 2-2 7-9 5-15 1-4-1-6-5-19 0-6-8-10-4-3-8-2zM261 169l-7-7-4-7-4-9-1-10 4-14 2-5 2-1 0-6 2-4 5-5 7-4 4 0 3 2 4-2 5 1 6 3 7 8-1 6 1 2 1-1 0 1 2 5 1 6 3 7 0 5-2 8-3 8-4 6-6 7-4 1-14 0-7 1-1-1-1 0 1 0-1-1 0 1z"],[0.5,"M265 103l6-2 1 1-2 3 2 2-4 1 2-3 0-2-6 8-1 4-2 0-2-5 3-1-3 0 0-3 1 0-4 1-2 5-1 9 3 1 4-3-3 3 0 4 1 8 2 3 1-15 2-2-1-2 4 1 5-5-3-2 1-4 0 2 4-1-1-9-4-1zM257 113l2 4-2-2-1 1 1-6zM269 110l3 5 0-5zM271 122l1 4 2-7-6-3zM266 122l1 5-5 10-1-4-1 6-5-10-3-1 1 2-2 3 1 4-2 1 2 2-2 2 7 2 1 2-5 2 6 3-10-2 0 2 9 13 4 2 0-3 1 2 5 0-1 2 1 2 6-4-1-16-9 2-2-3 0-4 5-13 3-3-4-10zM257 154l0 2 2 0-1 5 2 2-2-2 0-4-4-2 2-2-3-1 6 0zM261 157l4 4 2-2 2 2-1-1-3 3zM272 157l-3 3-4-3 1-2 2 3zM275 134l0-4-2 0 0 3zM264 142l1 3 2 0 3-3 0-3zM276 100l0 15 4-6-2 5 2 0 2 5-4 8 4 4 4 13-2 6-9-1 0 17 5 3 3-1-1-2 3-1 1-3 1 4 5-4 8-12-11 1 6-4-4-1 0-2 7-2-2-2 2-1-3-9 1-2-3 0-4 10-2 0 0-3 1 2 2-1 2-6-1-8-3-3 6 3 2-2-4-13-4-1 1 3-3 0 3 1-2 5-2 0 0-4-5-7-2-2 0 3-2-3 4-1 3 2-2-4zM286 136l-4-13 0-4 4-2 1 0-2 3 3 6-1 8 0-2zM291 113l0-3 1 6-1-1-2 2zM280 107l-4 0 2-2zM281 158l-1 1 2 2-3-1-2-3zM289 159l0-3 2-2-2-3 8 1-5 1 2 2-5 2 2 4zM275 119l1 7 4-10zM278 141l4 4 2-1-3-5-3 0z"],[0.34,"M279 116l-4 3 0 7 5-10zM268 116l5 10 1-6-3-4zM273 130l0 4 2 0 0-4zM271 139l-4 0-3 3 1 3 5-3zM278 139l1 4 4 2 1-3-3-3z"]]},{"z":1220,"y":34.9,"layers":[[0.24,"M180 140l0 11 7 8 5 4 6 1 5 1 5-2 7 9 7 5 8 4 9 1 15-1 20-7 24 8 10 0 10-1 13-7 9-11 9 2 11-5 6-5 3-10-2-10-4-8-9-8-5-1-9 0-5-15-9-14-14-7-19-4-9 1-10 3-14-4-9 0-15 4-10 4-5 5-6 8-7 19-9 0-7 2-8 9z"],[0.03,"M300 99l-4 4-8 29-1 12 2 7 9 5 5-1 8-4 8-16 1-6 0-8-3-8-10-10zM253 100l-8 1-15 21-1 5 4 15 3 7 5 7 20-4 9-24 0-3-7-18-4-7z"],[0.46,"M237 102l-5 6-5 12zM228 106l0 3 6-6-2-1zM231 107l-6 12 6-11 9-9zM220 115l4-8 23-15 13-2-10 3 12-3 8 2-8-3 10-1-8-6-7-2-19 3-14 11zM194 128l0 4-4 3 2 2-4 7 0 5 11 7 2-2 2-9-2-3-8 0 3-8-1-2 15 0 0-5-7-2 0 4-4-5zM204 138l4-1 2-4zM229 145l-3-16 0 11zM224 139l3 6-3-16zM201 140l7 1-3-2zM219 124l0 13 3 9 14 15-1 2-4-3-9-10-4 2 3 7 25 9 16-3-3-3-10 2 3 1-6 2-1-2 3-1-1-1-4 0 9-3-9 1-11-6-6-8-3-9 3-25-4 2zM205 154l8-1-3-9-5-1-2 2-1 6zM277 88l10 1-8 3 8-2 11 3-9-3 7 1 15 6 14 10 4 8-5-22-11-9-21-4-9 2zM278 163l3 1 3-2zM287 165l16 3 25-9 3-7-4-2-9 10-4 3-1-2 15-16 2-10 0-11-5-10-2-1 3 21-2 11-8 11 2-3-13 8-8-1 9 3-5 1 3 1-1 2-6-2 3-1-10-2zM270 166l-26 6 1 3 29-8 0-3-3 0zM278 165l-4-1 1 3 29 7 1-2zM311 102l11 18-6-14zM315 103l5 6 0-4-3-3zM345 129l0-3-7 1 1 5 8 1 8-1 0-4-5-4-5 4 1 3zM358 134l-5 0 3 8-2-2-7 2 0 11 3 3 8-7 2 1 1-4 0-4-5-6 2 2zM325 137l-1-7-1 11zM341 134l-2-1 1 3 5 2zM343 139l-2 1 2 2 5-1zM339 154l5 0 2-2-2-9-6 1-1 2-2 5z"],[0.96,"M251 89l1 1-1-1-3 2-6 5-4 5 1 0 8-6 6-2-1-2 1 1 5-2 7 0 1-1 2 2 3 1 11-1 1-2-1 0 1 0 8 1 10 4 8 7 1 0-6-7-12-6-9 0-5-2-8 0-3 1-1 1-1-1-9 1zM224 125l1 6 2-3 0-8-1-2-1 1zM194 138l3 4 5-2 1-4-1-2-5-2-2 2zM271 141l-2 3-1 12-6 1-2 2 0 1 1 1 7-3 6 2 8-2 5 3 2-1-3-3-3 0-3-2 0-11-2-2-2-2zM278 154l0 2-4 2-3-1-1-3 2-2 3-1zM227 145l3 8 4 4-2-9-4-4-1 0zM257 156l-6 2-1 2 8 1 2-2-1-3zM229 158l2 3 14 6 1 0-16-10zM273 162l1 3 1-3zM321 119l0 7 2 5 1-3 0-8-1-2zM351 132l-5 3 0 3 3 3 3 0 2-1 1-2-1-4zM318 145l-3 6-1 5 1 1 3-4 3-7 0-2zM288 158l2 3 8-1-1-2-6-2-1 0zM311 163l-8 4 15-6 2-1-1-3z"],[0.56,"M281 96l-13 7 0-1-1 0-6 9-1 10 1 4 2 2 6 0-3 5 1 0 4-5 9-4 1-5 16-13 2 1 2 4 0 5-1 5-5 6-6 3-2 3 0 3-19-1-2 0 0 2 23 0 3-4-1 0 8-4 4-4 1-4 1-9-1-5-3-3-2-2-3 0-7-5zM266 110l2-1 3-7 9-5 7 0 6 4 0 1-20 18 2 2-2 3-4 1-6 0-2-3 1-12 3-3z"],[0.6,"M282 97l-12 6-3 9-1-4-2 1-2 3-1 10 3 6 5 1 3-1 3-4-5-9 3 5 3-1 17-18-4-3zM296 105l-15 13-1 6 7 7 9-5 4-6 1-11-2-3zM278 125l-6 6 1 2 5 2 10-1-1-2-8-7z"],[0.8,"M210 134l-1 2 2 0 1-2zM338 134l-1 2 2 0 1-2zM279 136l-1 2 1 6 2 1 4 0 1-3 0-3z"],[0.7,"M270 139l-1 1 1 2 2-2z"],[0.02,"M253 118l1 3 2 1 0-4zM252 120l-9 3 7-1 3 2 1-1zM251 134l1 2 3 0-1-2zM255 138l2 2 2-1-1-3zM256 140l2-2-1-1 2 0-1 3zM307 121l2 1 1-2-2-1zM302 136l-1 2 2 0 2-1-2-2zM300 140l2 2 1-1 0-2z"],[0.45,"M275 134l-4 2 4 2 3 0 0-2z"]]},{"z":1060,"y":45.9,"layers":[[0.24,"M217 110l-2 12 3 10 5 12 7 12 7 7 6 4 6 2 13 0 14-4 8 4 12 0 11-3 9-7 8-12 9-24-2-12-12-17-16-10-12-5-18 1-14-1-11 3-17 10zM353 124l-5 3-4 5-2 6-1 6 2 6 5 6 6 3 6 0 5-1 5-5 7-9 1-4-4-9-5-6-7-2zM170 139l1 5 7 9 4 4 6 2 7 0 5-2 4-4 3-8 0-6-4-8-5-6-5-1-10 0-4 2-5 5z"],[0.46,"M233 97l-7 17 12-22zM253 81l-18 10-7 6-4 9-3 20 1 7 5 6-4-15 3-17 5-9 10-10 14-6 9-1 7 3-3-4zM230 110l-3 18 5 16-4-2 10 7-6-4 16 7 7-1 2-2-8 2-13-6-7-13 0-17 6-11 11-12-11 9zM225 121l0 10 3 6-1-17-1 4zM187 132l5 0-3-2zM183 134l4 4 10-3-1-3-13 0zM175 134l2 9 5 2-4-5 5-3-1-6-4-1zM193 142l-7 3 7 2-6-1 3 4 7-1 4-5-1-4zM281 124l1 7 4 6 1-6zM263 140l7-14-9 6zM259 153l-2 4 5 2-15 1-7-11 7 13 11 1 17-5 20 5 9-2 5-12-8 11-14-1 4-2-3-5 1-2-8 2-2 3 2 3-5-2-8 2 1-3-1-3-8-2-1 1 2 1zM316 98l6 16-4-13-7-9zM280 81l-2 3 11-3 13 4 16 14 7 15 0 16-3 9 5-5 1-9-3-19-5-9-24-16zM318 109l3 14-1 7-7 13-7 6-7 3-5-1 8 3-2-1 14-9 8-20-5-20-11-13zM322 126l-1 11 2-4 1-12-1 3-1-5zM359 132l-6 0-1 4 11 2 3-6-5 0 0-2-4 1 0 1zM367 130l-1 7 6 3-5 5 5-2 2-8-3-5zM317 146l3-4-5 3 4-3-12 7zM353 147l-3 0 2 2 4 2 5-5-6 1 8-2-14-5-2 5z"],[0.96,"M225 115l-1 5 1 2 2-2 2-6-3-2zM227 139l3 5 2 2-2-8-3-3zM190 138l-1-1-4 3-3-1-2 4 5 2 3-1 1-3 2-1 4 2 5-1 1-1 0-1-6-3zM268 144l0 3-2 0 2 0 2-4-1-1zM270 147l2 5 1 5 2 0 1-5 3-5-1-3-4 3-3-3zM257 150l-5 2 1 1 3 0 2-1 0-1zM240 151l5 4-1-3-5-3zM322 112l-2 2 2 6 2 2 0-7zM272 124l-4 4-2 3 2 7 2 2 1-2 4-1 4 3 3-7-1-5-6-4zM321 135l-5 9 0 2 6-7zM353 136l-6 3 1 2 5 1 4-2 4 4 3 1 5-3-2-3-4 0-2-1-4 0zM278 142l2 5 2 1-2-1 0-3-1-2zM307 149l-4 6 1 0 4-4 1-2zM291 153l4 1 2-2-6-2z"],[0.8,"M277 117l-3 3 0 3 3 1 3-1 2-2-2-3z"],[0.7,"M270 116l-3 2-1 2 1 2 2 2 3-1 1-3-1-3z"],[0.56,"M253 93l-7 2-7 6-6 10-2 8 1 8 4 10 4 5 3 0 2-9-2-6-1-18 3-3-1-1 2 0 3-6 6-5z"],[0.36,"M255 95l-5 4 0 7 2 3 3-2 4-8 0-3z"],[0.47,"M291 89l-13 2-7 2-8 12 3 4 3 0 3-4 11 2 11 6 11-3 3-5-2-6-7-7-3-2z"],[0.55,"M314 110l-1 1 0 10-6 7 4 12 7-7 1-5 0-6z"],[0.5,"M274 109l-8 4-4 6 13-3 3 1 10 7 7 2 4 0 0-2-7-3-9-9z"],[0.58,"M259 126l-6 1-5 4-2 3 1 3 5 0 6-4 3-5zM296 129l-8 3 0 2 2 4 4 3 6 1 4 0 3-2 2-4-3-4-4-3z"],[0.5,"M261 126l-3 0 1 6 3-3z"],[0.48,"M264 104l-13 13 0 3 4 3 4-1 10-13z"],[0.42,"M300 114l-1 5 4 4 3-3 0-3-3-3zM307 121l-3 3 4-1z"]]},{"z":880,"y":58.2,"layers":[[0.24,"M164 128l4 8 4 4 5 1 5 0 5-2 4-5 1-4-1-5-4-7-8-3-5 0-6 3-4 5zM369 115l-5 1-4 3-4 11 2 5 3 3 4 3 6 0 9-5 4-5 0-6-1-4-4-4-5-2zM228 98l-7 4-6 8-4 11 0 9 5 13 9 17 7 8 11 6 14 2 14-4 6 0 11 4 6 1 12-3 9-5 7-7 8-13 6-14 2-10-3-11-7-11-8-6-22-4-16-5-9 0z"],[0.46,"M176 118l-2 4 3 0 0 3 8 0 0-3-7-2 2-1 5 3 1-3-7-1 3-2-3 0-3 0 2 2zM215 126l8-13-6 2zM186 129l4-3-2-4zM180 127l0 3 3 0zM173 133l1 2 4-1-2-2 3-2-7 0zM181 131l1 3 3-1 0-4zM264 90l-30 11-8 6 9-6 27-9 10 3zM281 91l-4 3 11-2 34 15-6-5-29-12zM318 116l-8 5-5 15 7-4 13-17-3-2 1 2zM226 117l1-4-3 1zM238 133l6 2-1-5 2 5 5-1-3-11-5-1 0 5-5-8-11-4zM299 130l4 6 4-14-6 1zM317 132l-14 15 11 0-11 0-4 10 10 1 8-1 15-15 0-10-13-5zM222 129l-1 3-5 0-1 5 7 12 7 6 8 3 12-1-4-10-10 0 11 0-14-14-2-6zM245 168l14-4 3 3 6 2 4-7-4-1-2 1 4 1-3 2-3-1-4-1 1-3-3-2-4 4-10 1-17-9 3 6zM299 163l-8-5-3 2 1 3-4 1-6-1 3-1-2-1-3 2 5 6 6-2 1-4 14 5 15-8 4-6zM369 118l-6 2 2 2-1 3 10-2 0-3-4-2 2-2-5 0zM333 125l-1-10-6-2zM359 126l2 3 2 0-3-2 1-5zM372 125l6 2-4-4zM369 130l0-3-2 0-2 3zM376 130l-6 0 3 3-3 1 6 0-1-1 5-4zM364 133l4 0 0-2-5-2z"],[0.96,"M182 125l0 3 2 2 1-1 1-2-1-2zM363 127l2 3 2-2 0-2-3-1zM372 127l2 2 2 1 3-2-3-2zM170 127l1 2 1 1 4-3-4-1zM223 115l7 18 11 9 12 16 3 0 1-5 2 6 1 1 5-2 2-3 2 1 1 5 4 2 4-1 1-1 0-5 2 0 3 3 4 1 1 0 1-3 1-6 0-4 6-5-1-4-5 4-4 2-2 4-1 1-4 0-2-3-3-1-5 0-2 4-3 0-1 0-2-5-5-3-4-3-2 1 0 2 0-3-9-1-4-3-5-5-6-12-1-2zM257 149l-5-6 5 4zM323 115l-7 13-4 5-3 3-10 2-2 5-4 7 0 7 0 2 4-1 12-17 10-9 6-17z"],[0.48,"M278 97l-13 0-2 2 1 5-11-3-2 3 4 5 8-1 1-3 2 2 22-2 3-2 6 6 6 1 2 2 5-2-2-4-4 0-2-3-13-5-9 0zM278 106l0 3 2 1 2-3zM244 116l6 0 0-5-2-1-3 1z"],[0.42,"M314 114l-12-4-7 3-1 3 5 10 3 3 9 0 7-6-1-7zM244 111l1 6 5-1 0-5-3-1zM241 115l-7-3-6 4 1 6 4 6 4 0 6-4 0-4 2 0z"]]},{"z":620,"y":76.1,"layers":[[0.24,"M221 98l-5 5-4 6-3 11 3 13 8 18 5 6 10 6 11 2 11-4 7-6 6-11 2-10-3-10-9-14-8-8-9-4-8-2-7 0zM311 97l-12 3-8 6-12 19-2 5 0 11 5 10 9 10 8 3 15-1 11-8 7-11 7-19-1-13-3-5-5-6-8-5z"],[0.46,"M223 107l-5 2-6 13 1 10 4 4 11 6-1 4 2 4 7 7 12 1 2-8 3 6 7-2 2-5-4-3 9-2 1-8-18 4 1 7 2 0-2 2-2-7-8-4-8 2 2-8-5 0-4-3 3 1 0-2 6-5 2-4 1 13 7-5-10 7 20 4 13-3-1-3 3-2-3-6-3-4-7 2 1-4-2-1-5-1-7 4 2-7-9-3 1-2zM223 117l14-6 0 5-5-2-10 5-1-3zM247 113l9 0-11-3zM315 106l-4 2 0 2-2-1-6 4 0-3-10 2 10 1 1 7-5-4-6 1-2 1 0 4-6-2-3 3-3 7 3 6-2 3 2 6 11 1-7 1 4 8 6 1 3-4-2-5 2-6-16-5 9 2 18-2 4-2-11-7 8 5 1-12 1 4 7 4 0 2 6-6-8 8-4 0 1 7-11 0-4 3-2 5 1 9 4 2 8-1 9-7 2-5-2-3 12-6 5-6 0-8-7-13-5-3zM312 117l-1-6 11 4-6-1z"],[0.96,"M313 124l-3 2 0 4 1 2 4 2 5-4 0-4-2-2zM236 123l-5 1-2 2 0 4 4 4 2 0 4-4 0-3z"],[0.8,"M291 114l-2 2 3 2 2-2-1-2zM258 114l-3 1 0 2 3 1 1-3z"],[0.7,"M257 118l-2 1 1 3 3-1zM291 118l-1 3 3 1 1-3z"]]},{"z":300,"y":98.1,"layers":[[0.24,"M237 117l-8 4-5 5-4 11-1 12 2 7 5 7 8 5 8 2 8-2 7-6 7-13 1-9-3-7-12-11-6-4zM305 117l-5 3-14 13-2 5 0 6 2 10 6 9 6 5 9 2 9-3 9-8 4-7 0-8-1-9-6-11-6-5z"],[0.46,"M249 127l-2 11-5-4-1 2-4-1 0 3 4-1-2 8-10-1 2-3-3-4-2 1-1 4 2 5 2-1-1 4 5 11 8 0 7-1 1-3 6 1 8-6-3-14-4-5-5 6-3 13-2-5-3 1 4-9 3-2zM230 132l2 8 2-1-2-6 5-1 0-9-3 0zM301 126l-4 6 2-1 0 6 3 2 0 5 5 6-4-4 0 3-2 3-2-12-6-7-2 2-4 9-1 7 2 5 7 3 4-2 4 3 12 1 3-4 2-11 2 1 2-5-3-5-3 4 1 3-9 1-3-8 4 1 0-3-4 1 0-2-4 4 0-5-4-2zM311 132l5 1-1 6 1 1 4-8-5-8-4-1z"],[0.96,"M302 126l-3 4 2 4 2 2 6 0 2-4 2-7-1-3-4-1zM237 122l-1 2 1 8 2 2 3 2 7-2 1-2-2-6-7-5zM232 140l-1 3 2 1 2 0 0-4-2-1zM315 139l-2 3 1 2 1 1 3-1-1-4z"]]}]};
 
-  window.coverArt = (motif) => (M[motif] || M.grid)();
+  /* 그림이 실제로 차지하는 범위(viewBox). 어느 표지에서나 한가운데에 크게 놓는다.
+     tools/build-cover-frames.py가 재서 적는다. 표에 없는 그림은 틀 전체를 쓴다. */
+  const FRAME = {
+    "abtest": "6 15 193 115",
+    "algo": "5 11 190 107",
+    "analog": "41 10 158 104",
+    "band": "59 17 141 88",
+    "bass": "8 3 189 121",
+    "beam": "9 13 182 108",
+    "bim": "14 7 172 140",
+    "bits": "5 29 192 74",
+    "brackets": "48 11 151 111",
+    "bridge": "0 11 200 116",
+    "browser": "18 10 169 110",
+    "btree": "9 5 182 114",
+    "calculus": "8 13 192 114",
+    "camera": "4 18 196 106",
+    "candles": "57 7 140 116",
+    "car": "15 25 159 103",
+    "circuit": "36 12 156 108",
+    "circuit-theory": "8 17 179 90",
+    "cmp": "3 4 197 126",
+    "coins": "62 11 137 115",
+    "concrete": "59 -4 109 127",
+    "crane": "17 1 177 129",
+    "digital": "41 9 152 112",
+    "drums": "5 11 195 118",
+    "electromagnetics": "7 7 192 114",
+    "ensemble": "9 0 184 121",
+    "etch": "31 0 169 130",
+    "fab": "3 0 197 129",
+    "film": "2 3 202 127",
+    "fluid-mechanics": "1 9 198 112",
+    "general-chemistry": "40 9 151 111",
+    "general-physics": "9 0 160 130",
+    "generative": "3 7 190 117",
+    "globe": "80 7 116 118",
+    "gpu": "18 10 168 112",
+    "guitar": "11 0 188 123",
+    "heart": "89 10 111 115",
+    "histogram": "9 15 188 97",
+    "house": "37 17 182 105",
+    "implant": "7 3 193 127",
+    "lamp": "17 23 166 93",
+    "led": "13 15 160 106",
+    "lens": "55 15 142 100",
+    "letter": "7 26 186 92",
+    "linear": "8 0 215 130",
+    "litho": "57 7 136 118",
+    "llm": "9 11 180 106",
+    "materials-science": "7 7 190 121",
+    "matrix": "0 0 200 130",
+    "memory": "15 3 184 124",
+    "modern-physics": "13 9 183 108",
+    "music": "57 6 142 122",
+    "numerical": "19 7 178 120",
+    "ode": "35 18 130 95",
+    "organic-chemistry": "35 15 142 106",
+    "package": "13 13 186 110",
+    "packet": "7 20 198 110",
+    "palette": "33 13 150 104",
+    "phone": "66 0 142 154",
+    "piano": "2 3 196 124",
+    "pixel": "31 -5 158 134",
+    "plasma": "3 5 190 114",
+    "power": "11 19 185 110",
+    "probability-statistics": "10 7 180 110",
+    "probe": "52 18 129 101",
+    "process": "33 1 166 126",
+    "quantum-mechanics": "5 17 192 98",
+    "random": "16 9 181 112",
+    "rebar": "51 7 130 116",
+    "ripple": "10 7 184 123",
+    "scheduler": "5 7 187 113",
+    "ship": "0 0 200 130",
+    "shmoo": "59 0 141 127",
+    "skeleton": "9 2 190 126",
+    "soc": "54 0 144 130",
+    "soil": "4 0 191 130",
+    "solid-state": "7 13 190 101",
+    "spiral": "18 13 164 104",
+    "subpixel": "59 7 130 114",
+    "tcad": "61 9 138 118",
+    "thermal-physics": "13 5 184 123",
+    "timeline": "5 40 207 71",
+    "tower": "0 2 176 124",
+    "transform": "6 5 190 119",
+    "umbrella": "41 0 174 123",
+    "userflow": "10 16 184 101",
+    "vanish": "0 17 200 100",
+    "wafermap": "68 3 124 124",
+  };
+  window.coverArt = (motif) => {
+    const name = M[motif] ? motif : "grid";
+    const art = M[name]();
+    return FRAME[name] ? art.replace('viewBox="0 0 200 130"', `viewBox="${FRAME[name]}"`) : art;
+  };
 })();
