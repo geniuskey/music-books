@@ -22,6 +22,16 @@
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
   let selected = "all";
 
+  // 책은 인기순으로 놓는다. 허브가 날마다 GA4로 세는 최근 28일 조회수(books 저장소 data/analytics.json)가 많은 책부터이고, 같거나 없으면 book.json 순서다.
+  let ordered = books;
+  const popular = fetch("https://books.euiyun.com/data/analytics.json").then((res) => res.json()).then(({ opens }) => {
+    const views = new Map(opens.books.map((b) => [b.id, b.opens]));
+    if (books.some((b) => views.has(b.id))) ordered = [...books].sort((a, b) => (views.get(b.id) || 0) - (views.get(a.id) || 0));
+  }).catch(() => {});
+  const order = document.createElement("span");
+  order.className = "order"; order.textContent = "인기순"; order.title = "최근 28일 동안 많이 본 책부터";
+  document.getElementById("book-count").after(order);
+
   // 네 권 이하면 표지 옆에 소개를 적고 분야·검색 줄은 뺀다. 그보다 많으면 책 수로 한 줄에 놓을 수를 정한다(shelf.css).
   const few = books.length <= 4;
   grid.classList.toggle("few", few);
@@ -52,12 +62,13 @@
     const group = groups.find((g) => g.id === selected);
     const words = search.value.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
     const found = window.SHELF_SEARCH_HITS;
-    const hits = books.filter((b) => (selected === "all" || group.stages.includes(b.stage)) && (found?.get(b.slug) || words.every((word) =>
+    const hits = ordered.filter((b) => (selected === "all" || group.stages.includes(b.stage)) && (found?.get(b.slug) || words.every((word) =>
       [b.title, b.subtitle, titleOf(b), b.headline, b.description, ...(b.topics || [])].join(" ").toLocaleLowerCase().includes(word))));
     // 본문 검색이 지금 고른 분야 안에서 찾도록 stage를 알려 준다.
     filters.dataset.stages = group.stages.join(",");
     grid.innerHTML = hits.map(card).join("");
     document.getElementById("book-count").textContent = hits.length < books.length ? `${hits.length}권` : "";
+    order.hidden = ordered === books;
     document.getElementById("empty").hidden = hits.length !== 0;
     filters.querySelectorAll("button").forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.filter === selected)));
   }
@@ -151,7 +162,11 @@
   // 서가 검사 도구가 테마를 바꿔 볼 수 있게 연다(art-books tools/check.py 등).
   window.ShelfHome = { setTheme };
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", paintTheme);
-  paintTheme(); render();
+  paintTheme();
+  // 놓은 책이 뒤늦게 자리를 옮기지 않게, 조회수가 올 때까지 책장을 감춰 둔다. 0.8초 안에 오지 않으면 book.json 순서로 보여 준다.
+  grid.style.visibility = "hidden";
+  render();
+  Promise.race([popular, new Promise((done) => setTimeout(done, 800))]).then(() => { render(); grid.style.visibility = ""; });
 
   const structured = document.createElement("script"); structured.type = "application/ld+json";
   structured.textContent = JSON.stringify({ "@context": "https://schema.org", "@type": "BookSeries", name: shelf.title, url: shelf.url, inLanguage: "ko", hasPart: books.filter(b => b.status !== "planned").map((b) => ({ "@type": "Book", name: b.title + " · " + b.subtitle, url: new URL(b.url, shelf.url).href })) });

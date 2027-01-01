@@ -55,14 +55,16 @@ a:focus-visible,button:focus-visible,summary:focus-visible { outline:2px solid v
 .filters button:hover { background:var(--surface); color:var(--text); }
 .filters button[aria-pressed=true] { background:var(--text); color:var(--bg-elev); font-weight:600; } .filters button[aria-pressed=true] span { color:inherit; }
 .filters button:focus-visible { outline-offset:-2px; }
-.shelf-tools { display:flex; flex:1 1 200px; align-items:center; gap:10px; max-width:300px; }
+.shelf-tools { display:flex; flex:1 1 200px; align-items:center; gap:10px; max-width:346px; }
 .search { position:relative; display:flex; flex:1; align-items:center; }
 .search>svg { position:absolute; left:11px; color:var(--text-faint); pointer-events:none; }
-.search input { width:100%; height:var(--control); padding:0 12px 0 34px; border:1px solid var(--border); border-radius:var(--radius); background:var(--bg-elev); color:var(--text); font-size:14px; }
+.search input { width:100%; height:var(--control); padding:0 12px 0 34px; border:1px solid var(--border); border-radius:var(--radius); background:var(--bg-elev); color:var(--text); font-size:14px; text-overflow:ellipsis; }
 .search input::placeholder { color:var(--text-faint); }
 .search input:focus { border-color:var(--accent); outline:2px solid var(--accent-soft); }
 input[type=search]::-webkit-search-cancel-button { filter:grayscale(1); }
-#book-count { color:var(--text-dim); font-size:13px; white-space:nowrap; } #book-count:empty { display:none; }
+/* 비어 있을 때는 지우기 버튼 자리도 안내 글에 쓴다. */
+input[type=search]:placeholder-shown::-webkit-search-cancel-button { display:none; }
+#book-count, .order { color:var(--text-dim); font-size:13px; white-space:nowrap; } #book-count:empty { display:none; }
 
 /* 책장: 한 줄에 놓는 수(--cols)는 책 수에 맞춰 줄이 가득 차게 한다. data-n은 js가 적는다. */
 .bookcase { --cols:6; display:grid; grid-template-columns:repeat(var(--cols),minmax(0,1fr)); gap:14px; align-items:start; margin-top:10px; }
