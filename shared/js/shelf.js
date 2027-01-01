@@ -99,7 +99,9 @@
     const book = byId.get(el.dataset.book);
     if (!book) return;
     paint(el, book);
-    if (el.classList.contains("experiment")) return;
+    // 실험 카드 아래 책등에는 표지처럼 한글 제목과 영어 이름을 적는다.
+    const spine = el.querySelector(".experiment-book");
+    if (spine) { const title = titleOf(book), name = nameOf(book); spine.innerHTML = `<b>${esc(title)}</b>${name === title ? "" : ` <small>${esc(name)}</small>`}`; return; }
     if (!el.textContent.includes(titleOf(book))) el.title = book.title;
     el.insertAdjacentHTML("afterbegin", mini);
   });
@@ -137,10 +139,10 @@
   const themeKey = shelf.themeKey || (shelf.url ? new URL(shelf.url).hostname.split(".")[0] : "shelf") + "-theme";
   const theme = document.getElementById("theme");
   const dark = () => document.documentElement.dataset.theme ? document.documentElement.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
-  // 머리말이 페이지 색이라, 직접 고른 테마에서는 휴대전화 브라우저의 위쪽 색도 맞춘다.
+  // 직접 고른 테마에서는 휴대전화 브라우저의 위쪽 색도 머리말 색에 맞춘다.
   function paintBrowser() {
     if (!document.documentElement.dataset.theme) return;
-    const color = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
+    const color = getComputedStyle(document.documentElement).getPropertyValue("--bar").trim();
     document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => { meta.content = color; });
   }
   function paintTheme() { paintBrowser(); theme.innerHTML = dark() ? sun : moon; theme.setAttribute("aria-label", dark() ? "라이트 모드로 전환" : "다크 모드로 전환"); }
